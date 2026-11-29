@@ -275,3 +275,67 @@ export function hasSurveyContent(
     Object.keys(survey.details ?? {}).length > 0
   );
 }
+
+// ─── 入力状態（スタッフ画面と管理画面で同じ表記・同じ判定を使う）───
+//   未入力       … 結果画像も点数も詳細も無い
+//   入力済み     … 結果画像（またはPDF）＋5つの欲求の点数＋詳細15項目の「欲求」がすべてある
+//   一部入力済み … それ以外（何が足りないかを missing に入れる）
+// 公開範囲（院内方針への統一）は入力とは別に policyPending で返す。点数そのものは返さない。
+
+export type SurveyInputState = "none" | "partial" | "done";
+
+export const SURVEY_STATE_LABEL: Record<SurveyInputState, string> = {
+  none: "未入力",
+  partial: "一部入力済み",
+  done: "入力済み",
+};
+
+/** 本人の画面のボタン名（状態ごと） */
+export const SURVEY_ACTION_LABEL: Record<SurveyInputState, string> = {
+  none: "結果を入力する",
+  partial: "続きを入力する",
+  done: "現在の結果を確認・編集する",
+};
+
+/** 足りないものの表記（スタッフ画面・管理画面で共通） */
+export const SURVEY_MISSING = {
+  image: "結果画像（またはPDF）が未登録",
+  values: "5つの欲求の点数が未入力",
+  detailsNone: "詳細15項目が未入力",
+  detailsSome: (n: number) => `詳細15項目が一部未入力（${n}/15）`,
+  policy: "公開範囲の確認が未完了",
+} as const;
+
+export type SurveyCompletion = {
+  state: SurveyInputState;
+  /** 足りないもの（SURVEY_MISSING の表記）。公開範囲は含めない */
+  missing: string[];
+  /** 詳細15項目のうち「欲求」が入っている数 */
+  detailsFilled: number;
+  /** 院内方針の公開範囲（詳細まで共有）にまだそろっていない（回答がある人だけ true になり得る） */
+  policyPending: boolean;
+};
+
+export function surveyCompletion(
+  survey: Pick<NeedsSurvey, "imageUrl" | "values" | "details" | "visibility"> | undefined | null
+): SurveyCompletion {
+  const image = !!survey?.imageUrl;
+  const radarCount = Object.keys(radarValuesOf(survey ?? null)).length;
+  const detailsFilled = NEED_DETAIL_ITEMS.filter(
+    (i) => typeof survey?.details?.[i.key]?.desire === "number"
+  ).length;
+  if (!image && radarCount === 0 && detailsFilled === 0) {
+    return { state: "none", missing: [], detailsFilled: 0, policyPending: false };
+  }
+  const missing: string[] = [];
+  if (!image) missing.push(SURVEY_MISSING.image);
+  if (radarCount < NEED_KEYS.length) missing.push(SURVEY_MISSING.values);
+  if (detailsFilled === 0) missing.push(SURVEY_MISSING.detailsNone);
+  else if (detailsFilled < NEED_DETAIL_ITEMS.length) missing.push(SURVEY_MISSING.detailsSome(detailsFilled));
+  return {
+    state: missing.length === 0 ? "done" : "partial",
+    missing,
+    detailsFilled,
+    policyPending: survey?.visibility !== "public_details",
+  };
+}

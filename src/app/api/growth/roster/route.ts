@@ -20,7 +20,7 @@ import { growthErrorResponse, hidden } from "@/lib/staff-growth-route";
 import { serverGetContentRow, serverGetContentRowsByPrefix } from "@/lib/content-store-server";
 import { loadProfilesIndexServer } from "@/lib/staff-growth-roster-server";
 import { matchRosterNames, normalizePersonName } from "@/lib/staff-sheet";
-import { NEED_DETAIL_ITEMS, radarValuesOf, type NeedsSurvey } from "@/lib/needs-survey";
+import { NEED_DETAIL_ITEMS, radarValuesOf, surveyCompletion, type NeedsSurvey, type SurveyInputState } from "@/lib/needs-survey";
 import { fetchAllStaffContacts } from "@/lib/staff-contacts-server";
 import { jstTodayYmd } from "@/lib/library";
 import { fetchSchedules, withAnswerState } from "@/lib/one-on-one-schedule-server";
@@ -52,6 +52,9 @@ export type RosterMemberView = {
     details: number;
     aiParsed: boolean;
     updatedOn: string;
+    /** 第9便: 入力状態（本人の画面と同じ判定・同じ表記）と、本人にお願いすること */
+    state: SurveyInputState;
+    missing: string[];
   };
 };
 
@@ -167,10 +170,11 @@ export async function GET() {
       }
     }
 
-    // ── 第6便: サーベイの入力様式の状態（管理者だけ。委任の rosterManager には出さない）──
+    // ── 第6便: サーベイの入力様式の状態 ── 第9便: 「スタッフ管理」を任された人（事務長）にも出す。
+    //   返すのは入力の有無・件数・公開範囲の統一状況だけで、点数・画像・注力・現況は返さない。
     // 第5便の確定事項「管理者に統一済み／本人確認待ちを表示・確認前の非公開の回答内容は表示しない」の
     // スタッフ管理版。状態フラグだけを集め、点数・画像・注力・現況は一切返さない。
-    if (isAdmin) {
+    if (isAdmin || rosterManager) {
       try {
         const rows = await serverGetContentRowsByPrefix("staff_profile:");
         const surveyByUser = new Map<string, NeedsSurvey | null>();
@@ -184,7 +188,10 @@ export async function GET() {
           if (!uid || !surveyByUser.has(uid)) continue; // アカウント未連携・プロフィール未登録は出さない（推測しない）
           const s = surveyByUser.get(uid);
           const details = s?.details ?? {};
+          const comp = surveyCompletion(s ?? null);
           m.survey = {
+            state: comp.state,
+            missing: comp.missing,
             policy: !s ? "none" : s.visibility === "public_details" ? "done" : "pending",
             image: !!s?.imageUrl,
             values: Object.keys(radarValuesOf(s ?? null)).length > 0,

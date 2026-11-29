@@ -51,10 +51,15 @@ import {
   NEED_GROUP_STYLE,
   clampNeedValue,
   isPdfAsset,
+  radarValuesOf,
+  surveyCompletion,
+  SURVEY_ACTION_LABEL,
+  SURVEY_MISSING,
   type NeedKey,
   type NeedDetailValues,
   type SurveyVisibility,
 } from "@/lib/needs-survey";
+import { SurveyStateChip } from "@/components/SurveyStateChip";
 import {
   SURVEY_HISTORY_NOTE,
   SURVEY_OPTIONS_NOTICE,
@@ -65,7 +70,6 @@ import { NeedsDirectorNoticeInline, useNeedsDirectorView } from "@/components/Ne
 import {
   PROFILE_ADMIN_NOTE_OFF,
   PROFILE_ADMIN_NOTE_ON,
-  PROFILE_FOCUS_NOTE_OFF,
   PROFILE_FOCUS_NOTE_ON,
 } from "@/lib/needs-director-view";
 import {
@@ -140,6 +144,9 @@ export default function ProfilePage() {
   const [surveyAiParsed, setSurveyAiParsed] = useState(false);
   const [surveyParsing, setSurveyParsing] = useState(false);
   const [showSurveyDetails, setShowSurveyDetails] = useState(false);
+  // 第9便: 入力・編集欄の開閉（null＝未操作→状態で決める）と「保存しました」の表示
+  const [surveyEditOpenRaw, setSurveyEditOpen] = useState<boolean | null>(null);
+  const [surveySavedAt, setSurveySavedAt] = useState<number | null>(null);
 
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const photosInputRef = useRef<HTMLInputElement>(null);
@@ -154,6 +161,18 @@ export default function ProfilePage() {
     setError(msg);
     setMessage("");
   };
+
+  // 第9便: ホームなどから /profile#needs-survey で来たら、読み込み後にサーベイ欄へ移動する
+  const profileLoaded = !!profile;
+  useEffect(() => {
+    if (!profileLoaded || typeof window === "undefined") return;
+    if (window.location.hash !== "#needs-survey") return;
+    const t = setTimeout(
+      () => document.getElementById("needs-survey")?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      150
+    );
+    return () => clearTimeout(t);
+  }, [profileLoaded]);
 
   // ログイン確認 → プロフィール取得
   useEffect(() => {
@@ -296,7 +315,30 @@ export default function ProfilePage() {
     }
     // 172: 保存後は今の選択が「保存済み」になる（一覧から外れた語の保持判定に使う）
     setSavedValueKeywords(valueKeywords);
-    flash("💾 プロフィールを保存しました");
+    // 第9便: 保存した内容を「現在の結果」に反映（状態表示を保存済みの値で出すため）
+    setProfile((p) =>
+      p
+        ? {
+            ...p,
+            needsSurvey:
+              p.needsSurvey ||
+              Object.keys(surveyValues).length > 0 ||
+              Object.keys(surveyDetails).length > 0
+                ? {
+                    ...(p.needsSurvey ?? {}),
+                    values: surveyValues,
+                    details: surveyDetails,
+                    visibility: surveyVisibility,
+                    aiParsed: surveyAiParsed,
+                    updatedAt: new Date().toISOString(),
+                  }
+                : p.needsSurvey,
+          }
+        : p
+    );
+    setSurveySavedAt(Date.now());
+    setTimeout(() => setSurveySavedAt(null), 6000);
+    flash("💾 保存しました");
   };
 
   // ─── パスワード変更 ───
@@ -422,7 +464,7 @@ export default function ProfilePage() {
   const handleArchiveSurvey = async () => {
     if (
       !confirm(
-        "今の結果を履歴に移して、新しい結果の入力を始めます。\n（画像と数値は履歴に残り、あとから見られます）\n\nよろしいですか？"
+        "サーベイを受け直したときに使います。\n今の結果は「過去の結果」に残し、新しい結果の入力を始めます。\n（入力ミスの修正なら、このボタンではなく「入力・編集」でそのまま直せます）\n\nよろしいですか？"
       )
     )
       return;
@@ -454,7 +496,8 @@ export default function ProfilePage() {
       setSurveyValues({});
       setSurveyDetails({});
       setSurveyAiParsed(false);
-      flash("📚 今の結果を履歴に移しました。新しい結果をアップロードするか、数値を入力してください");
+      setSurveyEditOpen(true);
+      flash("📚 前の結果を「過去の結果」に残しました。再受検の結果をアップロードしてください");
     } finally {
       setSurveyHistoryBusy(false);
     }
@@ -494,19 +537,15 @@ export default function ProfilePage() {
     if (!file) return;
     setUploading(true);
     try {
-      const hadResult =
-        !!profile?.needsSurvey?.imageUrl ||
-        Object.keys(surveyValues).length > 0 ||
-        Object.keys(surveyDetails).length > 0;
       const url = await upload("survey", file);
-      // 182 B-1: 前の結果があればサーバーが履歴に移している。新しい結果は数値を空から
+      // 第9便: 画像の差し替えは同じ記録の修正（履歴に移さない・入力済みの数値は残す）
       setProfile((p) =>
         p
           ? {
               ...p,
               needsSurvey: {
+                ...(p.needsSurvey ?? {}),
                 visibility: surveyVisibility,
-                ...(hadResult ? {} : (p.needsSurvey ?? {})),
                 imageUrl: url,
                 aiParsed: false,
                 updatedAt: new Date().toISOString(),
@@ -514,15 +553,8 @@ export default function ProfilePage() {
             }
           : p
       );
-      if (hadResult) {
-        setSurveyValues({});
-        setSurveyDetails({});
-        setSurveyAiParsed(false);
-        void loadSurveyHistory();
-        flash("🧭 新しい結果をアップロードしました（前の結果は履歴に残っています）");
-      } else {
-        flash("🧭 サーベイファイルをアップロードしました");
-      }
+      setSurveyAiParsed(false);
+      flash("🧭 結果ファイルを登録しました。「🤖 AIで数値を読み取る」→ 確認 →「💾 保存」へ進んでください");
     } catch (e) {
       fail(e instanceof Error ? e.message : "アップロードに失敗しました");
     } finally {
@@ -701,12 +733,35 @@ export default function ProfilePage() {
     );
   }
 
+  // 第9便: サーベイの入力状態（保存済みの値で判定・スタッフ管理と同じ表記）
+  const surveyDone = surveyCompletion(profile.needsSurvey ?? null);
+  const surveyEditOpen = surveyEditOpenRaw ?? surveyDone.state !== "done";
+
   return (
     <div className="p-4 md:p-8 max-w-3xl mx-auto space-y-6">
       <PageHeader
         title="👤 マイプロフィール"
         description="メンバー紹介ページに表示される自分のプロフィールを編集します"
       />
+
+      {/* 第9便: 上部の入口 → 下のサーベイ欄へ直接移動 */}
+      <a
+        href="#needs-survey"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById("needs-survey")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }}
+        className="flex items-center justify-between gap-2 rounded-lg border border-teal-200 bg-teal-50/50 px-3 py-2.5 hover:bg-teal-50 min-h-[48px]"
+        data-survey-top-entry
+      >
+        <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-gray-900">
+          🧭 5つの基本的欲求サーベイ
+          <SurveyStateChip state={surveyDone.state} />
+        </span>
+        <span className="shrink-0 text-xs text-teal-800 underline underline-offset-2">
+          {SURVEY_ACTION_LABEL[surveyDone.state]} ↓
+        </span>
+      </a>
 
       {/* 162: 登録直後の案内。朝礼など限られた時間でも足止めされないよう、
           入力は必須にせず、ホームへ進む導線をここで明示する。 */}
@@ -1241,12 +1296,15 @@ export default function ProfilePage() {
         );
       })()}
 
-      {/* 🧭 5つの基本的欲求サーベイ（指示書58） */}
-      <div className="rounded-lg border border-border bg-card p-4 space-y-4">
+      {/* 🧭 5つの基本的欲求サーベイ（指示書58 → 第9便: 「現在の結果」を先頭に・状態でボタン名が変わる） */}
+      <div
+        id="needs-survey"
+        className="scroll-mt-20 rounded-lg border border-border bg-card p-4 space-y-4"
+        data-survey-section
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold">
-            🧭 5つの基本的欲求サーベイ
-          </h2>
+          <h2 className="text-sm font-semibold">🧭 5つの基本的欲求サーベイ</h2>
+          <SurveyStateChip state={surveyDone.state} />
         </div>
         {/* 277: 院長が「院長は欲求サーベイの資料とデータを見る」を ON にしている間だけ、上に短い文とお知らせを出す */}
         {directorView?.on && directorView.texts && (
@@ -1272,22 +1330,80 @@ export default function ProfilePage() {
             </button>
           </div>
         )}
-        {/* 第5便（院長決定・2026-11-25）: 公開範囲は院内方針で統一。3択はやめ、方針の説明と「確認して保存」に整理。
-            過去の履歴にも公開設定が適用される仕様のため、無告知では変えない＝本人がこのカードで確認し💾保存した時に統一が完了する。
-            回答内容・履歴はここでは一切変更しない。 */}
-        {surveyVisibility === "public_details" ? (
-          <div className="rounded-md border border-teal-200 bg-teal-50 p-3 text-xs text-teal-900 leading-relaxed" data-survey-visibility data-survey-policy="done">
-            ✅ <strong>院内方針の公開範囲で共有中です。</strong>
-            レーダーチャート・結果画像・詳細15項目の「欲求」の値を、ログイン中のスタッフと管理者に共有しています。
-            「注力」「現況」はこれからも<strong>あなただけ</strong>に見えます。
+
+        {/* ── 現在の結果（第9便: 先頭） ── */}
+        <section className="rounded-lg border border-teal-200 bg-teal-50/30 p-3 space-y-3" data-survey-current>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="text-sm font-bold text-gray-900">📊 現在の結果</p>
+            {surveyDone.state !== "none" && profile.needsSurvey?.updatedAt && (
+              <p className="text-[11px] text-muted-foreground">
+                最終更新 {profile.needsSurvey.updatedAt.slice(0, 10).replaceAll("-", "/")}
+              </p>
+            )}
           </div>
-        ) : (
-          <div className="rounded-md border border-amber-300 bg-amber-50 p-3 space-y-2" data-survey-visibility data-survey-policy="pending">
+          {surveyDone.state === "none" ? (
+            <p className="text-xs text-gray-700 leading-relaxed">
+              まだ登録されていません。お手元のサーベイ結果（スマホの写真またはPDF）をアップロードすると、AIが数値を読み取ります。
+            </p>
+          ) : (
+            <div className="flex flex-wrap items-start gap-3">
+              <div className="flex-1 min-w-[220px] flex justify-center">
+                <NeedsRadarChart values={radarValuesOf(profile.needsSurvey ?? null)} size={220} />
+              </div>
+              <ul className="min-w-[180px] flex-1 space-y-1 text-xs text-gray-800">
+                <li>{profile.needsSurvey?.imageUrl ? "✅ 結果画像（またはPDF）" : "⬜ " + SURVEY_MISSING.image}</li>
+                <li>
+                  {surveyDone.missing.includes(SURVEY_MISSING.values) ? "⬜ " + SURVEY_MISSING.values : "✅ 5つの欲求の点数"}
+                </li>
+                <li>
+                  {surveyDone.detailsFilled === 15
+                    ? "✅ 詳細15項目（15/15）"
+                    : surveyDone.detailsFilled === 0
+                      ? "⬜ " + SURVEY_MISSING.detailsNone
+                      : "⬜ " + SURVEY_MISSING.detailsSome(surveyDone.detailsFilled)}
+                </li>
+                <li>{surveyVisibility === "public_details" ? "✅ 公開範囲（院内方針）" : "⬜ " + SURVEY_MISSING.policy}</li>
+              </ul>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setSurveyEditOpen(true);
+              if (surveyDone.detailsFilled < 15 && surveyDone.state !== "none") setShowSurveyDetails(true);
+              setTimeout(
+                () => document.getElementById("needs-survey-edit")?.scrollIntoView({ behavior: "smooth", block: "start" }),
+                50
+              );
+            }}
+            className="w-full rounded-md bg-teal-600 px-4 text-sm font-medium text-white hover:bg-teal-700 min-h-[44px]"
+            data-survey-main-action
+          >
+            {surveyDone.state === "done" ? "✏️ " : "✍️ "}
+            {SURVEY_ACTION_LABEL[surveyDone.state]}
+          </button>
+        </section>
+
+        {/* ── 共有範囲（院内方針・短く） ── */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs" data-survey-visibility data-survey-policy={surveyVisibility === "public_details" ? "done" : "pending"}>
+          <div className="rounded-md border border-emerald-200 bg-emerald-50 p-2.5 leading-relaxed text-emerald-950">
+            <p className="font-bold">👥 スタッフ・管理者に共有されるもの</p>
+            <p className="mt-0.5">レーダーチャート／結果画像／詳細15項目の「欲求」の値</p>
+          </div>
+          <div className="rounded-md border border-slate-200 bg-slate-50 p-2.5 leading-relaxed text-slate-800">
+            <p className="font-bold">🔒 本人だけが見られるもの</p>
+            <p className="mt-0.5">
+              「注力」「現況」の入力値
+              {directorView?.on && <span className="block text-[11px] text-slate-600">{PROFILE_FOCUS_NOTE_ON}</span>}
+            </p>
+          </div>
+        </div>
+        {/* 第5便（院長決定）: 院内方針にまだそろっていない人だけ、確認のボタン（無告知では変えない） */}
+        {surveyVisibility !== "public_details" && (
+          <div className="rounded-md border border-amber-300 bg-amber-50 p-3 space-y-2" data-survey-policy="pending">
             <p className="text-xs text-amber-900 leading-relaxed">
               <strong>【院内方針のお知らせ】</strong>
-              当院では、お互いの違いを知って関わり方を工夫するため、全スタッフのサーベイ結果を同じ公開範囲にそろえることになりました：
-              <strong>レーダーチャート・結果画像・詳細15項目の「欲求」の値を、ログイン中のスタッフと管理者に共有</strong>します。
-              「注力」「現況」はこれからも<strong>あなただけ</strong>に見えます。過去の回答の中身が変わることはありません。
+              全スタッフの公開範囲を上の形にそろえています。確認のうえボタンを押し、「💾 保存」で確定してください。過去の回答の中身は変わりません。
             </p>
             <button
               type="button"
@@ -1295,27 +1411,260 @@ export default function ProfilePage() {
               className="rounded-md bg-teal-600 px-3 py-2 text-xs font-medium text-white hover:bg-teal-700 min-h-[40px]"
               data-survey-policy-agree
             >
-              ✅ この公開範囲にする（下の「💾 保存」で確定します）
+              ✅ この公開範囲にする（「💾 保存」で確定します）
             </button>
           </div>
         )}
-        <p className="text-xs text-muted-foreground leading-relaxed">
-          選択理論の「5つの基本的欲求」サーベイ結果を共有できます。お互いの違いを知り、関わり方を工夫するために使うものです。
-          数値は相互理解のためのもので、評価や優劣付けには使いません。
-          <br />
-          <strong data-survey-admin-note>{directorView?.on ? PROFILE_ADMIN_NOTE_ON : PROFILE_ADMIN_NOTE_OFF}</strong>
-          <strong>{directorView?.on ? PROFILE_FOCUS_NOTE_ON : PROFILE_FOCUS_NOTE_OFF}</strong>
-          <br />
-          公開範囲は院内方針で統一しています（上のとおり）。
-        </p>
-        {/* 182 B-4: 履歴の説明（常時表示） */}
-        <p className="text-xs text-muted-foreground leading-relaxed rounded-md border border-border bg-gray-50 p-2" data-survey-history-note>
-          {SURVEY_HISTORY_NOTE}
-        </p>
-        {/* 182 B-2: 履歴の一覧と削除（本人のみ） */}
-        <div className="rounded-md border border-border p-2 space-y-2" data-survey-history>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-medium text-gray-800">📚 これまでの結果（履歴 {surveyHistory.length}件）</p>
+
+        {/* ── 入力・編集（同じ記録を更新する） ── */}
+        {surveyEditOpen && (
+          <section id="needs-survey-edit" className="scroll-mt-20 rounded-lg border border-border p-3 space-y-4" data-survey-edit>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-bold text-gray-900">✍️ 入力・編集</p>
+              <button
+                type="button"
+                onClick={() => setSurveyEditOpen(false)}
+                className="text-xs text-muted-foreground underline underline-offset-2"
+              >
+                閉じる
+              </button>
+            </div>
+            <p className="text-[11px] text-muted-foreground leading-relaxed">
+              ここでの修正（入力ミス・画像の撮り直し）は<strong>現在の結果をそのまま更新</strong>します。
+              受け直した新しい結果は、下の「📚 過去の結果」にある「🆕 再受検した結果を追加する」から入れてください。
+            </p>
+
+            {/* ① 結果画像・PDF */}
+            <div className="flex flex-wrap gap-4 items-start">
+              <div className="space-y-2 w-full sm:w-56">
+                <p className="text-xs font-medium text-gray-800">① 結果画像（またはPDF）</p>
+                {profile.needsSurvey?.imageUrl ? (
+                  <div className="space-y-1.5">
+                    {isPdfAsset(profile.needsSurvey.imageUrl) ? (
+                      // PDFは<img>にしない（指示書60）: 📄＋ファイル名＋別タブリンク
+                      <div className="rounded-lg border border-border bg-white p-4 text-center space-y-1.5">
+                        <p className="text-3xl">📄</p>
+                        <p className="text-xs text-foreground/70 break-all">
+                          {decodeURIComponent(
+                            profile.needsSurvey.imageUrl.split("?")[0].split("/").pop() ?? "survey.pdf"
+                          )}
+                        </p>
+                        <a
+                          href={profile.needsSurvey.imageUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-block text-xs text-teal-700 underline underline-offset-2"
+                        >
+                          別タブで開く
+                        </a>
+                      </div>
+                    ) : (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={profile.needsSurvey.imageUrl}
+                        alt="サーベイ結果画像"
+                        className="w-full rounded-lg border border-border object-contain max-h-64 bg-white"
+                      />
+                    )}
+                    <div className="flex flex-wrap gap-3">
+                      <button
+                        type="button"
+                        onClick={() => surveyInputRef.current?.click()}
+                        className="text-xs text-teal-700 underline underline-offset-2 min-h-[32px]"
+                      >
+                        🔄 画像を差し替える
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleDeleteSurveyImage}
+                        className="text-xs text-foreground/60 hover:text-red-600 underline underline-offset-2 min-h-[32px]"
+                      >
+                        🗑️ 削除
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setDragOver(true);
+                    }}
+                    onDragLeave={() => setDragOver(false)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setDragOver(false);
+                      handleSurveyFiles(e.dataTransfer.files);
+                    }}
+                    onClick={() => surveyInputRef.current?.click()}
+                    className={`rounded-lg border-2 border-dashed p-6 text-center text-xs cursor-pointer transition-colors ${
+                      dragOver ? "border-teal bg-teal-light/40" : "border-border text-muted-foreground hover:bg-accent"
+                    }`}
+                  >
+                    {uploading ? "アップロード中..." : "📷 結果の写真・PDFを選ぶ（スマホの写真からも選べます）"}
+                  </div>
+                )}
+                <input
+                  ref={surveyInputRef}
+                  type="file"
+                  accept="image/*,application/pdf"
+                  className="hidden"
+                  onChange={(e) => {
+                    if (e.target.files) handleSurveyFiles(e.target.files);
+                    e.target.value = "";
+                  }}
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={handleSurveyParse}
+                  disabled={surveyParsing || uploading || !profile.needsSurvey?.imageUrl}
+                  className="w-full min-h-[40px]"
+                >
+                  {surveyParsing ? "読み取り中..." : "🤖 AIで数値を読み取る"}
+                </Button>
+                <p className="text-[11px] text-muted-foreground">
+                  AIの読み取りは目安（下書き）です。お手元の結果と見比べてから保存してください。
+                </p>
+              </div>
+
+              {/* レーダーチャート即時プレビュー（入力中の値） */}
+              <div className="flex-1 min-w-[220px] flex flex-col items-center">
+                <p className="text-[11px] text-muted-foreground">入力中の値のプレビュー</p>
+                <NeedsRadarChart values={surveyValues} size={220} />
+              </div>
+            </div>
+
+            {/* ② 5つの欲求の点数 */}
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-gray-800">② 5つの欲求の点数</p>
+              {surveyAiParsed ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-[11px] text-muted-foreground">
+                    AIの読み取り結果が入っています（プレビューのラベルで確認できます）。
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setSurveyAiParsed(false)}
+                    className="text-xs px-3 py-1.5 rounded-full border border-teal-300 text-teal-800 hover:bg-teal-50 min-h-[36px]"
+                    data-survey-manual-fix
+                  >
+                    ✏️ 数値を手で直す
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
+                  {NEED_KEYS.map((k) => (
+                    <div key={k} className="flex items-center gap-2">
+                      <span className="text-xs text-foreground/70 w-16 shrink-0">{NEED_LABELS[k]}</span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={1}
+                        value={surveyValues[k] ?? 0}
+                        onChange={(e) => setSurveyValue(k, e.target.value)}
+                        className="flex-1"
+                      />
+                      <Input
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={100}
+                        value={surveyValues[k] ?? ""}
+                        onChange={(e) => setSurveyValue(k, e.target.value)}
+                        className="h-9 w-20 text-sm"
+                        placeholder="—"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* ③ 詳細15項目（欲求） */}
+            <div>
+              <button
+                type="button"
+                onClick={() => setShowSurveyDetails((s) => !s)}
+                className="text-xs font-medium text-teal-700 underline underline-offset-2 min-h-[32px]"
+              >
+                {showSurveyDetails ? "▼ ③ 詳細15項目を閉じる" : "▶ ③ 詳細15項目（欲求）を見る・入力する"}
+              </button>
+              {showSurveyDetails && (
+                <div className="overflow-x-auto mt-2">
+                  {/* 表示は「項目／欲求」の2列のみ（指示書61）。5グループごとに見出し行＋色＋区切り線（指示書62） */}
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="text-muted-foreground border-b border-border">
+                        <th className="text-left py-1.5 pr-2 font-medium">項目</th>
+                        <th className="text-center py-1.5 px-1 font-medium">欲求</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {NEEDS_GROUPS.map((group) => {
+                        const s = NEED_GROUP_STYLE[group.key];
+                        return (
+                          <Fragment key={group.key}>
+                            <tr className={`${s.headerBg} border-t-2 border-border`}>
+                              <td colSpan={2} className="py-1.5 px-2">
+                                <span className={`inline-block h-2 w-2 rounded-full mr-1.5 align-middle ${s.dot}`} />
+                                <span className={`font-semibold ${s.text}`}>{group.label}</span>
+                              </td>
+                            </tr>
+                            {group.items.map((item) => (
+                              <tr key={item.key} className={`border-b border-border/50 border-l-4 ${s.rowBorder}`}>
+                                <td className="py-1 pl-2 pr-2 whitespace-nowrap">{item.label}</td>
+                                <td className="py-1 px-1 text-center">
+                                  {surveyAiParsed ? (
+                                    <span className="tabular-nums">{surveyDetails[item.key]?.desire ?? "—"}</span>
+                                  ) : (
+                                    <Input
+                                      type="number"
+                                      inputMode="numeric"
+                                      min={0}
+                                      max={100}
+                                      value={surveyDetails[item.key]?.desire ?? ""}
+                                      onChange={(e) => setSurveyDetail(item.key, "desire", e.target.value)}
+                                      className="h-8 w-16 text-xs mx-auto"
+                                      placeholder="—"
+                                    />
+                                  )}
+                                </td>
+                              </tr>
+                            ))}
+                          </Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            {/* ④ 保存 */}
+            <div className="flex flex-wrap items-center gap-3 border-t border-border pt-3">
+              <Button onClick={handleSave} disabled={saving || uploading} className="min-h-[44px]" data-survey-save>
+                {saving ? "保存中..." : "💾 保存"}
+              </Button>
+              {surveySavedAt && (
+                <span className="text-sm font-medium text-teal-700" role="status" data-survey-saved>
+                  ✅ 保存しました
+                </span>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* ── 過去の結果（下部・開いて見る） ── */}
+        <details className="rounded-md border border-border p-2" data-survey-history>
+          <summary className="cursor-pointer select-none text-xs font-medium text-gray-800 min-h-[32px] flex items-center">
+            📚 過去の結果（{surveyHistory.length}件）・再受検した結果の追加
+          </summary>
+          <div className="mt-2 space-y-2">
+            <p className="text-[11px] text-muted-foreground leading-relaxed" data-survey-history-note>
+              {SURVEY_HISTORY_NOTE}
+            </p>
             <button
               type="button"
               onClick={() => void handleArchiveSurvey()}
@@ -1323,287 +1672,65 @@ export default function ProfilePage() {
                 surveyHistoryBusy ||
                 !(profile.needsSurvey?.imageUrl || Object.keys(surveyValues).length > 0 || Object.keys(surveyDetails).length > 0)
               }
-              className="text-xs px-3 py-1.5 rounded-full border border-teal-300 text-teal-800 hover:bg-teal-50 disabled:opacity-40 min-h-[36px]"
-              title="今の結果を履歴に移して、新しい結果の入力を始めます"
+              className="text-xs px-3 py-1.5 rounded-full border border-teal-300 text-teal-800 hover:bg-teal-50 disabled:opacity-40 min-h-[40px]"
+              title="サーベイを受け直したときだけ使います。今の結果は過去の結果に残ります"
+              data-survey-retake
             >
-              🆕 新しい結果を記録する（今の結果を履歴へ）
+              🆕 再受検した結果を追加する
             </button>
-          </div>
-          {surveyHistory.length === 0 ? (
             <p className="text-[11px] text-muted-foreground">
-              まだ履歴はありません。新しい結果をアップロードすると、今の結果が自動で履歴に残ります。
+              ※ 受け直したときだけ使います。入力ミスの修正は上の「入力・編集」でそのまま直せます。
             </p>
-          ) : (
-            <ul className="space-y-1.5">
-              {surveyHistory
-                .slice()
-                .reverse()
-                .map((h) => (
-                  <li key={h.id} className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-white p-2">
-                    {h.imageUrl ? (
-                      isPdfAsset(h.imageUrl) ? (
-                        <a href={h.imageUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-teal-700 underline">
-                          📄 PDF
-                        </a>
-                      ) : (
-                        <a href={h.imageUrl} target="_blank" rel="noopener noreferrer">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={h.imageUrl} alt="過去のサーベイ結果" className="w-12 h-12 rounded object-cover border border-border" />
-                        </a>
-                      )
-                    ) : (
-                      <span className="w-12 h-12 rounded border border-dashed border-border text-[10px] text-muted-foreground flex items-center justify-center">
-                        画像なし
-                      </span>
-                    )}
-                    <span className="min-w-0 flex-1 text-[11px] text-gray-800">
-                      <span className="block">{h.recordedAt.slice(0, 10).replaceAll("-", "/")}</span>
-                      <span className="block text-muted-foreground">
-                        {NEED_KEYS.filter((k) => typeof h.values[k] === "number")
-                          .map((k) => `${NEED_LABELS[k]} ${h.values[k]}`)
-                          .join(" / ") || "点数なし"}
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => void handleDeleteSurveyHistory(h)}
-                      disabled={surveyHistoryBusy}
-                      className="text-[11px] px-2.5 py-1.5 rounded-full border border-red-300 text-red-700 hover:bg-red-50 disabled:opacity-40 min-h-[36px]"
-                    >
-                      🗑 削除
-                    </button>
-                  </li>
-                ))}
-            </ul>
-          )}
-        </div>
-
-        {/* 画像アップロード＋プレビュー */}
-        <div className="flex flex-wrap gap-4 items-start">
-          <div className="space-y-2 w-full sm:w-56">
-            {profile.needsSurvey?.imageUrl ? (
-              <div className="space-y-1.5">
-                {isPdfAsset(profile.needsSurvey.imageUrl) ? (
-                  // PDFは<img>にしない（指示書60）: 📄＋ファイル名＋別タブリンク
-                  <div className="rounded-lg border border-border bg-white p-4 text-center space-y-1.5">
-                    <p className="text-3xl">📄</p>
-                    <p className="text-xs text-foreground/70 break-all">
-                      {decodeURIComponent(
-                        profile.needsSurvey.imageUrl
-                          .split("?")[0]
-                          .split("/")
-                          .pop() ?? "survey.pdf"
-                      )}
-                    </p>
-                    <a
-                      href={profile.needsSurvey.imageUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-block text-xs text-teal-700 underline underline-offset-2"
-                    >
-                      別タブで開く
-                    </a>
-                  </div>
-                ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={profile.needsSurvey.imageUrl}
-                    alt="サーベイ結果画像"
-                    className="w-full rounded-lg border border-border object-contain max-h-64 bg-white"
-                  />
-                )}
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => surveyInputRef.current?.click()}
-                    className="text-xs text-foreground/60 hover:text-foreground underline underline-offset-2"
-                  >
-                    差し替え
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleDeleteSurveyImage}
-                    className="text-xs text-foreground/60 hover:text-red-600 underline underline-offset-2"
-                  >
-                    🗑️ 削除
-                  </button>
-                </div>
-              </div>
+            {surveyHistory.length === 0 ? (
+              <p className="text-[11px] text-muted-foreground">まだ過去の結果はありません。</p>
             ) : (
-              <div
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setDragOver(true);
-                }}
-                onDragLeave={() => setDragOver(false)}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setDragOver(false);
-                  handleSurveyFiles(e.dataTransfer.files);
-                }}
-                onClick={() => surveyInputRef.current?.click()}
-                className={`rounded-lg border-2 border-dashed p-6 text-center text-xs cursor-pointer transition-colors ${
-                  dragOver
-                    ? "border-teal bg-teal-light/40"
-                    : "border-border text-muted-foreground hover:bg-accent"
-                }`}
-              >
-                {uploading
-                  ? "アップロード中..."
-                  : "サーベイ結果（画像またはPDF）をドラッグ&ドロップ、またはクリックして選択"}
-              </div>
+              <ul className="space-y-1.5">
+                {surveyHistory
+                  .slice()
+                  .reverse()
+                  .map((h) => (
+                    <li key={h.id} className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-white p-2">
+                      {h.imageUrl ? (
+                        isPdfAsset(h.imageUrl) ? (
+                          <a href={h.imageUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-teal-700 underline">
+                            📄 PDF
+                          </a>
+                        ) : (
+                          <a href={h.imageUrl} target="_blank" rel="noopener noreferrer">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={h.imageUrl} alt="過去のサーベイ結果" className="w-12 h-12 rounded object-cover border border-border" />
+                          </a>
+                        )
+                      ) : (
+                        <span className="w-12 h-12 rounded border border-dashed border-border text-[10px] text-muted-foreground flex items-center justify-center">
+                          画像なし
+                        </span>
+                      )}
+                      <span className="min-w-0 flex-1 text-[11px] text-gray-800">
+                        <span className="block">{h.recordedAt.slice(0, 10).replaceAll("-", "/")}</span>
+                        <span className="block text-muted-foreground">
+                          {NEED_KEYS.filter((k) => typeof h.values[k] === "number")
+                            .map((k) => `${NEED_LABELS[k]} ${h.values[k]}`)
+                            .join(" / ") || "点数なし"}
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteSurveyHistory(h)}
+                        disabled={surveyHistoryBusy}
+                        className="text-[11px] px-2.5 py-1.5 rounded-full border border-red-300 text-red-700 hover:bg-red-50 disabled:opacity-40 min-h-[36px]"
+                      >
+                        🗑 削除
+                      </button>
+                    </li>
+                  ))}
+              </ul>
             )}
-            <input
-              ref={surveyInputRef}
-              type="file"
-              accept="image/*,application/pdf"
-              className="hidden"
-              onChange={(e) => {
-                if (e.target.files) handleSurveyFiles(e.target.files);
-                e.target.value = "";
-              }}
-            />
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={handleSurveyParse}
-              disabled={surveyParsing || uploading || !profile.needsSurvey?.imageUrl}
-              className="w-full"
-            >
-              {surveyParsing ? "読み取り中..." : "🤖 AIで数値を読み取る"}
-            </Button>
-            <p className="text-[11px] text-muted-foreground">
-              AIの読み取りは目安（下書き）です。必ず数値を確認・修正してから保存してください。
-            </p>
           </div>
-
-          {/* レーダーチャート即時プレビュー */}
-          <div className="flex-1 min-w-[240px] flex justify-center">
-            <NeedsRadarChart values={surveyValues} size={240} />
-          </div>
-        </div>
-
-        {/* 5欲求の入力（スライダー＋数値）。AI読み取り後は非表示＝値はレーダーの
-            ラベルで確認する（指示書61。修正は削除→再アップロード／再読み取り） */}
-        {surveyAiParsed ? (
-          <p className="text-[11px] text-muted-foreground">
-            5欲求のスコアはAI読み取り結果で確定しています（レーダーチャートのラベルで確認できます）。数値を修正したい場合は🗑削除して再アップロード／再読み取りしてください。
-          </p>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
-            {NEED_KEYS.map((k) => (
-              <div key={k} className="flex items-center gap-2">
-                <span className="text-xs text-foreground/70 w-16 shrink-0">
-                  {NEED_LABELS[k]}
-                </span>
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={1}
-                  value={surveyValues[k] ?? 0}
-                  onChange={(e) => setSurveyValue(k, e.target.value)}
-                  className="flex-1"
-                />
-                <Input
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={surveyValues[k] ?? ""}
-                  onChange={(e) => setSurveyValue(k, e.target.value)}
-                  className="h-8 w-20 text-sm"
-                  placeholder="—"
-                />
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* 詳細15項目（折りたたみ表） */}
-        <div>
-          <button
-            type="button"
-            onClick={() => setShowSurveyDetails((s) => !s)}
-            className="text-xs text-teal-700 underline underline-offset-2"
-          >
-            {showSurveyDetails
-              ? "▼ 詳細15項目を閉じる"
-              : "▶ 詳細15項目（欲求）を見る・入力する"}
-          </button>
-          {showSurveyDetails && (
-            <div className="overflow-x-auto mt-2">
-              {/* 表示は「項目／欲求」の2列のみ（指示書61）。
-                  5グループごとに見出し行＋色＋区切り線でまとめる（指示書62） */}
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="text-muted-foreground border-b border-border">
-                    <th className="text-left py-1.5 pr-2 font-medium">項目</th>
-                    <th className="text-center py-1.5 px-1 font-medium">
-                      欲求
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {NEEDS_GROUPS.map((group) => {
-                    const s = NEED_GROUP_STYLE[group.key];
-                    return (
-                      <Fragment key={group.key}>
-                        {/* グループ見出し行（境界は濃いめの上ボーダーで区切る） */}
-                        <tr className={`${s.headerBg} border-t-2 border-border`}>
-                          <td colSpan={2} className="py-1.5 px-2">
-                            <span
-                              className={`inline-block h-2 w-2 rounded-full mr-1.5 align-middle ${s.dot}`}
-                            />
-                            <span className={`font-semibold ${s.text}`}>
-                              {group.label}
-                            </span>
-                          </td>
-                        </tr>
-                        {group.items.map((item) => (
-                          <tr
-                            key={item.key}
-                            className={`border-b border-border/50 border-l-4 ${s.rowBorder}`}
-                          >
-                            <td className="py-1 pl-2 pr-2 whitespace-nowrap">
-                              {item.label}
-                            </td>
-                            <td className="py-1 px-1 text-center">
-                              {surveyAiParsed ? (
-                                // AI読み取り後は表示専用（指示書61）
-                                <span className="tabular-nums">
-                                  {surveyDetails[item.key]?.desire ?? "—"}
-                                </span>
-                              ) : (
-                                <Input
-                                  type="number"
-                                  min={0}
-                                  max={100}
-                                  value={surveyDetails[item.key]?.desire ?? ""}
-                                  onChange={(e) =>
-                                    setSurveyDetail(
-                                      item.key,
-                                      "desire",
-                                      e.target.value
-                                    )
-                                  }
-                                  className="h-7 w-16 text-xs mx-auto"
-                                  placeholder="—"
-                                />
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                      </Fragment>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-        <p className="text-[11px] text-muted-foreground">
-          数値・開示設定は「💾 保存」ボタンで確定します。
+        </details>
+        <p className="text-[11px] text-muted-foreground leading-relaxed">
+          数値は相互理解のためのもので、評価や優劣付けには使いません。
+          {directorView?.on ? PROFILE_ADMIN_NOTE_ON : PROFILE_ADMIN_NOTE_OFF}
         </p>
       </div>
 

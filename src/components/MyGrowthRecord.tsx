@@ -394,7 +394,7 @@ export function MyGrowthRecord() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" data-tab-panel="overview">
           {/* 第5便: 🧭 サーベイの入口（登録・修正はプロフィール画面で＝二重入力を作らない） */}
           <Link
-            href="/profile"
+            href="/profile#needs-survey"
             className="sm:col-span-2 flex items-center justify-between rounded-xl border border-teal-200 bg-teal-50/50 p-3 hover:bg-teal-50"
             data-survey-entry
           >

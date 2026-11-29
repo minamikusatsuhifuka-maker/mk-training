@@ -56,9 +56,9 @@ export function MySheetHomeCard() {
     if (!prof.name) {
       action = { href: "/profile", text: "✍️ まずプロフィール登録から（お名前と職種を入れると、シートと名簿がつながります）" };
     } else if (!prof.hasSurvey) {
-      action = { href: "/profile", text: "🧭 5つの基本的欲求サーベイに回答しましょう（プロフィール画面の中にあります）" };
+      action = { href: "/profile#needs-survey", text: "🧭 5つの基本的欲求サーベイに回答しましょう（プロフィール画面の中にあります）" };
     } else if (!prof.surveyAligned) {
-      action = { href: "/profile", text: "🧭 サーベイの公開範囲の確認をお願いします（院内方針のお知らせがあります）" };
+      action = { href: "/profile#needs-survey", text: "🧭 サーベイの公開範囲の確認をお願いします（院内方針のお知らせがあります）" };
     }
   }
 

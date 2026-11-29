@@ -2,6 +2,7 @@
 
 import { WeeklyStepHomeCard } from "@/components/growth-actions/WeeklyStepHomeCard";
 import { MySheetHomeCard } from "@/components/MySheetHomeCard";
+import { SurveyHomeEntry } from "@/components/SurveyHomeEntry";
 import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { PresurveyAlertBanner, ScheduleReminderBanner } from "@/components/OneOnOneSchedule";
@@ -1036,6 +1037,10 @@ export default function PortalHome() {
         {/* スタッフ個人シート §1: 私の個人シートの入口（シートを開ける人だけ） */}
         <div className="mt-2 empty:hidden">
           <MySheetHomeCard />
+        </div>
+        {/* 第9便: 5つの基本的欲求サーベイの入口（マイプロフィールのサーベイ欄へ直接移動） */}
+        <div className="mt-2 empty:hidden">
+          <SurveyHomeEntry />
         </div>
       </section>
 

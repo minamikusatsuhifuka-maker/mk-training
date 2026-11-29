@@ -13,6 +13,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { formatMonthDay, formatMonthDayW, presurveyDeadline } from "@/lib/one-on-one-schedule";
+import { SURVEY_MISSING, SURVEY_STATE_LABEL, type SurveyInputState } from "@/lib/needs-survey";
+import { SurveyStateChip } from "@/components/SurveyStateChip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -41,6 +43,9 @@ type RosterView = {
     details: number;
     aiParsed: boolean;
     updatedOn: string;
+    /** 第9便: 入力状態（本人の画面と同じ判定・表記）と、本人にお願いすること */
+    state: SurveyInputState;
+    missing: string[];
   };
 };
 
@@ -63,6 +68,8 @@ export default function StaffMembersAdminPage() {
   const [editValue, setEditValue] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [noAccess, setNoAccess] = useState(false);
+  /** 第9便: サーベイの入力状態で絞り込む */
+  const [surveyFilter, setSurveyFilter] = useState<SurveyFilter>("all");
 
   const reloadRoster = useCallback(() => {
     // 404（名簿の管理だけを任された人など）のときはリンク・状態を出さない（従来どおり）
@@ -192,6 +199,8 @@ export default function StaffMembersAdminPage() {
   const isAdmin = extra.isAdmin === true || extra.rosterManager === true;
   /** 第9便: 👤アカウント招待は管理者専用（委任できない項目）。任された人にはリンクを出さず「院長が行います」と書く（押して404にしない） */
   const realAdmin = extra.isAdmin === true;
+  /** 第9便: サーベイの入力状態を見られるか（管理者・スタッフ管理を任された人。APIが返したときだけ） */
+  const showSurvey = [...roster.values()].some((v) => !!v.survey);
   const accountsLink = (cls: string) =>
     realAdmin ? (
       <Link href="/admin/staff-accounts" className={cls}>👤 アカウント招待</Link>
@@ -217,7 +226,7 @@ export default function StaffMembersAdminPage() {
           職種は本人のプロフィールで登録します（管理者は書き換えません）。
           📇 スタッフ連絡先を開けるのは院長と指名された人だけです（それ以外の人には404が出ます。指名は連絡先画面の「⚙ 設定」から）。
           各行の「📇 連絡先」を押すと、その人の連絡先をすぐ開けます（まだ無ければ氏名入りの登録フォームが開きます）。
-          🧭 はサーベイの入力様式の状態です（そろっている形＝結果画像あり・詳細15項目入力・公開範囲の統一。点数や回答の中身はこの画面に出ません）。
+          名前の横の ⬜未入力／🟡一部入力済み／✅入力済み は🧭サーベイの入力状態です（本人の画面と同じ表記）。下の「🧭 お願い」がそのまま本人に頼むことです。点数や回答の中身はこの画面に出ません。
         </p>
         {/* 第8便①: バッジの凡例（折りたたみ・いつでも確認できる） */}
         <details className="text-xs">
@@ -230,7 +239,7 @@ export default function StaffMembersAdminPage() {
             <li><strong>同名あり</strong> … 同じ読みの氏名が2人以上いて自動で結び付けない（別人の統合はしない決まり）</li>
             <li><strong>🤱 産休・育休／🌿 休職／退職</strong> … 📇連絡先の「在籍区分」。ログインの可否とは別</li>
             <li><strong>🔒 ログイン停止中</strong> … アカウントの無効化（👤アカウント招待で変更）</li>
-            <li><strong>🧭 …</strong> … サーベイの状態（未回答／⏳公開の本人確認待ち／✅統一済み＋画像・15項目の不足。管理者だけに表示）</li>
+            <li><strong>⬜ 未入力／🟡 一部入力済み／✅ 入力済み</strong> … 🧭サーベイの入力状態（入力済み＝結果画像・5つの欲求の点数・詳細15項目がそろった状態）。❔未確認＝アカウント未連携で確認できない。「🧭 お願い」に本人に頼むことが出ます</li>
             <li><strong>次の1on1 …</strong> … 🗓1on1の日程に登録された直近の予定と、事前アンケートの提出状況</li>
           </ul>
         </details>
@@ -281,7 +290,7 @@ export default function StaffMembersAdminPage() {
           <p className="text-xs rounded-md bg-slate-50 border border-slate-200 text-slate-600 px-3 py-2">
             この画面では名簿の管理（追加・✏️変更・削除・📇連絡先・未登録アカウント）ができます。
             名前を押して個人シートを開けるのは、個人シートを見られる人（院長・担当の幹部・管理者）だけ、
-            🧭サーベイ状態は管理者だけに出ます（リンクが無くても連携が切れているわけではありません）。
+            🧭サーベイの入力状態は表示されます（点数は出ません。リンクが無くても連携が切れているわけではありません）。
           </p>
         )}
         {noAccess && (
@@ -311,8 +320,16 @@ export default function StaffMembersAdminPage() {
             まだ登録がありません。タスクの担当者欄は自由入力でも使えます。
           </p>
         ) : (
+          <>
+          {showSurvey && (
+            <SurveyFilterBar
+              value={surveyFilter}
+              onChange={setSurveyFilter}
+              counts={surveyCounts(members.map((m) => roster.get(m)))}
+            />
+          )}
           <ul className="space-y-1.5">
-            {members.map((m) => (
+            {members.filter((m) => !showSurvey || matchSurveyFilter(roster.get(m), surveyFilter)).map((m) => (
               <li
                 key={m}
                 className="flex items-center justify-between gap-2 rounded-md border border-slate-100 bg-slate-50 px-3 py-2"
@@ -341,7 +358,7 @@ export default function StaffMembersAdminPage() {
                   </span>
                 ) : (
                   <>
-                    <RosterName name={m} view={roster.get(m)} isAdmin={isAdmin} />
+                    <RosterName name={m} view={roster.get(m)} isAdmin={isAdmin} showSurvey={showSurvey} />
                     <span className="flex shrink-0 items-center gap-2">
                       {isAdmin && (
                         <Link
@@ -373,6 +390,7 @@ export default function StaffMembersAdminPage() {
               </li>
             ))}
           </ul>
+          </>
         )}
 
         {saving && <p className="text-xs text-slate-600">保存中...</p>}
@@ -417,10 +435,31 @@ export default function StaffMembersAdminPage() {
   );
 }
 
-function RosterName({ name, view, isAdmin }: { name: string; view: RosterView | undefined; isAdmin: boolean }) {
+function RosterName({
+  name,
+  view,
+  isAdmin,
+  showSurvey = false,
+}: {
+  name: string;
+  view: RosterView | undefined;
+  isAdmin: boolean;
+  showSurvey?: boolean;
+}) {
   const shown = formatPersonName(name);
   const badges = (
     <>
+      {/* 第9便: サーベイの入力状態（本人の画面と同じ表記） */}
+      {view?.survey ? (
+        <SurveyStateChip state={view.survey.state} />
+      ) : showSurvey ? (
+        <span
+          className="rounded-full border border-dashed border-slate-300 px-2 py-0.5 text-[11px] text-slate-500 whitespace-nowrap"
+          title="アカウントと名簿がつながっていない（または本人がプロフィール未登録）ため確認できません"
+        >
+          ❔ 未確認
+        </span>
+      ) : null}
       {/* 第5便: 在籍区分（📇スタッフ連絡先で編集）とログインの可否（👤アカウント招待の無効化）は別々に表示 */}
       {isAdmin && view?.employment === "maternity" && (
         <span className="rounded bg-pink-100 px-1.5 py-0.5 text-[10px] text-pink-800" title="在籍のまま。📇 スタッフ連絡先の「在籍区分」で変更できます">
@@ -499,36 +538,82 @@ function RosterName({ name, view, isAdmin }: { name: string; view: RosterView | 
   );
 }
 
-/** 第6便: サーベイの入力様式の状態（管理者だけ・点数は出さない）。
- *  そろっている形＝結果画像あり・詳細15項目入力・公開範囲の統一。
- *  足りないものは「本人にお願いすること」の形で出す（本人入力の決まりのまま・管理者は書き換えない）。 */
+/** 第9便: 本人にお願いすること（点数は出さない）。表記は本人の画面と同じ（lib/needs-survey の SURVEY_MISSING） */
 function SurveyCheck({ s }: { s: NonNullable<RosterView["survey"]> }) {
-  if (s.policy === "none") {
-    return (
-      <span className="text-[11px] text-slate-500" data-survey-check="none">
-        🧭 サーベイ未回答 ・ お願い: プロフィール画面で回答（画像アップロードまたは手入力）
-      </span>
-    );
-  }
-  const asks: string[] = [];
-  if (!s.image) asks.push("結果画像（またはPDF）のアップロード");
-  if (s.details < 15) asks.push(`詳細15項目の入力（いま ${s.details}/15）`);
-  if (!s.values && s.details === 0) asks.push("5欲求の値の入力");
-  if (s.policy === "pending") asks.push("公開範囲の確認（✅ この公開範囲にする → 💾 保存）");
+  const asks =
+    s.state === "none"
+      ? ["サーベイの入力（ホームの「🧭 5つの基本的欲求サーベイ」→「結果を入力する」）"]
+      : [...s.missing, ...(s.policy === "pending" ? [SURVEY_MISSING.policy] : [])];
   return (
-    <span className="text-[11px]" data-survey-check={s.policy}>
-      🧭{" "}
-      {s.policy === "done" ? (
-        <span className="text-teal-700">公開統一済み</span>
-      ) : (
-        <span className="text-amber-700">公開の本人確認待ち</span>
-      )}
-      {s.updatedOn && <span className="text-slate-500">・回答 {s.updatedOn.replaceAll("-", "/")}</span>}
+    <span className="text-[11px]" data-survey-check={s.state}>
       {asks.length > 0 ? (
-        <span className="text-amber-800">・お願い: {asks.join("、")}</span>
+        <span className="text-amber-800">🧭 お願い: {asks.join("、")}</span>
       ) : (
-        <span className="text-slate-500">・そろっています（画像・15項目）</span>
+        <span className="text-slate-500">🧭 そろっています（画像・点数・詳細15項目・公開範囲）</span>
+      )}
+      {s.updatedOn && s.state !== "none" && (
+        <span className="text-slate-500">・最終更新 {s.updatedOn.replaceAll("-", "/")}</span>
       )}
     </span>
+  );
+}
+
+/** 第9便: サーベイの入力状態で絞り込む */
+type SurveyFilter = "all" | SurveyInputState | "policy" | "unknown";
+
+function matchSurveyFilter(v: RosterView | undefined, f: SurveyFilter): boolean {
+  if (f === "all") return true;
+  if (f === "unknown") return !v?.survey;
+  if (!v?.survey) return false;
+  if (f === "policy") return v.survey.state !== "none" && v.survey.policy === "pending";
+  return v.survey.state === f;
+}
+
+function surveyCounts(views: (RosterView | undefined)[]): Record<SurveyFilter, number> {
+  const keys: SurveyFilter[] = ["all", "none", "partial", "done", "policy", "unknown"];
+  return Object.fromEntries(keys.map((k) => [k, views.filter((v) => matchSurveyFilter(v, k)).length])) as Record<
+    SurveyFilter,
+    number
+  >;
+}
+
+function SurveyFilterBar({
+  value,
+  onChange,
+  counts,
+}: {
+  value: SurveyFilter;
+  onChange: (f: SurveyFilter) => void;
+  counts: Record<SurveyFilter, number>;
+}) {
+  const items: { key: SurveyFilter; label: string }[] = [
+    { key: "all", label: "すべて" },
+    { key: "none", label: SURVEY_STATE_LABEL.none },
+    { key: "partial", label: SURVEY_STATE_LABEL.partial },
+    { key: "done", label: SURVEY_STATE_LABEL.done },
+    { key: "policy", label: "公開範囲の確認待ち" },
+    { key: "unknown", label: "未確認" },
+  ];
+  return (
+    <div className="space-y-1" data-survey-filter>
+      <p className="text-xs font-medium text-slate-700">🧭 サーベイの入力状態で絞り込む</p>
+      <div className="flex flex-wrap gap-1.5">
+        {items.map((it) => (
+          <button
+            key={it.key}
+            type="button"
+            onClick={() => onChange(it.key)}
+            className={`rounded-full border px-3 py-1.5 text-xs min-h-[36px] ${
+              value === it.key
+                ? "border-teal-600 bg-teal-600 text-white"
+                : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
+            aria-pressed={value === it.key}
+          >
+            {it.label}（{counts[it.key]}）
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

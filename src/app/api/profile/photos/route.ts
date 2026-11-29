@@ -8,7 +8,6 @@
 // ※ バケット staff-photos はダッシュボードで作成済み前提。未作成時は分かりやすいエラーを返す。
 
 import { NextRequest, NextResponse } from "next/server";
-import { archiveCurrentSurvey } from "@/lib/survey-history-server";
 import { randomUUID } from "crypto";
 import { signOne } from "@/lib/storage-signed";
 import {
@@ -143,14 +142,14 @@ export async function POST(req: NextRequest) {
     if (kind === "avatar") {
       profile.avatarUrl = url;
     } else if (kind === "survey") {
-      // 182 B-1: 新しい結果のアップロード＝前の結果（画像・数値）を履歴に移す。旧ファイルは削除しない。
-      // 現在の結果に中身が無ければ（初回）そのまま差し替え
-      const archived = await archiveCurrentSurvey(user.id, profile.needsSurvey);
+      // 第9便: 画像の差し替えは「同じ記録の修正」（入力ミス・撮り直し）。履歴には移さず、
+      // 入力済みの点数・詳細はそのまま残す。受け直した結果は本人が「🆕 再受検した結果を追加する」
+      // （/api/profile/survey の archive）で先に今の結果を履歴へ移してから入れる。旧ファイルは削除しない。
       profile.needsSurvey = {
-        // 公開設定と案内の印は引き継ぐ。数値は新しい結果として空から（AI読み取り or 手入力）
-        visibility: profile.needsSurvey?.visibility ?? "private",
+        visibility: profile.needsSurvey?.visibility ?? "public_details",
         optionsNoticeSeen: profile.needsSurvey?.optionsNoticeSeen,
-        ...(archived ? {} : { values: profile.needsSurvey?.values, details: profile.needsSurvey?.details }),
+        values: profile.needsSurvey?.values,
+        details: profile.needsSurvey?.details,
         imageUrl: url,
         aiParsed: false,
         updatedAt: new Date().toISOString(),
