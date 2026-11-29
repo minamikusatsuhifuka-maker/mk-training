@@ -161,6 +161,7 @@ export async function PUT(req: NextRequest) {
     const n = normalizeNeedsSurvey(body.needsSurvey);
     needsSurvey = {
       imageUrl: current.needsSurvey?.imageUrl,
+      pdfUrl: current.needsSurvey?.pdfUrl,
       values: n.values,
       details: n.details,
       visibility: n.visibility,

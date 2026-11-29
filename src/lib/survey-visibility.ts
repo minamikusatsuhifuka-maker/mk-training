@@ -43,6 +43,7 @@ export function redactSurveyForViewer(survey: NeedsSurvey | undefined | null): N
     visibility: v,
     updatedAt: survey.updatedAt ?? "",
     ...(survey.imageUrl ? { imageUrl: survey.imageUrl } : {}),
+    ...(survey.pdfUrl ? { pdfUrl: survey.pdfUrl } : {}),
     ...(Object.keys(values).length > 0 ? { values } : {}),
   };
 

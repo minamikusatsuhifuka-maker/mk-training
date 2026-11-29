@@ -48,11 +48,14 @@ import {
   NEED_KEYS,
   NEED_LABELS,
   NEEDS_GROUPS,
+  NEED_DETAIL_ITEMS,
   NEED_GROUP_STYLE,
   clampNeedValue,
   isPdfAsset,
   radarValuesOf,
   surveyCompletion,
+  surveyPdfUrl,
+  surveyPictureUrl,
   SURVEY_ACTION_LABEL,
   SURVEY_MISSING,
   type NeedKey,
@@ -151,6 +154,7 @@ export default function ProfilePage() {
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const photosInputRef = useRef<HTMLInputElement>(null);
   const surveyInputRef = useRef<HTMLInputElement>(null);
+  const surveyPdfInputRef = useRef<HTMLInputElement>(null);
 
   const flash = (msg: string) => {
     setMessage(msg);
@@ -538,23 +542,33 @@ export default function ProfilePage() {
     setUploading(true);
     try {
       const url = await upload("survey", file);
-      // 第9便: 画像の差し替えは同じ記録の修正（履歴に移さない・入力済みの数値は残す）
-      setProfile((p) =>
-        p
-          ? {
-              ...p,
-              needsSurvey: {
-                ...(p.needsSurvey ?? {}),
-                visibility: surveyVisibility,
-                imageUrl: url,
-                aiParsed: false,
-                updatedAt: new Date().toISOString(),
-              },
-            }
-          : p
-      );
+      const isPdf = file.type === "application/pdf";
+      // 第9便: 差し替えは同じ記録の修正（履歴に移さない・入力済みの数値は残す）
+      // 第10便: PDF と画像は別々に持つ（サーバーと同じ振り分け。旧データの imageUrl の PDF は pdfUrl へ）
+      setProfile((p) => {
+        if (!p) return p;
+        const cur = p.needsSurvey;
+        const legacyPdf = cur?.imageUrl && isPdfAsset(cur.imageUrl) ? cur.imageUrl : undefined;
+        const pdfUrl = isPdf ? url : (cur?.pdfUrl ?? legacyPdf);
+        const imageUrl = isPdf ? (legacyPdf ? undefined : cur?.imageUrl) : url;
+        return {
+          ...p,
+          needsSurvey: {
+            ...(cur ?? {}),
+            visibility: surveyVisibility,
+            imageUrl,
+            pdfUrl,
+            aiParsed: false,
+            updatedAt: new Date().toISOString(),
+          },
+        };
+      });
       setSurveyAiParsed(false);
-      flash("🧭 結果ファイルを登録しました。「🤖 AIで数値を読み取る」→ 確認 →「💾 保存」へ進んでください");
+      flash(
+        isPdf
+          ? "📄 結果PDFを登録しました。点数がまだなら「🤖 AIで数値を読み取る」→ 確認 →「💾 保存」"
+          : "🖼 結果画像を登録しました。「🤖 AIで数値を読み取る」→ 確認 →「💾 保存」"
+      );
     } catch (e) {
       fail(e instanceof Error ? e.message : "アップロードに失敗しました");
     } finally {
@@ -562,17 +576,10 @@ export default function ProfilePage() {
     }
   };
 
-  // 削除＝ファイル＋読み取り値をクリアするリセット導線（指示書61）。
-  // aiParsed=false に戻り、スライダーが再表示され手入力できる（開示設定は維持）。
-  const handleDeleteSurveyImage = async () => {
-    const url = profile?.needsSurvey?.imageUrl;
+  // 第10便: 削除は「そのファイルだけ」（PDFを消しても画像と数値は残す）。数値の直しは「✏️ 数値を手で直す」で。
+  const handleDeleteSurveyImage = async (url: string, what: string) => {
     if (!url) return;
-    if (
-      !confirm(
-        "サーベイのファイルと読み取り値を削除しますか？\n（削除後は手入力、または再アップロード→再読み取りができます）"
-      )
-    )
-      return;
+    if (!confirm(`${what}を削除しますか？\n（入力済みの点数・詳細15項目はそのまま残ります）`)) return;
     const res = await fetch("/api/profile/photos", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
@@ -583,22 +590,22 @@ export default function ProfilePage() {
       fail(j?.error ?? "削除に失敗しました");
       return;
     }
-    setProfile((p) =>
-      p && p.needsSurvey
-        ? {
-            ...p,
-            needsSurvey: {
-              visibility: p.needsSurvey.visibility,
-              aiParsed: false,
-              updatedAt: new Date().toISOString(),
-            },
-          }
-        : p
-    );
-    setSurveyValues({});
-    setSurveyDetails({});
+    setProfile((p) => {
+      if (!p?.needsSurvey) return p;
+      const { imageUrl, pdfUrl, ...rest } = p.needsSurvey;
+      return {
+        ...p,
+        needsSurvey: {
+          ...rest,
+          ...(imageUrl && imageUrl !== url ? { imageUrl } : {}),
+          ...(pdfUrl && pdfUrl !== url ? { pdfUrl } : {}),
+          aiParsed: false,
+          updatedAt: new Date().toISOString(),
+        },
+      };
+    });
     setSurveyAiParsed(false);
-    flash("🗑️ サーベイを削除しました（手入力・再アップロードができます）");
+    flash(`🗑️ ${what}を削除しました（点数・詳細15項目は残っています）`);
   };
 
   // アップロード済みファイルURL→base64（AI抽出用。Storageはpublic・CORS許可あり。
@@ -623,7 +630,8 @@ export default function ProfilePage() {
 
   // AIで数値を読み取る（下書き→レビュー表に反映。保存は本人が「💾 保存」で確定）
   const handleSurveyParse = async () => {
-    const url = profile?.needsSurvey?.imageUrl;
+    // 第10便: PDF があれば PDF から読む（無ければ画像）
+    const url = surveyPdfUrl(profile?.needsSurvey) || profile?.needsSurvey?.imageUrl;
     if (!url) {
       fail("先にサーベイ結果（画像またはPDF）をアップロードしてください");
       return;
@@ -1343,28 +1351,68 @@ export default function ProfilePage() {
           </div>
           {surveyDone.state === "none" ? (
             <p className="text-xs text-gray-700 leading-relaxed">
-              まだ登録されていません。お手元のサーベイ結果（スマホの写真またはPDF）をアップロードすると、AIが数値を読み取ります。
+              まだ登録されていません。お手元のサーベイ結果（PDF）を登録すると、AIが数値を読み取ります。
             </p>
           ) : (
-            <div className="flex flex-wrap items-start gap-3">
-              <div className="flex-1 min-w-[220px] flex justify-center">
+            // 第10便: メンバー紹介と同じ並び ①5項目の数値入りグラフ ②サーベイPDFを開く ③詳細15項目を見る
+            <div className="space-y-2">
+              <div className="flex justify-center">
                 <NeedsRadarChart values={radarValuesOf(profile.needsSurvey ?? null)} size={220} />
               </div>
-              <ul className="min-w-[180px] flex-1 space-y-1 text-xs text-gray-800">
-                <li>{profile.needsSurvey?.imageUrl ? "✅ 結果画像（またはPDF）" : "⬜ " + SURVEY_MISSING.image}</li>
-                <li>
-                  {surveyDone.missing.includes(SURVEY_MISSING.values) ? "⬜ " + SURVEY_MISSING.values : "✅ 5つの欲求の点数"}
-                </li>
-                <li>
-                  {surveyDone.detailsFilled === 15
-                    ? "✅ 詳細15項目（15/15）"
-                    : surveyDone.detailsFilled === 0
-                      ? "⬜ " + SURVEY_MISSING.detailsNone
-                      : "⬜ " + SURVEY_MISSING.detailsSome(surveyDone.detailsFilled)}
-                </li>
-                <li>{surveyVisibility === "public_details" ? "✅ 公開範囲（院内方針）" : "⬜ " + SURVEY_MISSING.policy}</li>
+              {surveyPdfUrl(profile.needsSurvey) ? (
+                <a
+                  href={surveyPdfUrl(profile.needsSurvey)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-1.5 rounded-md border border-teal-300 bg-white px-3 text-sm text-teal-800 hover:bg-teal-50 min-h-[44px]"
+                  data-survey-open-pdf
+                >
+                  📄 サーベイPDFを開く
+                </a>
+              ) : (
+                <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900" data-survey-pdf-missing>
+                  ⚠️ {surveyDone.hasPicture ? SURVEY_MISSING.pdfImageOnly : SURVEY_MISSING.pdf}
+                </p>
+              )}
+              <details className="rounded-md border border-border bg-white px-3 py-2">
+                <summary className="cursor-pointer text-xs text-teal-700 underline underline-offset-2">
+                  詳細15項目を見る（{surveyDone.detailsFilled}/15）
+                </summary>
+                <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                  {NEED_DETAIL_ITEMS.map((item) => (
+                    <li key={item.key} className="flex justify-between gap-2 border-b border-border/40 py-0.5">
+                      <span>{item.label}</span>
+                      <span className="tabular-nums">{profile.needsSurvey?.details?.[item.key]?.desire ?? "—"}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+              {surveyPictureUrl(profile.needsSurvey) && (
+                <a
+                  href={surveyPictureUrl(profile.needsSurvey)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-block text-[11px] text-muted-foreground underline underline-offset-2"
+                >
+                  🖼 登録済みの結果画像を開く
+                </a>
+              )}
+            </div>
+          )}
+          {/* 次にすること（スタッフ管理の「お願い」と同じ文） */}
+          {surveyDone.state !== "done" ? (
+            <div className="rounded-md bg-white border border-amber-200 p-2.5" data-survey-todo>
+              <p className="text-xs font-bold text-amber-900">次にすること</p>
+              <ul className="mt-1 space-y-0.5 text-xs text-amber-900">
+                {surveyDone.todo.map((t) => (
+                  <li key={t}>・{t}</li>
+                ))}
               </ul>
             </div>
+          ) : (
+            <p className="text-xs text-teal-800" data-survey-complete>
+              ✅ そろっています（結果PDF・5つの欲求の点数・詳細15項目・公開範囲）
+            </p>
           )}
           <button
             type="button"
@@ -1388,7 +1436,7 @@ export default function ProfilePage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs" data-survey-visibility data-survey-policy={surveyVisibility === "public_details" ? "done" : "pending"}>
           <div className="rounded-md border border-emerald-200 bg-emerald-50 p-2.5 leading-relaxed text-emerald-950">
             <p className="font-bold">👥 スタッフ・管理者に共有されるもの</p>
-            <p className="mt-0.5">レーダーチャート／結果画像／詳細15項目の「欲求」の値</p>
+            <p className="mt-0.5">レーダーチャート／結果PDF・結果画像／詳細15項目の「欲求」の値</p>
           </div>
           <div className="rounded-md border border-slate-200 bg-slate-50 p-2.5 leading-relaxed text-slate-800">
             <p className="font-bold">🔒 本人だけが見られるもの</p>
@@ -1437,76 +1485,100 @@ export default function ProfilePage() {
             {/* ① 結果画像・PDF */}
             <div className="flex flex-wrap gap-4 items-start">
               <div className="space-y-2 w-full sm:w-56">
-                <p className="text-xs font-medium text-gray-800">① 結果画像（またはPDF）</p>
-                {profile.needsSurvey?.imageUrl ? (
-                  <div className="space-y-1.5">
-                    {isPdfAsset(profile.needsSurvey.imageUrl) ? (
-                      // PDFは<img>にしない（指示書60）: 📄＋ファイル名＋別タブリンク
-                      <div className="rounded-lg border border-border bg-white p-4 text-center space-y-1.5">
-                        <p className="text-3xl">📄</p>
-                        <p className="text-xs text-foreground/70 break-all">
-                          {decodeURIComponent(
-                            profile.needsSurvey.imageUrl.split("?")[0].split("/").pop() ?? "survey.pdf"
-                          )}
-                        </p>
-                        <a
-                          href={profile.needsSurvey.imageUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-block text-xs text-teal-700 underline underline-offset-2"
+                <p className="text-xs font-medium text-gray-800">① 結果PDF（必須）・結果画像（任意）</p>
+                {/* 結果PDF */}
+                <div className="rounded-lg border border-border bg-white p-2.5 space-y-1.5" data-survey-pdf-slot>
+                  {surveyPdfUrl(profile.needsSurvey) ? (
+                    <>
+                      <a
+                        href={surveyPdfUrl(profile.needsSurvey)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block text-xs text-teal-700 underline underline-offset-2"
+                      >
+                        📄 サーベイPDFを開く
+                      </a>
+                      <div className="flex flex-wrap gap-3">
+                        <button
+                          type="button"
+                          onClick={() => surveyPdfInputRef.current?.click()}
+                          className="text-xs text-teal-700 underline underline-offset-2 min-h-[32px]"
                         >
-                          別タブで開く
-                        </a>
+                          🔄 PDFを差し替える
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteSurveyImage(surveyPdfUrl(profile.needsSurvey), "結果PDF")}
+                          className="text-xs text-foreground/60 hover:text-red-600 underline underline-offset-2 min-h-[32px]"
+                        >
+                          🗑️ 削除
+                        </button>
                       </div>
-                    ) : (
-                      // eslint-disable-next-line @next/next/no-img-element
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => surveyPdfInputRef.current?.click()}
+                      disabled={uploading}
+                      className="w-full rounded-md border-2 border-dashed border-teal-300 bg-teal-50/40 px-3 py-4 text-xs text-teal-800 hover:bg-teal-50 disabled:opacity-50"
+                      data-survey-add-pdf
+                    >
+                      {uploading ? "アップロード中..." : "📄 結果PDFを追加する"}
+                    </button>
+                  )}
+                </div>
+                {/* 結果画像（任意・PDFが無いときの代わり。PDFを足しても消えない） */}
+                <div className="rounded-lg border border-border bg-white p-2.5 space-y-1.5">
+                  {surveyPictureUrl(profile.needsSurvey) ? (
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={profile.needsSurvey.imageUrl}
+                        src={surveyPictureUrl(profile.needsSurvey)}
                         alt="サーベイ結果画像"
-                        className="w-full rounded-lg border border-border object-contain max-h-64 bg-white"
+                        className="w-full rounded border border-border object-contain max-h-48 bg-white"
                       />
-                    )}
-                    <div className="flex flex-wrap gap-3">
-                      <button
-                        type="button"
-                        onClick={() => surveyInputRef.current?.click()}
-                        className="text-xs text-teal-700 underline underline-offset-2 min-h-[32px]"
-                      >
-                        🔄 画像を差し替える
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleDeleteSurveyImage}
-                        className="text-xs text-foreground/60 hover:text-red-600 underline underline-offset-2 min-h-[32px]"
-                      >
-                        🗑️ 削除
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      setDragOver(true);
-                    }}
-                    onDragLeave={() => setDragOver(false)}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      setDragOver(false);
-                      handleSurveyFiles(e.dataTransfer.files);
-                    }}
-                    onClick={() => surveyInputRef.current?.click()}
-                    className={`rounded-lg border-2 border-dashed p-6 text-center text-xs cursor-pointer transition-colors ${
-                      dragOver ? "border-teal bg-teal-light/40" : "border-border text-muted-foreground hover:bg-accent"
-                    }`}
-                  >
-                    {uploading ? "アップロード中..." : "📷 結果の写真・PDFを選ぶ（スマホの写真からも選べます）"}
-                  </div>
-                )}
+                      <div className="flex flex-wrap gap-3">
+                        <button
+                          type="button"
+                          onClick={() => surveyInputRef.current?.click()}
+                          className="text-xs text-teal-700 underline underline-offset-2 min-h-[32px]"
+                        >
+                          🔄 画像を差し替える
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteSurveyImage(surveyPictureUrl(profile.needsSurvey), "結果画像")}
+                          className="text-xs text-foreground/60 hover:text-red-600 underline underline-offset-2 min-h-[32px]"
+                        >
+                          🗑️ 削除
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => surveyInputRef.current?.click()}
+                      disabled={uploading}
+                      className="w-full text-xs text-muted-foreground underline underline-offset-2 min-h-[36px]"
+                    >
+                      📷 結果画像を追加する（任意）
+                    </button>
+                  )}
+                </div>
+                <input
+                  ref={surveyPdfInputRef}
+                  type="file"
+                  accept="application/pdf"
+                  className="hidden"
+                  onChange={(e) => {
+                    if (e.target.files) handleSurveyFiles(e.target.files);
+                    e.target.value = "";
+                  }}
+                />
                 <input
                   ref={surveyInputRef}
                   type="file"
-                  accept="image/*,application/pdf"
+                  accept="image/*"
                   className="hidden"
                   onChange={(e) => {
                     if (e.target.files) handleSurveyFiles(e.target.files);
@@ -1518,7 +1590,11 @@ export default function ProfilePage() {
                   size="sm"
                   variant="outline"
                   onClick={handleSurveyParse}
-                  disabled={surveyParsing || uploading || !profile.needsSurvey?.imageUrl}
+                  disabled={
+                    surveyParsing ||
+                    uploading ||
+                    !(surveyPdfUrl(profile.needsSurvey) || profile.needsSurvey?.imageUrl)
+                  }
                   className="w-full min-h-[40px]"
                 >
                   {surveyParsing ? "読み取り中..." : "🤖 AIで数値を読み取る"}
@@ -1670,7 +1746,7 @@ export default function ProfilePage() {
               onClick={() => void handleArchiveSurvey()}
               disabled={
                 surveyHistoryBusy ||
-                !(profile.needsSurvey?.imageUrl || Object.keys(surveyValues).length > 0 || Object.keys(surveyDetails).length > 0)
+                !(profile.needsSurvey?.imageUrl || profile.needsSurvey?.pdfUrl || Object.keys(surveyValues).length > 0 || Object.keys(surveyDetails).length > 0)
               }
               className="text-xs px-3 py-1.5 rounded-full border border-teal-300 text-teal-800 hover:bg-teal-50 disabled:opacity-40 min-h-[40px]"
               title="サーベイを受け直したときだけ使います。今の結果は過去の結果に残ります"
@@ -1690,6 +1766,11 @@ export default function ProfilePage() {
                   .reverse()
                   .map((h) => (
                     <li key={h.id} className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-white p-2">
+                      {h.pdfUrl && (
+                        <a href={h.pdfUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-teal-700 underline">
+                          📄 PDF
+                        </a>
+                      )}
                       {h.imageUrl ? (
                         isPdfAsset(h.imageUrl) ? (
                           <a href={h.imageUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-teal-700 underline">
@@ -1701,7 +1782,7 @@ export default function ProfilePage() {
                             <img src={h.imageUrl} alt="過去のサーベイ結果" className="w-12 h-12 rounded object-cover border border-border" />
                           </a>
                         )
-                      ) : (
+                      ) : h.pdfUrl ? null : (
                         <span className="w-12 h-12 rounded border border-dashed border-border text-[10px] text-muted-foreground flex items-center justify-center">
                           画像なし
                         </span>

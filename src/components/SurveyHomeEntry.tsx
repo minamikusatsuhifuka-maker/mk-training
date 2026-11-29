@@ -27,8 +27,8 @@ export function SurveyHomeEntry() {
   }, []);
 
   if (!c) return null;
-  const ask =
-    c.state === "partial" ? c.missing[0] : c.state === "done" && c.policyPending ? "公開範囲の確認をお願いします" : "";
+  // 第10便: 本人の画面の「次にすること」と同じ文（1つ目だけ）
+  const ask = c.state === "partial" ? (c.todo[0] ?? "") : "";
   return (
     <Link
       href="/profile#needs-survey"

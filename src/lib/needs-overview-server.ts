@@ -45,6 +45,7 @@ export function directorFullSurvey(s: NeedsSurvey | null | undefined): NeedsSurv
     visibility: "public_details",
     updatedAt: s.updatedAt ?? "",
     ...(s.imageUrl ? { imageUrl: s.imageUrl } : {}),
+    ...(s.pdfUrl ? { pdfUrl: s.pdfUrl } : {}),
     ...(Object.keys(values).length > 0 ? { values } : {}),
     ...(Object.keys(details).length > 0 ? { details } : {}),
   };
@@ -242,15 +243,17 @@ export async function loadNeedsOverviewPerson(a: NeedsOverviewAuth, userId: stri
     if (!shared) return;
     const snap = snapshotOf(shared);
     if (!snap.answeredOn && Object.keys(snap.values).length === 0) return;
+    // 第10便: 原本は結果PDFを優先（無ければ画像）
+    const orig = shared.pdfUrl || shared.imageUrl;
     let imageUrl = "";
-    if (shared.imageUrl) {
+    if (orig) {
       try {
-        imageUrl = await signOne(admin, shared.imageUrl);
+        imageUrl = await signOne(admin, orig);
       } catch {
         imageUrl = "";
       }
     }
-    out.push({ ...snap, imageUrl, isPdf: isPdfAsset(shared.imageUrl) });
+    out.push({ ...snap, imageUrl, isPdf: isPdfAsset(orig) });
   };
   if (survey) await push({ ...survey, updatedAt: survey.updatedAt || profile?.updatedAt || "" });
   if (survey || full) {

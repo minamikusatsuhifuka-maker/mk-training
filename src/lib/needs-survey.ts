@@ -162,7 +162,10 @@ export const SURVEY_VISIBILITY_OPTIONS: {
 
 // ─── プロフィール内の保存形 ───
 export type NeedsSurvey = {
+  /** 結果画像（または旧データでは PDF もここに入っている） */
   imageUrl?: string;
+  /** 第10便: 結果PDF（画像とは別に持つ。画像を消さずに PDF を足せる） */
+  pdfUrl?: string;
   /** 5欲求の代表値（0-100） */
   values?: Partial<Record<NeedKey, number>>;
   /** 詳細15項目（任意） */
@@ -271,16 +274,30 @@ export function hasSurveyContent(
   if (!survey) return false;
   return (
     !!survey.imageUrl ||
+    !!survey.pdfUrl ||
     Object.keys(survey.values ?? {}).length > 0 ||
     Object.keys(survey.details ?? {}).length > 0
   );
 }
 
+/** 第10便: 結果PDFのURL（pdfUrl、無ければ旧データで imageUrl に入っている PDF）。無ければ "" */
+export function surveyPdfUrl(survey: Pick<NeedsSurvey, "imageUrl" | "pdfUrl"> | undefined | null): string {
+  if (!survey) return "";
+  if (survey.pdfUrl) return survey.pdfUrl;
+  return survey.imageUrl && isPdfAsset(survey.imageUrl) ? survey.imageUrl : "";
+}
+
+/** 第10便: 結果画像（PDFではない方）のURL。無ければ "" */
+export function surveyPictureUrl(survey: Pick<NeedsSurvey, "imageUrl"> | undefined | null): string {
+  return survey?.imageUrl && !isPdfAsset(survey.imageUrl) ? survey.imageUrl : "";
+}
+
 // ─── 入力状態（スタッフ画面と管理画面で同じ表記・同じ判定を使う）───
-//   未入力       … 結果画像も点数も詳細も無い
-//   入力済み     … 結果画像（またはPDF）＋5つの欲求の点数＋詳細15項目の「欲求」がすべてある
-//   一部入力済み … それ以外（何が足りないかを missing に入れる）
-// 公開範囲（院内方針への統一）は入力とは別に policyPending で返す。点数そのものは返さない。
+// 第10便（院長決定）: 「そろっています（入力済み）」は次の4つがすべてそろったときだけ。
+//   ① 結果PDF  ② 5つの欲求すべての点数  ③ 詳細15項目すべての「欲求」の値  ④ 院内方針の公開範囲
+//   未入力       … 結果PDF・画像・点数・詳細のどれも無い
+//   一部入力済み … それ以外で、何か足りない（次にすることを todo に具体的に入れる）
+// 点数そのものは返さない。
 
 export type SurveyInputState = "none" | "partial" | "done";
 
@@ -297,45 +314,88 @@ export const SURVEY_ACTION_LABEL: Record<SurveyInputState, string> = {
   done: "現在の結果を確認・編集する",
 };
 
-/** 足りないものの表記（スタッフ画面・管理画面で共通） */
+/** 足りないもの（状態の説明）と、次にすること。スタッフ画面・管理画面で共通の表記 */
 export const SURVEY_MISSING = {
-  image: "結果画像（またはPDF）が未登録",
-  values: "5つの欲求の点数が未入力",
-  detailsNone: "詳細15項目が未入力",
-  detailsSome: (n: number) => `詳細15項目が一部未入力（${n}/15）`,
-  policy: "公開範囲の確認が未完了",
+  pdf: "結果PDFが未登録です",
+  pdfImageOnly: "結果PDFが未登録です（画像のみ登録済み）",
+  values: "5つの欲求の点数がそろっていません",
+  detailsNone: "詳細15項目が未入力です",
+  detailsSome: (n: number) => `詳細15項目が一部未入力です（${n}/15）`,
+  policy: "公開範囲が院内方針にそろっていません",
+} as const;
+
+export const SURVEY_TODO = {
+  pdf: "結果PDFを追加してください",
+  values: "5つの欲求の点数をすべて入力してください",
+  details: (left: number) => `詳細15項目の欲求の値を入力してください（あと${left}項目）`,
+  policy: "公開範囲を「✅ この公開範囲にする」→「💾 保存」で確定してください",
+  start: "サーベイの結果（PDF）を登録してください",
 } as const;
 
 export type SurveyCompletion = {
   state: SurveyInputState;
-  /** 足りないもの（SURVEY_MISSING の表記）。公開範囲は含めない */
+  /** 足りないもの（SURVEY_MISSING の表記） */
   missing: string[];
+  /** 次にすること（SURVEY_TODO の表記・missing と同じ順） */
+  todo: string[];
   /** 詳細15項目のうち「欲求」が入っている数 */
   detailsFilled: number;
-  /** 院内方針の公開範囲（詳細まで共有）にまだそろっていない（回答がある人だけ true になり得る） */
+  /** 5つの欲求のうち点数がある数（詳細の欲求平均での補完を含む＝グラフに出る数） */
+  valuesFilled: number;
+  hasPdf: boolean;
+  hasPicture: boolean;
+  /** 院内方針の公開範囲（詳細まで共有）にまだそろっていない */
   policyPending: boolean;
 };
 
 export function surveyCompletion(
-  survey: Pick<NeedsSurvey, "imageUrl" | "values" | "details" | "visibility"> | undefined | null
+  survey: Pick<NeedsSurvey, "imageUrl" | "pdfUrl" | "values" | "details" | "visibility"> | undefined | null
 ): SurveyCompletion {
-  const image = !!survey?.imageUrl;
-  const radarCount = Object.keys(radarValuesOf(survey ?? null)).length;
+  const hasPdf = !!surveyPdfUrl(survey);
+  const hasPicture = !!surveyPictureUrl(survey);
+  const valuesFilled = Object.keys(radarValuesOf(survey ?? null)).length;
   const detailsFilled = NEED_DETAIL_ITEMS.filter(
     (i) => typeof survey?.details?.[i.key]?.desire === "number"
   ).length;
-  if (!image && radarCount === 0 && detailsFilled === 0) {
-    return { state: "none", missing: [], detailsFilled: 0, policyPending: false };
+  const policyPending = survey?.visibility !== "public_details";
+  if (!hasPdf && !hasPicture && valuesFilled === 0 && detailsFilled === 0) {
+    return {
+      state: "none",
+      missing: [],
+      todo: [SURVEY_TODO.start],
+      detailsFilled: 0,
+      valuesFilled: 0,
+      hasPdf,
+      hasPicture,
+      policyPending,
+    };
   }
   const missing: string[] = [];
-  if (!image) missing.push(SURVEY_MISSING.image);
-  if (radarCount < NEED_KEYS.length) missing.push(SURVEY_MISSING.values);
-  if (detailsFilled === 0) missing.push(SURVEY_MISSING.detailsNone);
-  else if (detailsFilled < NEED_DETAIL_ITEMS.length) missing.push(SURVEY_MISSING.detailsSome(detailsFilled));
+  const todo: string[] = [];
+  if (!hasPdf) {
+    missing.push(hasPicture ? SURVEY_MISSING.pdfImageOnly : SURVEY_MISSING.pdf);
+    todo.push(SURVEY_TODO.pdf);
+  }
+  if (valuesFilled < NEED_KEYS.length) {
+    missing.push(SURVEY_MISSING.values);
+    todo.push(SURVEY_TODO.values);
+  }
+  if (detailsFilled < NEED_DETAIL_ITEMS.length) {
+    missing.push(detailsFilled === 0 ? SURVEY_MISSING.detailsNone : SURVEY_MISSING.detailsSome(detailsFilled));
+    todo.push(SURVEY_TODO.details(NEED_DETAIL_ITEMS.length - detailsFilled));
+  }
+  if (policyPending) {
+    missing.push(SURVEY_MISSING.policy);
+    todo.push(SURVEY_TODO.policy);
+  }
   return {
     state: missing.length === 0 ? "done" : "partial",
     missing,
+    todo,
     detailsFilled,
-    policyPending: survey?.visibility !== "public_details",
+    valuesFilled,
+    hasPdf,
+    hasPicture,
+    policyPending,
   };
 }

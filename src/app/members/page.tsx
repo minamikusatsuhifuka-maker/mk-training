@@ -70,8 +70,9 @@ import {
   NEED_GROUP_STYLE,
   hasSurveyContent,
   hasNeedsValues,
-  isPdfAsset,
   radarValuesOf,
+  surveyPdfUrl,
+  surveyPictureUrl,
 } from "@/lib/needs-survey";
 import { NeedsRadarChart } from "@/components/NeedsRadarChart";
 import {
@@ -670,46 +671,41 @@ export default function MembersPage() {
                     <h3 className="text-[13px] text-gray-400">
                       🧭 5つの基本的欲求
                     </h3>
-                    <div className="flex flex-wrap items-start gap-3">
-                      {Object.keys(radarValuesOf(selected.needsSurvey))
-                        .length > 0 && (
-                        <div className="flex-1 min-w-[220px] flex justify-center">
-                          <NeedsRadarChart
-                            values={radarValuesOf(selected.needsSurvey)}
-                            size={220}
+                    {/* 第10便: 上から ①5項目の数値入りグラフ ②サーベイPDFを開く ③詳細15項目を見る */}
+                    {Object.keys(radarValuesOf(selected.needsSurvey)).length > 0 && (
+                      <div className="flex justify-center">
+                        <NeedsRadarChart values={radarValuesOf(selected.needsSurvey)} size={220} />
+                      </div>
+                    )}
+                    {surveyPdfUrl(selected.needsSurvey) ? (
+                      // PDFは拡大モーダルを出さず別タブリンク（指示書60）
+                      <a
+                        href={surveyPdfUrl(selected.needsSurvey)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-center gap-1.5 rounded-md border border-teal-300 px-3 text-sm text-teal-700 hover:bg-teal-50 min-h-[44px]"
+                        data-member-survey-pdf
+                      >
+                        📄 サーベイPDFを開く
+                      </a>
+                    ) : (
+                      surveyPictureUrl(selected.needsSurvey) && (
+                        // PDFがまだ無い人は、登録済みの画像をこの位置に（消さずに表示）
+                        <button
+                          type="button"
+                          onClick={() => setZoomPhoto(surveyPictureUrl(selected.needsSurvey))}
+                          className="block"
+                          title="クリックで拡大"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={surveyPictureUrl(selected.needsSurvey)}
+                            alt="サーベイ結果画像"
+                            className="w-28 rounded-md border border-border object-cover hover:opacity-90"
                           />
-                        </div>
-                      )}
-                      {selected.needsSurvey.imageUrl &&
-                        (isPdfAsset(selected.needsSurvey.imageUrl) ? (
-                          // PDFは拡大モーダルを出さず別タブリンク（指示書60）
-                          <a
-                            href={selected.needsSurvey.imageUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="shrink-0 flex flex-col items-center gap-1 rounded-md border border-border px-3 py-2 text-xs text-teal-700 hover:bg-teal-50"
-                          >
-                            <span className="text-2xl">📄</span>
-                            サーベイPDFを開く
-                          </a>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setZoomPhoto(selected.needsSurvey!.imageUrl!)
-                            }
-                            className="shrink-0"
-                            title="クリックで拡大"
-                          >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={selected.needsSurvey.imageUrl}
-                              alt="サーベイ結果画像"
-                              className="w-28 rounded-md border border-border object-cover hover:opacity-90"
-                            />
-                          </button>
-                        ))}
-                    </div>
+                        </button>
+                      )
+                    )}
                     {/* 詳細15項目（値がある場合のみ・折りたたみ） */}
                     {Object.keys(selected.needsSurvey.details ?? {}).length >
                       0 && (

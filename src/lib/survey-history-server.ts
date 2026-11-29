@@ -65,11 +65,14 @@ export async function deleteSurveyHistoryEntry(
   const entries = await loadSurveyHistory(userId);
   const target = entries.find((e) => e.id === entryId);
   if (!target) return false;
-  const path = storagePathFromPublicUrl(target.imageUrl);
-  if (path && path.startsWith(`${userId}/survey/`)) {
+  // 第10便: 画像と結果PDFの両方（本人の survey フォルダ配下のものだけ）
+  const paths = [target.imageUrl, target.pdfUrl ?? ""]
+    .map((u) => (u ? storagePathFromPublicUrl(u) : ""))
+    .filter((p): p is string => !!p && p.startsWith(`${userId}/survey/`));
+  if (paths.length > 0) {
     try {
       const admin = createSupabaseAdminClient();
-      const { error } = await admin.storage.from(STAFF_PHOTOS_BUCKET).remove([path]);
+      const { error } = await admin.storage.from(STAFF_PHOTOS_BUCKET).remove(paths);
       if (error) throw new Error(error.message);
     } catch (e) {
       // 実体を消せなければ参照も残す（再試行できる）

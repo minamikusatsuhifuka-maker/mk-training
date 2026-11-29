@@ -8,6 +8,7 @@
 // ※ バケット staff-photos はダッシュボードで作成済み前提。未作成時は分かりやすいエラーを返す。
 
 import { NextRequest, NextResponse } from "next/server";
+import { isPdfAsset } from "@/lib/needs-survey";
 import { randomUUID } from "crypto";
 import { signOne } from "@/lib/storage-signed";
 import {
@@ -145,12 +146,20 @@ export async function POST(req: NextRequest) {
       // 第9便: 画像の差し替えは「同じ記録の修正」（入力ミス・撮り直し）。履歴には移さず、
       // 入力済みの点数・詳細はそのまま残す。受け直した結果は本人が「🆕 再受検した結果を追加する」
       // （/api/profile/survey の archive）で先に今の結果を履歴へ移してから入れる。旧ファイルは削除しない。
+      // 第10便: 結果PDFと結果画像は別々に持つ（PDFを足しても画像と数値は消さない）。
+      //   旧データで imageUrl に PDF が入っている人は、画像を足したときにその PDF を pdfUrl へ移す。
+      const cur = profile.needsSurvey;
+      const legacyPdf = cur?.imageUrl && isPdfAsset(cur.imageUrl) ? cur.imageUrl : undefined;
+      const pdfUrl = isPdf ? url : (cur?.pdfUrl ?? legacyPdf);
+      const imageUrl = isPdf ? (legacyPdf ? undefined : cur?.imageUrl) : url;
       profile.needsSurvey = {
-        visibility: profile.needsSurvey?.visibility ?? "public_details",
-        optionsNoticeSeen: profile.needsSurvey?.optionsNoticeSeen,
-        values: profile.needsSurvey?.values,
-        details: profile.needsSurvey?.details,
-        imageUrl: url,
+        visibility: cur?.visibility ?? "public_details",
+        optionsNoticeSeen: cur?.optionsNoticeSeen,
+        values: cur?.values,
+        details: cur?.details,
+        ...(imageUrl ? { imageUrl } : {}),
+        ...(pdfUrl ? { pdfUrl } : {}),
+        // 読み取り値の確定印は外す（新しいファイルで読み取り直せるように）。数値はそのまま残す
         aiParsed: false,
         updatedAt: new Date().toISOString(),
       };
@@ -208,11 +217,15 @@ export async function DELETE(req: NextRequest) {
 
     const profile = await loadProfileServer(db, user.id);
     if (isSurvey) {
-      // サーベイ削除はファイル＋読み取り値をまるごとクリア（指示書61のリセット導線。
-      // aiParsed=false に戻り、/profile のスライダーが再表示され手入力できる）。開示設定は維持。
+      // 第10便: 削除は「そのファイルだけ」。PDFを消しても画像と数値は残す（逆も同じ）。
+      // 数値の直しは /profile の「✏️ 数値を手で直す」で行う。開示設定は維持。
       if (profile.needsSurvey) {
+        const s = profile.needsSurvey;
+        const { imageUrl, pdfUrl, ...rest } = s;
         profile.needsSurvey = {
-          visibility: profile.needsSurvey.visibility,
+          ...rest,
+          ...(imageUrl && imageUrl !== url ? { imageUrl } : {}),
+          ...(pdfUrl && pdfUrl !== url ? { pdfUrl } : {}),
           aiParsed: false,
           updatedAt: new Date().toISOString(),
         };

@@ -32,7 +32,7 @@ function errorResponse(e: unknown): NextResponse {
 
 /** 履歴の画像を署名URLに差し替えて返す（保存値は公開URLのまま） */
 async function withSignedEntries(entries: SurveyHistoryEntry[]): Promise<SurveyHistoryEntry[]> {
-  const urls = entries.map((e) => e.imageUrl).filter(Boolean);
+  const urls = entries.flatMap((e) => [e.imageUrl, e.pdfUrl ?? ""]).filter(Boolean);
   if (urls.length === 0) return entries;
   let signed = new Map<string, string>();
   try {
@@ -40,7 +40,11 @@ async function withSignedEntries(entries: SurveyHistoryEntry[]): Promise<SurveyH
   } catch {
     signed = new Map();
   }
-  return entries.map((e) => ({ ...e, imageUrl: e.imageUrl ? (signed.get(e.imageUrl) ?? "") : "" }));
+  return entries.map((e) => ({
+    ...e,
+    imageUrl: e.imageUrl ? (signed.get(e.imageUrl) ?? "") : "",
+    ...(e.pdfUrl ? { pdfUrl: signed.get(e.pdfUrl) ?? "" } : {}),
+  }));
 }
 
 export async function GET() {

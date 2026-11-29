@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { formatMonthDay, formatMonthDayW, presurveyDeadline } from "@/lib/one-on-one-schedule";
-import { SURVEY_MISSING, SURVEY_STATE_LABEL, type SurveyInputState } from "@/lib/needs-survey";
+import { SURVEY_STATE_LABEL, type SurveyInputState } from "@/lib/needs-survey";
 import { SurveyStateChip } from "@/components/SurveyStateChip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,6 +46,8 @@ type RosterView = {
     /** 第9便: 入力状態（本人の画面と同じ判定・表記）と、本人にお願いすること */
     state: SurveyInputState;
     missing: string[];
+    todo: string[];
+    pdf: boolean;
   };
 };
 
@@ -239,7 +241,7 @@ export default function StaffMembersAdminPage() {
             <li><strong>同名あり</strong> … 同じ読みの氏名が2人以上いて自動で結び付けない（別人の統合はしない決まり）</li>
             <li><strong>🤱 産休・育休／🌿 休職／退職</strong> … 📇連絡先の「在籍区分」。ログインの可否とは別</li>
             <li><strong>🔒 ログイン停止中</strong> … アカウントの無効化（👤アカウント招待で変更）</li>
-            <li><strong>⬜ 未入力／🟡 一部入力済み／✅ 入力済み</strong> … 🧭サーベイの入力状態（入力済み＝結果画像・5つの欲求の点数・詳細15項目がそろった状態）。❔未確認＝アカウント未連携で確認できない。「🧭 お願い」に本人に頼むことが出ます</li>
+            <li><strong>⬜ 未入力／🟡 一部入力済み／✅ 入力済み</strong> … 🧭サーベイの入力状態（入力済み＝結果PDF・5つの欲求の点数・詳細15項目・公開範囲の4つがそろった状態）。❔未確認＝アカウント未連携で確認できない。「🧭 お願い」に本人に頼むことが出ます</li>
             <li><strong>次の1on1 …</strong> … 🗓1on1の日程に登録された直近の予定と、事前アンケートの提出状況</li>
           </ul>
         </details>
@@ -538,18 +540,16 @@ function RosterName({
   );
 }
 
-/** 第9便: 本人にお願いすること（点数は出さない）。表記は本人の画面と同じ（lib/needs-survey の SURVEY_MISSING） */
+/** 第9便: 本人にお願いすること（点数は出さない）。第10便: 本人の画面の「次にすること」と同じ文を出す */
 function SurveyCheck({ s }: { s: NonNullable<RosterView["survey"]> }) {
-  const asks =
-    s.state === "none"
-      ? ["サーベイの入力（ホームの「🧭 5つの基本的欲求サーベイ」→「結果を入力する」）"]
-      : [...s.missing, ...(s.policy === "pending" ? [SURVEY_MISSING.policy] : [])];
   return (
     <span className="text-[11px]" data-survey-check={s.state}>
-      {asks.length > 0 ? (
-        <span className="text-amber-800">🧭 お願い: {asks.join("、")}</span>
+      {s.state === "done" ? (
+        <span className="text-teal-700">🧭 そろっています（結果PDF・5つの欲求の点数・詳細15項目・公開範囲）</span>
       ) : (
-        <span className="text-slate-500">🧭 そろっています（画像・点数・詳細15項目・公開範囲）</span>
+        <span className="text-amber-800">
+          🧭 {s.missing.length > 0 ? `${s.missing.join("・")}。` : ""}お願い: {s.todo.join("／")}
+        </span>
       )}
       {s.updatedOn && s.state !== "none" && (
         <span className="text-slate-500">・最終更新 {s.updatedOn.replaceAll("-", "/")}</span>
@@ -559,18 +559,19 @@ function SurveyCheck({ s }: { s: NonNullable<RosterView["survey"]> }) {
 }
 
 /** 第9便: サーベイの入力状態で絞り込む */
-type SurveyFilter = "all" | SurveyInputState | "policy" | "unknown";
+type SurveyFilter = "all" | SurveyInputState | "nopdf" | "policy" | "unknown";
 
 function matchSurveyFilter(v: RosterView | undefined, f: SurveyFilter): boolean {
   if (f === "all") return true;
   if (f === "unknown") return !v?.survey;
   if (!v?.survey) return false;
   if (f === "policy") return v.survey.state !== "none" && v.survey.policy === "pending";
+  if (f === "nopdf") return v.survey.state !== "none" && !v.survey.pdf;
   return v.survey.state === f;
 }
 
 function surveyCounts(views: (RosterView | undefined)[]): Record<SurveyFilter, number> {
-  const keys: SurveyFilter[] = ["all", "none", "partial", "done", "policy", "unknown"];
+  const keys: SurveyFilter[] = ["all", "none", "partial", "done", "nopdf", "policy", "unknown"];
   return Object.fromEntries(keys.map((k) => [k, views.filter((v) => matchSurveyFilter(v, k)).length])) as Record<
     SurveyFilter,
     number
@@ -591,6 +592,7 @@ function SurveyFilterBar({
     { key: "none", label: SURVEY_STATE_LABEL.none },
     { key: "partial", label: SURVEY_STATE_LABEL.partial },
     { key: "done", label: SURVEY_STATE_LABEL.done },
+    { key: "nopdf", label: "結果PDF未登録" },
     { key: "policy", label: "公開範囲の確認待ち" },
     { key: "unknown", label: "未確認" },
   ];

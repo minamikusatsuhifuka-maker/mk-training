@@ -24,6 +24,8 @@ export type SurveyHistoryEntry = {
   details: NonNullable<NeedsSurvey["details"]>;
   /** 結果画像（公開URLの文字列。返すときに署名URLへ差し替える・163） */
   imageUrl: string;
+  /** 第10便: 結果PDF（無ければ空） */
+  pdfUrl?: string;
   aiParsed: boolean;
   /** 履歴に移した日時 */
   archivedAt: string;
@@ -40,14 +42,16 @@ export function normalizeSurveyHistoryEntry(raw: unknown): SurveyHistoryEntry | 
   if (!id) return null;
   const n = normalizeNeedsSurvey(g);
   const imageUrl = text(g.imageUrl, 1000);
+  const pdfUrl = text(g.pdfUrl, 1000);
   // 中身が何も無い行は残さない
-  if (!imageUrl && Object.keys(n.values).length === 0 && Object.keys(n.details).length === 0) return null;
+  if (!imageUrl && !pdfUrl && Object.keys(n.values).length === 0 && Object.keys(n.details).length === 0) return null;
   return {
     id,
     recordedAt: text(g.recordedAt, 40),
     values: n.values,
     details: n.details,
     imageUrl,
+    ...(pdfUrl ? { pdfUrl } : {}),
     aiParsed: n.aiParsed,
     archivedAt: text(g.archivedAt, 40),
   };
@@ -72,6 +76,7 @@ export function hasArchivableContent(survey: NeedsSurvey | undefined | null): bo
   if (!survey) return false;
   return (
     !!survey.imageUrl ||
+    !!survey.pdfUrl ||
     Object.keys(survey.values ?? {}).length > 0 ||
     Object.keys(survey.details ?? {}).length > 0
   );
@@ -90,6 +95,7 @@ export function entryFromSurvey(
     values: n.values,
     details: n.details,
     imageUrl: survey.imageUrl ?? "",
+    ...(survey.pdfUrl ? { pdfUrl: survey.pdfUrl } : {}),
     aiParsed: n.aiParsed,
     archivedAt: now,
   };
@@ -104,6 +110,7 @@ export function surveyFromEntry(
     values: entry.values,
     details: entry.details,
     imageUrl: entry.imageUrl || undefined,
+    pdfUrl: entry.pdfUrl || undefined,
     aiParsed: entry.aiParsed,
     visibility,
     updatedAt: entry.recordedAt,

@@ -55,6 +55,10 @@ export type RosterMemberView = {
     /** 第9便: 入力状態（本人の画面と同じ判定・同じ表記）と、本人にお願いすること */
     state: SurveyInputState;
     missing: string[];
+    /** 第10便: 次にすること（本人の画面の「次にすること」と同じ文） */
+    todo: string[];
+    /** 第10便: 結果PDFがあるか */
+    pdf: boolean;
   };
 };
 
@@ -192,6 +196,8 @@ export async function GET() {
           m.survey = {
             state: comp.state,
             missing: comp.missing,
+            todo: comp.todo,
+            pdf: comp.hasPdf,
             policy: !s ? "none" : s.visibility === "public_details" ? "done" : "pending",
             image: !!s?.imageUrl,
             values: Object.keys(radarValuesOf(s ?? null)).length > 0,

@@ -257,10 +257,12 @@ async function toSurveyView(admin: GrowthAdminClient, shared: NeedsSurvey): Prom
     const v = shared.values?.[k];
     if (typeof v === "number") values[k] = v;
   }
+  // 第10便: 原本は結果PDFを優先（無ければ画像）
+  const orig = shared.pdfUrl || shared.imageUrl;
   let imageUrl = "";
-  if (shared.imageUrl) {
+  if (orig) {
     try {
-      imageUrl = await signOne(admin, shared.imageUrl);
+      imageUrl = await signOne(admin, orig);
     } catch {
       imageUrl = "";
     }
@@ -269,7 +271,7 @@ async function toSurveyView(admin: GrowthAdminClient, shared: NeedsSurvey): Prom
     answeredOn: (shared.updatedAt || "").slice(0, 10),
     values,
     imageUrl,
-    isPdf: isPdfAsset(shared.imageUrl),
+    isPdf: isPdfAsset(orig),
   };
   // 「詳細（詳細15項目の欲求値）も公開」の人だけ details（欲求の値だけ）が残っている
   if (shared.details) {

@@ -135,6 +135,7 @@ function profileUrls(p: StaffProfile): string[] {
   if (p.avatarUrl) urls.push(p.avatarUrl);
   for (const ph of p.photos ?? []) if (ph.url) urls.push(ph.url);
   if (p.needsSurvey?.imageUrl) urls.push(p.needsSurvey.imageUrl);
+  if (p.needsSurvey?.pdfUrl) urls.push(p.needsSurvey.pdfUrl);
   return urls;
 }
 
@@ -183,6 +184,9 @@ export async function withSignedProfiles(
                     "needsSurvey.imageUrl"
                   ),
                 }
+              : {}),
+            ...(p.needsSurvey.pdfUrl
+              ? { pdfUrl: swap(p.needsSurvey.pdfUrl, p.userId, "needsSurvey.pdfUrl") }
               : {}),
           },
         }
