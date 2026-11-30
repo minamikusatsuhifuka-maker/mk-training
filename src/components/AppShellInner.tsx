@@ -20,6 +20,7 @@ import { PresurveyNavMark } from "@/components/OneOnOneSchedule";
 import { NoticesNavMark } from "@/components/notices/NoticesAlerts";
 import { Sidebar } from "@/components/sidebar";
 import { useResolvedNav } from "@/lib/use-nav";
+import { WhoAmIBar } from "@/components/WhoAmIBar";
 import { UserMenu } from "@/components/UserMenu";
 import { AdminAreaLink } from "@/components/AdminAreaLink";
 import { FontSwitcher } from "@/components/FontSwitcher";
@@ -102,6 +103,10 @@ export default function AppShellInner({
           </div>
         )}
 
+        {/* 第12便: いまログインしている人と立場・管理画面への切り替え（スタッフ画面の右上） */}
+        <div className="border-b border-border bg-white/80 px-3 py-1.5 md:px-6 md:sticky md:top-0 md:z-30 md:backdrop-blur">
+          <WhoAmIBar where="staff" />
+        </div>
         <main className="flex-1 min-w-0 overflow-y-auto p-3 md:p-6">
           {/* 切り替え中は中身を隠して（消さずに残す）スケルトンを出す。新しい画面になったら戻る */}
           {navPending && <RouteSkeleton />}

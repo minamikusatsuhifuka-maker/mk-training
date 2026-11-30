@@ -39,7 +39,7 @@ export function Sidebar() {
   const { isOpen, toggle } = useSidebarAccordion(navSections, pathname);
 
   return (
-    <aside className="w-[13.75rem] shrink-0 border-r border-border bg-[var(--sidebar)] flex flex-col h-screen sticky top-0">
+    <aside className="w-[13.75rem] shrink-0 border-r border-border bg-[var(--sidebar)] flex flex-col h-[100dvh] sticky top-0 overflow-hidden">
       <div className="px-5 py-6">
         <Link href="/" className="block">
           <h1 className="text-lg font-bold text-teal">南草津皮フ科</h1>
@@ -47,7 +47,8 @@ export function Sidebar() {
         </Link>
       </div>
       <Separator />
-      <ScrollArea className="flex-1 px-3 py-4">
+      {/* 第12便: min-h-0 が無いと項目が多いとき下の欄（ログイン・管理画面）が画面の外に押し出され、押せなくなる */}
+      <ScrollArea className="flex-1 min-h-0 px-3 py-4">
         <nav className="space-y-5">
           {navSections.map((section) => (
             <div key={section.id}>

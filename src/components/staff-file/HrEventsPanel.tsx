@@ -1,0 +1,220 @@
+"use client";
+
+// 第12便: 📑 人事手続き（引っ越し・結婚・産休など）と書類の提出状況 — 個人シート👤基本情報。管理者だけ（404なら出さない）
+import { useCallback, useEffect, useState } from "react";
+import { HR_EVENT_KINDS, hrEventLabel, pendingDocCount, type HrDoc, type HrEvent, type HrEventKind } from "@/lib/staff-file";
+
+const today = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+
+export function HrEventsPanel({ userId }: { userId: string }) {
+  const [list, setList] = useState<HrEvent[] | null>(null);
+  const [hidden, setHidden] = useState(false);
+  const [adding, setAdding] = useState<HrEventKind | "">("");
+  const [msg, setMsg] = useState("");
+
+  const load = useCallback(async () => {
+    const r = await fetch(`/api/staff-file/hr-events?user=${encodeURIComponent(userId)}`, { cache: "no-store" });
+    if (r.status === 404) {
+      setHidden(true);
+      return;
+    }
+    const j = (await r.json().catch(() => null)) as { events?: HrEvent[] } | null;
+    setList(j?.events ?? []);
+  }, [userId]);
+
+  useEffect(() => {
+    const t = setTimeout(() => void load(), 0);
+    return () => clearTimeout(t);
+  }, [load]);
+
+  if (hidden) return null;
+
+  const save = async (ev: Partial<HrEvent> & { kind: HrEventKind }) => {
+    setMsg("");
+    const r = await fetch("/api/staff-file/hr-events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId, ...ev }),
+    });
+    if (!r.ok) {
+      const j = (await r.json().catch(() => null)) as { error?: string } | null;
+      setMsg(j?.error ?? "保存に失敗しました");
+      return false;
+    }
+    setMsg("✅ 保存しました");
+    void load();
+    return true;
+  };
+
+  const add = async (kind: HrEventKind) => {
+    const docs: HrDoc[] = (HR_EVENT_KINDS.find((k) => k.kind === kind)?.docs ?? []).map((name) => ({
+      name,
+      submitted: false,
+      submittedOn: "",
+    }));
+    if (await save({ kind, date: today(), note: "", docs })) setAdding("");
+  };
+
+  const remove = async (e: HrEvent) => {
+    if (!confirm(`「${hrEventLabel(e.kind)}」の記録を削除しますか？`)) return;
+    const r = await fetch(`/api/staff-file/hr-events?id=${encodeURIComponent(e.id)}`, { method: "DELETE" });
+    if (r.ok) void load();
+  };
+
+  const pendingTotal = (list ?? []).reduce((n, e) => n + pendingDocCount(e), 0);
+
+  return (
+    <section className="rounded-xl border border-gray-200 bg-white p-4 space-y-3" data-hr-events>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-medium text-gray-900">
+          📑 人事手続き・書類の提出状況
+          {pendingTotal > 0 && (
+            <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] text-amber-900">未提出 {pendingTotal}</span>
+          )}
+        </h2>
+        <span className="flex items-center gap-2">
+          <select
+            value={adding}
+            onChange={(e) => setAdding(e.target.value as HrEventKind | "")}
+            className="rounded-md border border-gray-300 px-2 text-sm min-h-[40px]"
+            aria-label="手続きの種類"
+          >
+            <option value="">＋ 手続きを追加（種類を選ぶ）</option>
+            {HR_EVENT_KINDS.map((k) => (
+              <option key={k.kind} value={k.kind}>
+                {k.label}
+              </option>
+            ))}
+          </select>
+          {adding && (
+            <button
+              type="button"
+              onClick={() => void add(adding)}
+              className="rounded-md bg-teal-600 px-3 text-sm text-white hover:bg-teal-700 min-h-[40px]"
+            >
+              追加
+            </button>
+          )}
+        </span>
+      </div>
+      <p className="text-[11px] text-gray-500">
+        種類を選ぶと、ふつう必要な書類がチェックリストで入ります（足す・消すもできます）。産休・育休・休職・退職は、📇連絡先の「在籍区分」も合わせて変えてください。本人には見えません。
+      </p>
+      {msg && <p className="text-xs text-teal-800">{msg}</p>}
+      {list === null ? (
+        <p className="text-xs text-gray-500">読み込み中…</p>
+      ) : list.length === 0 ? (
+        <p className="text-xs text-gray-500">まだ記録はありません。</p>
+      ) : (
+        <ul className="space-y-2">
+          {list.map((e) => (
+            <HrEventItem key={e.id + e.updatedAt} ev={e} onSave={save} onDelete={() => void remove(e)} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function HrEventItem({
+  ev,
+  onSave,
+  onDelete,
+}: {
+  ev: HrEvent;
+  onSave: (e: HrEvent) => Promise<boolean>;
+  onDelete: () => void;
+}) {
+  const [d, setD] = useState<HrEvent>(ev);
+  const [newDoc, setNewDoc] = useState("");
+  const dirty = JSON.stringify(d) !== JSON.stringify(ev);
+  const pending = pendingDocCount(d);
+  return (
+    <li className="rounded-lg border border-gray-200 p-3 space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm font-medium text-gray-900">{hrEventLabel(d.kind)}</span>
+        <input
+          type="date"
+          value={d.date}
+          onChange={(x) => setD({ ...d, date: x.target.value })}
+          className="rounded-md border border-gray-300 px-2 text-sm min-h-[36px]"
+          aria-label="日付"
+        />
+        {pending === 0 ? (
+          <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[11px] text-teal-800">✅ 書類そろい</span>
+        ) : (
+          <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] text-amber-900">未提出 {pending}</span>
+        )}
+        <button type="button" onClick={onDelete} className="ml-auto text-xs text-gray-500 hover:text-red-600 min-h-[32px]">
+          削除
+        </button>
+      </div>
+      <ul className="space-y-1">
+        {d.docs.map((doc, i) => (
+          <li key={i} className="flex flex-wrap items-center gap-2 text-sm">
+            <label className="flex items-center gap-2 min-h-[36px]">
+              <input
+                type="checkbox"
+                checked={doc.submitted}
+                onChange={(x) => {
+                  const docs = [...d.docs];
+                  docs[i] = {
+                    ...doc,
+                    submitted: x.target.checked,
+                    submittedOn: x.target.checked ? doc.submittedOn || today() : "",
+                  };
+                  setD({ ...d, docs });
+                }}
+              />
+              <span className={doc.submitted ? "text-gray-500 line-through" : "text-gray-900"}>{doc.name}</span>
+            </label>
+            {doc.submitted && <span className="text-[11px] text-gray-500">提出 {doc.submittedOn.replaceAll("-", "/")}</span>}
+            <button
+              type="button"
+              onClick={() => setD({ ...d, docs: d.docs.filter((_, j) => j !== i) })}
+              className="text-[11px] text-gray-400 hover:text-red-600"
+              aria-label={`${doc.name}を外す`}
+            >
+              ✕
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap gap-2">
+        <input
+          value={newDoc}
+          onChange={(x) => setNewDoc(x.target.value)}
+          placeholder="書類を足す（例：住民票）"
+          className="flex-1 min-w-[10rem] rounded-md border border-gray-300 px-2 text-sm min-h-[36px]"
+        />
+        <button
+          type="button"
+          onClick={() => {
+            if (!newDoc.trim()) return;
+            setD({ ...d, docs: [...d.docs, { name: newDoc.trim(), submitted: false, submittedOn: "" }] });
+            setNewDoc("");
+          }}
+          className="rounded-md border border-gray-300 px-3 text-xs min-h-[36px]"
+        >
+          ＋ 書類
+        </button>
+      </div>
+      <textarea
+        value={d.note}
+        onChange={(x) => setD({ ...d, note: x.target.value })}
+        rows={2}
+        placeholder="メモ（新しい住所は📇連絡先で更新してください）"
+        className="w-full rounded-md border border-gray-300 p-2 text-sm"
+      />
+      {dirty && (
+        <button
+          type="button"
+          onClick={() => void onSave(d)}
+          className="rounded-md bg-teal-600 px-4 text-sm text-white hover:bg-teal-700 min-h-[40px]"
+        >
+          💾 保存
+        </button>
+      )}
+    </li>
+  );
+}

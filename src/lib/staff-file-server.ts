@@ -16,6 +16,10 @@ import { signBucketPaths } from "./storage-signed";
 import { HIRING_BUCKET, HIRING_TABLE, newHiringId } from "./hiring-docs-server";
 import { HIRING_SIGNED_URL_TTL } from "./hiring-docs";
 import {
+  HR_EVENT_TYPE,
+  normalizeHrEvent,
+  sortHrEvents,
+  type HrEvent,
   DEPUTY_TYPE,
   QUAL_TYPE,
   normalizeDeputyRecord,
@@ -145,3 +149,31 @@ export async function deleteDeputyRecord(admin: StaffFileClient, d: DeputyRecord
 }
 
 export const newDeputyId = () => newHiringId("deputy");
+
+// ─── 第12便: 人事手続き（管理者だけ） ───
+
+export async function fetchHrEvents(admin: StaffFileClient, userId?: string): Promise<HrEvent[]> {
+  let q = admin.from(HIRING_TABLE).select("id, data").eq("record_type", HR_EVENT_TYPE);
+  if (userId) q = q.eq("data->>userId", userId);
+  const { data, error } = await q;
+  if (error) {
+    if (missingTable(error.message)) return [];
+    throw new Error(error.message);
+  }
+  return sortHrEvents((data ?? []).map((r) => normalizeHrEvent(String(r.id), r.data)).filter((e): e is HrEvent => !!e));
+}
+
+export async function saveHrEvent(admin: StaffFileClient, e: HrEvent, by: string): Promise<void> {
+  const { id, ...data } = e;
+  const { error } = await admin
+    .from(HIRING_TABLE)
+    .upsert({ id, record_type: HR_EVENT_TYPE, data, updated_by: by, updated_at: new Date().toISOString() });
+  if (error) throw new Error(error.message);
+}
+
+export async function deleteHrEvent(admin: StaffFileClient, id: string): Promise<void> {
+  const { error } = await admin.from(HIRING_TABLE).delete().eq("id", id).eq("record_type", HR_EVENT_TYPE);
+  if (error) throw new Error(error.message);
+}
+
+export const newHrEventId = () => newHiringId("hr");

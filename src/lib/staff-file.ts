@@ -99,3 +99,82 @@ export function sortQualifications(list: Qualification[]): Qualification[] {
 export function sortDeputyRecords(list: DeputyRecord[]): DeputyRecord[] {
   return [...list].sort((a, b) => (b.date || b.createdAt).localeCompare(a.date || a.createdAt));
 }
+
+// ─── 第12便: 人事手続き（引っ越し・結婚・産休など）と書類の提出状況 ───
+export const HR_EVENT_TYPE = "hr_event";
+
+export type HrEventKind = "move" | "name" | "dependents" | "maternity" | "leave" | "return" | "retire" | "other";
+
+/** 種類ごとの名前と、ふつう必要になる書類（院の運用に合わせて画面で足し引きできる） */
+export const HR_EVENT_KINDS: { kind: HrEventKind; label: string; docs: string[] }[] = [
+  { kind: "move", label: "🏠 住所変更（引っ越し）", docs: ["住所変更届", "通勤経路・通勤手当の届"] },
+  {
+    kind: "name",
+    label: "💍 氏名変更（結婚など）",
+    docs: ["氏名変更届", "健康保険の氏名変更", "給与振込口座の変更届（必要なとき）"],
+  },
+  { kind: "dependents", label: "👪 扶養の変更", docs: ["被扶養者（異動）届", "扶養控除等申告書"] },
+  {
+    kind: "maternity",
+    label: "🤱 産休・育休",
+    docs: ["産前産後休業取得者申出書", "育児休業等取得者申出書", "出産手当金の申請", "育児休業給付金の申請"],
+  },
+  { kind: "leave", label: "🌿 休職", docs: ["休職届"] },
+  { kind: "return", label: "🔁 復職", docs: ["復職届"] },
+  { kind: "retire", label: "👋 退職", docs: ["退職届", "健康保険証の返却", "貸与物の返却", "離職票の手続き"] },
+  { kind: "other", label: "📌 その他", docs: [] },
+];
+
+export function hrEventLabel(kind: HrEventKind): string {
+  return HR_EVENT_KINDS.find((k) => k.kind === kind)?.label ?? "📌 その他";
+}
+
+export type HrDoc = { name: string; submitted: boolean; submittedOn: string };
+
+export type HrEvent = {
+  id: string;
+  userId: string;
+  kind: HrEventKind;
+  /** 起きた日・予定日 YYYY-MM-DD */
+  date: string;
+  note: string;
+  docs: HrDoc[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+export function normalizeHrEvent(id: string, raw: unknown): HrEvent | null {
+  if (!raw || typeof raw !== "object") return null;
+  const g = raw as Record<string, unknown>;
+  const userId = str(g.userId, 80);
+  if (!userId) return null;
+  const kind = (HR_EVENT_KINDS.some((k) => k.kind === g.kind) ? g.kind : "other") as HrEventKind;
+  const docs: HrDoc[] = Array.isArray(g.docs)
+    ? g.docs
+        .map((d) => {
+          const o = (d ?? {}) as Record<string, unknown>;
+          const name = str(o.name, 80);
+          return name ? { name, submitted: o.submitted === true, submittedOn: ymd(o.submittedOn) } : null;
+        })
+        .filter((d): d is HrDoc => !!d)
+        .slice(0, 20)
+    : [];
+  return {
+    id,
+    userId,
+    kind,
+    date: ymd(g.date),
+    note: str(g.note, 1000),
+    docs,
+    createdAt: str(g.createdAt, 40),
+    updatedAt: str(g.updatedAt, 40),
+  };
+}
+
+export function pendingDocCount(e: HrEvent): number {
+  return e.docs.filter((d) => !d.submitted).length;
+}
+
+export function sortHrEvents(list: HrEvent[]): HrEvent[] {
+  return [...list].sort((a, b) => (b.date || b.createdAt).localeCompare(a.date || a.createdAt));
+}

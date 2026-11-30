@@ -26,6 +26,7 @@ import { NEED_KEYS, NEED_LABELS, NEED_GROUP_STYLE, NEEDS_GROUPS } from "@/lib/ne
 import { NeedsRadarChart } from "@/components/NeedsRadarChart";
 import { BasicInfoCard } from "@/components/staff-file/BasicInfoCard";
 import { QualificationsPanel } from "@/components/staff-file/QualificationsPanel";
+import { HrEventsPanel } from "@/components/staff-file/HrEventsPanel";
 import { DeputyRecordsPanel } from "@/components/staff-file/DeputyRecordsPanel";
 import { HiringDocsPanel } from "@/components/HiringDocsPanel";
 import { ScouterCard } from "@/components/ScouterCard";
@@ -411,6 +412,8 @@ export function StaffGrowthDetail({ userId }: { userId: string }) {
 
       {/* 220 §2-2: タブ。見られないタブは出さない（判定はサーバー側の結果をそのまま使う） */}
       <GrowthTabsBar tabs={tabs} current={tab} onChange={setTab} />
+      {/* 第12便: このタブの中身がスタッフにどこまで見えるか（管理画面の色分けと同じ） */}
+      <TabVisibilityNote tab={tab} />
 
       {/* 220 §2-3: 概要（最初に開く）。各タブの最新1件だけを小さなカードで並べる */}
       {tab === "overview" && (
@@ -798,9 +801,11 @@ export function StaffGrowthDetail({ userId }: { userId: string }) {
       {tab === "basic" && (
         <div className="space-y-3" data-tab-panel="basic">
           {(isAdmin || detail.contactAccess) && !isProspect && (
-            <BasicInfoCard userId={userId} name={entry.name} role={entry.roleLabel} />
+            <BasicInfoCard userId={userId} name={entry.name} role={entry.roleLabel} canEditRole={isAdmin} />
           )}
           {isAdmin && <QualificationsPanel userId={userId} />}
+          {/* 第12便: 引っ越し・結婚・産休などの手続きと書類の提出状況（管理者だけ） */}
+          {isAdmin && !isProspect && <HrEventsPanel userId={userId} />}
         </div>
       )}
 
@@ -930,5 +935,30 @@ function OverviewCard({
       </div>
       {children}
     </div>
+  );
+}
+
+/** 第12便: タブごとの見え方（🔒 管理者だけ／🟡 本人も自分の分を見る）。他のスタッフにはどのタブも見えない */
+function TabVisibilityNote({ tab }: { tab: string }) {
+  const note: Record<string, { tone: "admin" | "self"; text: string }> = {
+    overview: { tone: "self", text: "本人は「わたしの可能性ノート」で自分の目標・1on1の予定を見ます。他のスタッフには見えません" },
+    basic: { tone: "admin", text: "本人・他のスタッフには見えません（院長と、連絡先を任された人だけ）" },
+    goals: { tone: "self", text: "目標は本人が書き、本人も見ます。他のスタッフには見えません" },
+    learning: { tone: "self", text: "本人も自分の学びの記録を見ます。他のスタッフには見えません" },
+    one_on_one: { tone: "self", text: "本人は自分の1on1の予定・約束・事前アンケート・フィードバックを見ます。面談メモと事務長代行の資料は見えません" },
+    admin: { tone: "admin", text: "院長だけが見られます（本人・他のスタッフには見えません）" },
+  };
+  const n = note[tab];
+  if (!n) return null;
+  return (
+    <p
+      className={`rounded-lg border px-3 py-1.5 text-[11px] ${
+        n.tone === "admin" ? "border-slate-300 bg-slate-50 text-slate-700" : "border-amber-200 bg-amber-50 text-amber-900"
+      }`}
+      data-tab-visibility={n.tone}
+    >
+      {n.tone === "admin" ? "🔒 " : "🟡 "}
+      {n.text}
+    </p>
   );
 }

@@ -6,6 +6,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { WhoAmIBar } from "@/components/WhoAmIBar";
 import { usePathname } from "next/navigation";
 import { RouteSkeleton } from "@/components/RouteSkeleton";
 import { useNavPending } from "@/components/NavFeedback";
@@ -227,7 +228,7 @@ export function AdminShell({
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Header */}
-      <header className="bg-slate-800 text-white px-4 md:px-6 py-3 flex items-center justify-between">
+      <header className="bg-slate-800 text-white px-4 md:px-6 py-3 flex items-center justify-between gap-2 md:sticky md:top-0 md:z-40 md:h-[52px]">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -249,13 +250,8 @@ export function AdminShell({
           <div className="hidden md:block">
             <FontSwitcher dark showLabel={false} inline />
           </div>
-          <Link
-            href="/"
-            className="text-xs md:text-sm text-slate-300 hover:text-white transition-colors"
-            title="ホーム・私の個人シート・タスクなど、毎日の利用はスタッフ画面"
-          >
-            ← スタッフ画面へ（毎日の利用）
-          </Link>
+          {/* 第12便: いまログインしている人と立場・スタッフ画面への切り替え */}
+          <WhoAmIBar where="admin" dark />
         </div>
       </header>
 
@@ -272,7 +268,7 @@ export function AdminShell({
 
       <div className="flex">
         {/* Desktop Sidebar */}
-        <aside className="hidden md:block w-[200px] shrink-0 bg-slate-800 min-h-[calc(100vh-52px)] px-3 py-4">
+        <aside className="hidden md:block w-[200px] shrink-0 bg-slate-800 px-3 py-4 sticky top-[52px] h-[calc(100dvh-52px)] overflow-y-auto">
           <nav className="space-y-1">{renderGroups("desktop")}</nav>
         </aside>
 

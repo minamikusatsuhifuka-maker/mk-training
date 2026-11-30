@@ -10,7 +10,18 @@ import { employmentLabel, type StaffContact } from "@/lib/staff-contacts";
 
 const fmt = (d: string) => (d ? d.replaceAll("-", "/") : "");
 
-export function BasicInfoCard({ userId, name, role }: { userId: string; name: string; role?: string }) {
+export function BasicInfoCard({
+  userId,
+  name,
+  role,
+  canEditRole = false,
+}: {
+  userId: string;
+  name: string;
+  role?: string;
+  /** 第12便: 管理者は職種をここで直せる */
+  canEditRole?: boolean;
+}) {
   const [state, setState] = useState<{ kind: "loading" } | { kind: "hidden" } | { kind: "ok"; c: StaffContact | null }>({
     kind: "loading",
   });
@@ -55,7 +66,7 @@ export function BasicInfoCard({ userId, name, role }: { userId: string; name: st
       ) : (
         <dl>
           {row("氏名", c?.name || name)}
-          {row("職種", role)}
+          {row("職種", canEditRole ? <RoleEditor userId={userId} fallback={role ?? ""} /> : role)}
           {row("入職日", fmt(c?.joinedOn ?? ""))}
           {row("在籍状況", c ? employmentLabel(c.employment) : "")}
           {row("生年月日", fmt(c?.birthday ?? ""))}
@@ -98,5 +109,59 @@ export function BasicInfoCard({ userId, name, role }: { userId: string; name: st
         </dl>
       )}
     </section>
+  );
+}
+
+/** 第12便: 職種を管理者が直す（本人のプロフィールの職種と同じ値・設定済みの役職から選ぶ） */
+function RoleEditor({ userId, fallback }: { userId: string; fallback: string }) {
+  const [roles, setRoles] = useState<{ id: string; label: string }[] | null>(null);
+  const [value, setValue] = useState("");
+  const [msg, setMsg] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    fetch(`/api/staff-file/role?user=${encodeURIComponent(userId)}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { roles?: { id: string; label: string }[]; current?: string } | null) => {
+        if (!alive || !j) return;
+        setRoles(j.roles ?? []);
+        setValue(j.current ?? "");
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
+
+  if (!roles) return <>{fallback}</>;
+  const save = async (next: string) => {
+    setValue(next);
+    setMsg("");
+    const r = await fetch("/api/staff-file/role", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId, role: next }),
+    });
+    const j = (await r.json().catch(() => null)) as { error?: string } | null;
+    setMsg(r.ok ? "✅ 保存しました" : (j?.error ?? "保存に失敗しました"));
+  };
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <select
+        value={value}
+        onChange={(e) => void save(e.target.value)}
+        className="rounded-md border border-gray-300 px-2 text-sm min-h-[36px]"
+        aria-label="職種"
+        data-role-editor
+      >
+        <option value="">（未設定）</option>
+        {roles.map((r) => (
+          <option key={r.id} value={r.id}>
+            {r.label}
+          </option>
+        ))}
+      </select>
+      {msg && <span className="text-xs text-teal-800">{msg}</span>}
+    </span>
   );
 }

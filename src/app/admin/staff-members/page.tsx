@@ -204,6 +204,21 @@ export default function StaffMembersAdminPage() {
   const realAdmin = extra.isAdmin === true;
   /** 第9便: サーベイの入力状態を見られるか（管理者・スタッフ管理を任された人。APIが返したときだけ） */
   const showSurvey = [...roster.values()].some((v) => !!v.survey);
+  /** 第12便: 人事手続きの書類が未提出の数（院長だけ・APIが404なら空） */
+  const [pendingDocs, setPendingDocs] = useState<Record<string, number>>({});
+  useEffect(() => {
+    if (!realAdmin) return;
+    let alive = true;
+    fetch("/api/staff-file/hr-events?pending=1", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { pendingByUser?: Record<string, number> } | null) => {
+        if (alive && j?.pendingByUser) setPendingDocs(j.pendingByUser);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [realAdmin]);
   const accountsLink = (cls: string) =>
     realAdmin ? (
       <Link href="/admin/staff-accounts" className={cls}>👤 アカウント招待</Link>
@@ -226,7 +241,7 @@ export default function StaffMembersAdminPage() {
           <Link href="/staff-contacts" className="text-teal-700 underline underline-offset-2 mx-0.5">📇 スタッフ連絡先</Link>、
           アカウントの招待・無効化（退職）は
           {accountsLink("text-teal-700 underline underline-offset-2 mx-0.5")}、
-          職種は本人のプロフィールで登録します（管理者は書き換えません）。
+          職種は本人のプロフィールか、個人シートの👤基本情報（管理者）で設定します。
           📇 スタッフ連絡先を開けるのは院長と指名された人だけです（それ以外の人には404が出ます。指名は連絡先画面の「⚙ 設定」から）。
           各行の「📇 連絡先」を押すと、その人の連絡先をすぐ開けます（まだ無ければ氏名入りの登録フォームが開きます）。
           名前の横の ⬜未入力／🟡一部入力済み／✅入力済み は🧭サーベイの入力状態です（本人の画面と同じ表記）。下の「🧭 お願い」がそのまま本人に頼むことです。点数や回答の中身はこの画面に出ません。
@@ -364,7 +379,13 @@ export default function StaffMembersAdminPage() {
                   </span>
                 ) : (
                   <>
-                    <RosterName name={m} view={roster.get(m)} isAdmin={isAdmin} showSurvey={showSurvey} />
+                    <RosterName
+                      name={m}
+                      view={roster.get(m)}
+                      isAdmin={isAdmin}
+                      showSurvey={showSurvey}
+                      pendingDocs={roster.get(m)?.userId ? pendingDocs[roster.get(m)!.userId!] ?? 0 : 0}
+                    />
                     <span className="flex shrink-0 items-center gap-2">
                       {isAdmin && (
                         <Link
@@ -446,11 +467,14 @@ function RosterName({
   view,
   isAdmin,
   showSurvey = false,
+  pendingDocs = 0,
 }: {
   name: string;
   view: RosterView | undefined;
   isAdmin: boolean;
   showSurvey?: boolean;
+  /** 第12便: 人事手続きの書類の未提出数 */
+  pendingDocs?: number;
 }) {
   const shown = formatPersonName(name);
   const badges = (
@@ -458,7 +482,16 @@ function RosterName({
       {/* 第9便: サーベイの入力状態（本人の画面と同じ表記） */}
       {view?.survey ? (
         <SurveyStateChip state={view.survey.state} />
-      ) : showSurvey ? (
+      ) : null}
+      {pendingDocs > 0 && (
+        <span
+          className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] text-amber-900 whitespace-nowrap"
+          title="個人シートの👤基本情報「📑 人事手続き」に未提出の書類があります"
+        >
+          📑 未提出 {pendingDocs}
+        </span>
+      )}
+      {view?.survey ? null : showSurvey ? (
         <span
           className="rounded-full border border-dashed border-slate-300 px-2 py-0.5 text-[11px] text-slate-500 whitespace-nowrap"
           title="アカウントと名簿がつながっていない（または本人がプロフィール未登録）ため確認できません"
