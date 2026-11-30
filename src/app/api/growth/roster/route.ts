@@ -22,6 +22,7 @@ import { loadProfilesIndexServer } from "@/lib/staff-growth-roster-server";
 import { matchRosterNames, normalizePersonName } from "@/lib/staff-sheet";
 import { NEED_DETAIL_ITEMS, radarValuesOf, surveyCompletion, type NeedsSurvey, type SurveyInputState } from "@/lib/needs-survey";
 import { fetchAllStaffContacts } from "@/lib/staff-contacts-server";
+import { isTestSeedUser } from "@/lib/test-seed";
 import { jstTodayYmd } from "@/lib/library";
 import { fetchSchedules, withAnswerState } from "@/lib/one-on-one-schedule-server";
 
@@ -94,6 +95,22 @@ export async function GET() {
     const row = await serverGetContentRow(STAFF_MEMBERS_KEY);
     const names = Array.isArray(row?.data) ? (row.data as unknown[]).filter((n): n is string => typeof n === "string") : [];
     const people = await loadProfilesIndexServer();
+    // 第16便: 検証用アカウント（テスト花子・テスト次郎）は名簿の軽量読み取り（index）に載せない決まり（191）。
+    // 院長が「入職の流れ」を検証用アカウントで確かめられるよう、院長が見るときだけ名簿の照合に足す
+    // （本物のスタッフ・任された人には今までどおり出さない＝237）。
+    if (isAdmin) {
+      try {
+        const { data } = await adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 });
+        for (const u of data?.users ?? []) {
+          if (!isTestSeedUser(u) || people.some((p) => p.userId === u.id)) continue;
+          const meta = u.user_metadata as Record<string, unknown> | null;
+          const name = typeof meta?.display_name === "string" ? meta.display_name.trim() : "";
+          if (name) people.push({ userId: u.id, name });
+        }
+      } catch {
+        // 足せなくても名簿は出す
+      }
+    }
     const matches = matchRosterNames(names, people);
 
     const viewable = auth.ok ? matches.filter((m) => m.userId && canViewStaff(auth, m.userId)).map((m) => m.userId) : [];

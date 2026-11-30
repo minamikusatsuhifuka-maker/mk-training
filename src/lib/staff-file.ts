@@ -103,10 +103,25 @@ export function sortDeputyRecords(list: DeputyRecord[]): DeputyRecord[] {
 // ─── 第12便: 人事手続き（引っ越し・結婚・産休など）と書類の提出状況 ───
 export const HR_EVENT_TYPE = "hr_event";
 
-export type HrEventKind = "move" | "name" | "dependents" | "maternity" | "leave" | "return" | "retire" | "other";
+export type HrEventKind = "join" | "move" | "name" | "dependents" | "maternity" | "leave" | "return" | "retire" | "other";
 
 /** 種類ごとの名前と、ふつう必要になる書類（院の運用に合わせて画面で足し引きできる） */
 export const HR_EVENT_KINDS: { kind: HrEventKind; label: string; docs: string[] }[] = [
+  {
+    kind: "join",
+    label: "🌱 入職",
+    docs: [
+      "雇用契約書・労働条件通知書",
+      "誓約書・身元保証書",
+      "履歴書・資格証の写し",
+      "扶養控除等申告書",
+      "給与振込口座の届",
+      "通勤経路・通勤手当の届",
+      "マイナンバーの届出",
+      "健康保険・厚生年金の資格取得",
+      "雇用保険の資格取得",
+    ],
+  },
   { kind: "move", label: "🏠 住所変更（引っ越し）", docs: ["住所変更届", "通勤経路・通勤手当の届"] },
   {
     kind: "name",
