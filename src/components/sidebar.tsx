@@ -9,7 +9,6 @@ import { Separator } from "@/components/ui/separator";
 import { useResolvedNav } from "@/lib/use-nav";
 import { UserMenu } from "@/components/UserMenu";
 import { FavoritesNavSection } from "@/components/FavoritesNavSection";
-import { AdminAreaLink } from "@/components/AdminAreaLink";
 import { FontSwitcher } from "@/components/FontSwitcher";
 import { GatedNavLink, filterNavForViewer, useGatedAccess } from "@/components/GatedNavLinks";
 import { useSidebarAccordion } from "@/lib/sidebar-accordion";
@@ -58,6 +57,9 @@ export function Sidebar() {
             gatedAccess={gatedAccess}
             variant="sidebar"
           />
+          <p className="px-2 pt-1 border-t border-border text-[11px] font-semibold tracking-wider text-muted-foreground">
+            📂 すべてのメニュー
+          </p>
           {navSections.map((section) => (
             <div key={section.id}>
               <button
@@ -152,19 +154,7 @@ export function Sidebar() {
         <UserMenu />
       </div>
 
-      {/* Admin link（管理者ログイン中のみ表示） */}
-      <AdminAreaLink>
-        <Separator />
-        <div className="px-3 py-3">
-          <Link
-            href="/admin"
-            className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
-          >
-            <span>⚙</span>
-            <span>管理画面</span>
-          </Link>
-        </div>
-      </AdminAreaLink>
+      {/* 第15便: 管理画面への切り替えは右上の「⚙ 管理画面へ」1か所に（ここにあった同じリンクは外した） */}
     </aside>
   );
 }

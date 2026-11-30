@@ -591,10 +591,14 @@ export default function PortalHome() {
           </h2>
           {/* 130: 投稿導線の視認性向上（ボタン拡大+最濃階調+影）。flex-wrapは375pxはみ出し防止 */}
           <div className="flex min-w-0 items-center justify-end gap-2 flex-wrap">
-            <span className="text-xs text-gray-600">
-              {news.length}件表示中
-            </span>
-            <NewsColumnsSelector columns={columns} onChange={changeColumns} />
+            {/* 第15便: 0件のときは件数と列の切り替えを出さない（何の数字か分からないため）。列には見出しを付ける */}
+            {news.length > 0 && (
+              <>
+                <span className="text-xs text-gray-600">{news.length}件</span>
+                <span className="text-[11px] text-gray-500">並べる列</span>
+                <NewsColumnsSelector columns={columns} onChange={changeColumns} />
+              </>
+            )}
             <button
               type="button"
               onClick={openNewsForm}

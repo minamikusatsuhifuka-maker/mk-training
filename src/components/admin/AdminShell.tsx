@@ -280,10 +280,6 @@ export function AdminShell({
           </span>
         </div>
         <div className="flex items-center gap-4">
-          {/* フォント切り替え（139・271・272 今の設定のボタン→押すと開く。デスクトップのみ。モバイルは☰内） */}
-          <div className="hidden md:block">
-            <FontSwitcher dark showLabel={false} inline />
-          </div>
           {/* 第12便: いまログインしている人と立場・スタッフ画面への切り替え */}
           <WhoAmIBar where="admin" dark />
         </div>
@@ -302,8 +298,17 @@ export function AdminShell({
 
       <div className="flex">
         {/* Desktop Sidebar */}
-        <aside className="hidden md:block w-[200px] shrink-0 bg-slate-800 px-3 py-4 sticky top-[52px] h-[calc(100dvh-52px)] overflow-y-auto">
+        <aside className="hidden md:block w-[232px] shrink-0 bg-slate-800 px-3 py-4 sticky top-[52px] h-[calc(100dvh-52px)] overflow-y-auto">
           <nav className="space-y-1">{renderGroups("desktop")}</nav>
+          {/* 第15便: 文字の大きさはヘッダーから外し、メニューの一番下で押したときだけ開く（スタッフ画面と同じ） */}
+          <details className="mt-4 border-t border-slate-700 pt-3">
+            <summary className="cursor-pointer select-none px-2 py-1 text-xs text-slate-400 hover:text-white">
+              🔤 文字の大きさ・フォント
+            </summary>
+            <div className="pt-2">
+              <FontSwitcher dark />
+            </div>
+          </details>
         </aside>
 
         {/* Content */}

@@ -155,6 +155,9 @@ function DrawerNav({
         variant="drawer"
         onNavigate={onNavigate}
       />
+      <p className="px-2 pt-2 border-t border-border text-[11px] font-semibold tracking-wider text-muted-foreground">
+        📂 すべてのメニュー
+      </p>
       {mobileNavSections.map((section) => (
         <div key={section.id}>
           <button

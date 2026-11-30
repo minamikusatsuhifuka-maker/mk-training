@@ -15,7 +15,8 @@ export type FavScope = "staff" | "admin";
 
 /** まだ選んでいない人へのおすすめ（立場ごと） */
 export const DEFAULT_FAVORITES: Record<FavScope, string[]> = {
-  staff: ["/", "/my-growth", "/tasks", "/notices", "/calendar", "/members", "/library"],
+  // ホームは左上の「南草津皮フ科」と「ホーム」分類から行けるので、よく使うには入れない（同じ名前が2つ並ぶのを避ける）
+  staff: ["/my-growth", "/tasks", "/notices", "/calendar", "/members", "/library"],
   admin: ["staff-members", "x:staff-growth", "one-on-one-slots", "presurvey-answers", "portal", "nav"],
 };
 

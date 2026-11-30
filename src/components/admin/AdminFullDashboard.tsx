@@ -27,7 +27,7 @@ export function AdminFullDashboard() {
     <div className="max-w-4xl space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-800">管理ダッシュボード</h1>
-        <p className="text-sm text-slate-600 mt-1">コンテンツの管理・編集が行えます</p>
+        <p className="text-sm text-slate-600 mt-1">運営の作業はここから。下の「やりたいことから選ぶ」か、左の「⭐ よく使う」から始めてください。</p>
       </div>
 
       <AdminPurposeHub cards={ADMIN_PURPOSE_CARDS} />
