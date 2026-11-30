@@ -8,6 +8,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { useResolvedNav } from "@/lib/use-nav";
 import { UserMenu } from "@/components/UserMenu";
+import { FavoritesNavSection } from "@/components/FavoritesNavSection";
 import { AdminAreaLink } from "@/components/AdminAreaLink";
 import { FontSwitcher } from "@/components/FontSwitcher";
 import { GatedNavLink, filterNavForViewer, useGatedAccess } from "@/components/GatedNavLinks";
@@ -50,6 +51,13 @@ export function Sidebar() {
       {/* 第12便: min-h-0 が無いと項目が多いとき下の欄（ログイン・管理画面）が画面の外に押し出され、押せなくなる */}
       <ScrollArea className="flex-1 min-h-0 px-3 py-4">
         <nav className="space-y-5">
+          {/* 第14便: 自分で選べる「⭐ よく使う」（院長のメニュー構成で見えている項目から） */}
+          <FavoritesNavSection
+            items={[...navSections.flatMap((x) => x.items), ...gatedBottom]}
+            pathname={pathname}
+            gatedAccess={gatedAccess}
+            variant="sidebar"
+          />
           {navSections.map((section) => (
             <div key={section.id}>
               <button

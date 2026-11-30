@@ -13,7 +13,9 @@ export type PrivateContentType =
   | "one_on_one_presurvey"
   | "onboarding"
   // quotes_port: 格言のお気に入り（本人のみ・1ユーザー1レコード）
-  | "quote_favorites";
+  | "quote_favorites"
+  // 第14便: 左メニューの「⭐ よく使う」
+  | "nav_favorites";
 
 // 「本人＋相手」で読める content_type（involved=1 が使える・指示書112／197）
 export const INVOLVED_CONTENT_TYPES = [

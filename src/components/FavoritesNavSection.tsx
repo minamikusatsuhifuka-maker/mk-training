@@ -1,0 +1,87 @@
+"use client";
+
+// 第14便: スタッフ画面の左メニュー（PC・スマホ）上部の「⭐ よく使う」
+// 院長のメニュー構成で**この人に見えている項目だけ**から選ぶ（隠された項目は出ない）。
+import { useState } from "react";
+import Link from "next/link";
+import type { ResolvedItem } from "@/lib/nav";
+import { GatedNavLink, type GatedAccess } from "@/components/GatedNavLinks";
+import { useNavFavorites } from "@/lib/nav-favorites";
+import { FavoritesEditor } from "@/components/FavoritesEditor";
+
+export function FavoritesNavSection({
+  items,
+  pathname,
+  gatedAccess,
+  variant,
+  onNavigate,
+}: {
+  /** この人に見えている項目（院長の構成・権限で絞った後） */
+  items: ResolvedItem[];
+  pathname: string;
+  gatedAccess: GatedAccess;
+  variant: "sidebar" | "drawer";
+  onNavigate?: () => void;
+}) {
+  const { keys, isDefault, save } = useNavFavorites("staff");
+  const [editing, setEditing] = useState(false);
+  const favs = keys.map((k) => items.find((i) => i.key === k)).filter((i): i is ResolvedItem => !!i);
+
+  return (
+    <div data-nav-favorites>
+      <div className="flex items-center justify-between px-2 mb-1.5">
+        <span className="text-[11px] font-semibold tracking-wider text-teal">
+          ⭐ よく使う{isDefault && <span className="ml-1 font-normal text-muted-foreground">（おすすめ）</span>}
+        </span>
+        <button
+          type="button"
+          onClick={() => setEditing((v) => !v)}
+          className="text-[11px] text-muted-foreground hover:text-foreground underline underline-offset-2 min-h-[28px]"
+        >
+          {editing ? "閉じる" : "✏️ 選ぶ"}
+        </button>
+      </div>
+      {editing ? (
+        <FavoritesEditor
+          items={items.map((i) => ({ key: i.key, label: i.label }))}
+          keys={keys}
+          onSave={save}
+          onClose={() => setEditing(false)}
+        />
+      ) : (
+        <ul className="space-y-0.5">
+          {favs.map((item) => {
+            if (item.gated) {
+              return (
+                <li key={item.key}>
+                  <GatedNavLink
+                    item={item}
+                    badge={gatedAccess[item.key]?.badge}
+                    variant={variant === "drawer" ? "drawer" : "sidebar"}
+                    onNavigate={onNavigate}
+                  />
+                </li>
+              );
+            }
+            const cls = `block rounded-md px-2 ${variant === "drawer" ? "py-2.5 min-h-[44px]" : "py-1.5"} text-sm transition-colors ${
+              pathname === item.href ? "bg-teal-light text-teal font-medium" : "text-foreground hover:bg-accent"
+            }`;
+            return (
+              <li key={item.key}>
+                {item.external ? (
+                  <a href={item.href} target="_blank" rel="noopener noreferrer" className={cls} onClick={onNavigate}>
+                    {item.label} <span className="text-[11px] text-muted-foreground">↗</span>
+                  </a>
+                ) : (
+                  <Link href={item.href} className={cls} onClick={onNavigate}>
+                    {item.label}
+                  </Link>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}

@@ -7,6 +7,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { WhoAmIBar } from "@/components/WhoAmIBar";
+import { useNavFavorites } from "@/lib/nav-favorites";
+import { FavoritesEditor } from "@/components/FavoritesEditor";
 import { usePathname } from "next/navigation";
 import { RouteSkeleton } from "@/components/RouteSkeleton";
 import { useNavPending } from "@/components/NavFeedback";
@@ -162,6 +164,13 @@ export function AdminShell({
     };
   }, []);
   const menu = resolveAdminMenu(menuCfg, navItems);
+  // 第14便: 自分で選べる「⭐ よく使う」（この人に見えている項目から・院長の振り分けはそのまま）
+  const fav = useNavFavorites("admin");
+  const [favEditing, setFavEditing] = useState(false);
+  const visibleItems = menu.groups.flatMap((g) => g.items);
+  const favItems = fav.keys
+    .map((k) => visibleItems.find((i) => i.key === k))
+    .filter((i): i is (typeof visibleItems)[number] => !!i);
   const activeGroup = groupOfHref(menu, pathname);
   const [openMap, setOpenMap] = useState<Record<string, boolean>>({});
   useEffect(() => {
@@ -203,6 +212,31 @@ export function AdminShell({
     return (
       <>
         {menu.top && link(menu.top)}
+        <div className="pb-2 mb-1 border-b border-slate-700" data-admin-favorites>
+          <div className="flex items-center justify-between px-2 py-1.5">
+            <span className="text-xs font-semibold text-teal-300">
+              ⭐ よく使う{fav.isDefault && <span className="ml-1 font-normal text-slate-400">（おすすめ）</span>}
+            </span>
+            <button
+              type="button"
+              onClick={() => setFavEditing((v) => !v)}
+              className="text-[11px] text-slate-400 hover:text-white underline underline-offset-2"
+            >
+              {favEditing ? "閉じる" : "✏️ 選ぶ"}
+            </button>
+          </div>
+          {favEditing ? (
+            <FavoritesEditor
+              dark
+              items={visibleItems.map((i) => ({ key: i.key, label: i.label }))}
+              keys={fav.keys}
+              onSave={fav.save}
+              onClose={() => setFavEditing(false)}
+            />
+          ) : (
+            <div className="space-y-1">{favItems.map(link)}</div>
+          )}
+        </div>
         {menu.groups.map((g) => (
           <details
             key={g.id}

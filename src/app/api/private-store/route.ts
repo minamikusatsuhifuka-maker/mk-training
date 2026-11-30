@@ -39,6 +39,8 @@ const CONTENT_TYPES = [
   // quotes_port: 格言のお気に入り（本人のみ・1ユーザー1レコード）。
   //   専用テーブルを足さずに済むよう private_store を使う（owner_id で本人に閉じる）。
   "quote_favorites",
+  // 第14便: 左メニューの「⭐ よく使う」（本人のみ・スタッフ画面/管理画面で1レコードずつ）
+  "nav_favorites",
 ] as const;
 type PrivateContentType = (typeof CONTENT_TYPES)[number];
 const DATA_MAX_BYTES = 200 * 1024; // 1レコード 200KB（JSON文字列長）

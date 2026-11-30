@@ -21,6 +21,7 @@ import { NoticesNavMark } from "@/components/notices/NoticesAlerts";
 import { Sidebar } from "@/components/sidebar";
 import { useResolvedNav } from "@/lib/use-nav";
 import { WhoAmIBar } from "@/components/WhoAmIBar";
+import { FavoritesNavSection } from "@/components/FavoritesNavSection";
 import { UserMenu } from "@/components/UserMenu";
 import { AdminAreaLink } from "@/components/AdminAreaLink";
 import { FontSwitcher } from "@/components/FontSwitcher";
@@ -146,6 +147,14 @@ function DrawerNav({
   const { isOpen, toggle } = useSidebarAccordion(mobileNavSections, pathname);
   return (
     <nav className="px-3 py-4 space-y-4">
+      {/* 第14便: 自分で選べる「⭐ よく使う」 */}
+      <FavoritesNavSection
+        items={[...mobileNavSections.flatMap((x) => x.items), ...gatedBottom]}
+        pathname={pathname}
+        gatedAccess={gatedAccess}
+        variant="drawer"
+        onNavigate={onNavigate}
+      />
       {mobileNavSections.map((section) => (
         <div key={section.id}>
           <button
