@@ -61,6 +61,15 @@ export function BasicInfoCard({
           ✏️ {c ? "編集する" : "登録する"}
         </Link>
       </div>
+      {/* 第13便: 誰が記入し、本人がどこまで見られるか（画面だけで分かるように） */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]" data-basic-info-legend>
+        <p className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 text-slate-700">
+          ✍️ <strong>記入する人</strong>：院長・事務長（📇連絡先）。職種は管理者がここで、氏名は本人のプロフィール
+        </p>
+        <p className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 text-slate-700">
+          👁 <strong>本人・他のスタッフ</strong>：見られません（氏名・職種だけはメンバー紹介に出ます）。家族構成は院長だけ
+        </p>
+      </div>
       {state.kind === "loading" ? (
         <p className="text-xs text-gray-500">読み込み中…</p>
       ) : (

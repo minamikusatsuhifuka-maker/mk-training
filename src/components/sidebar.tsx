@@ -127,7 +127,15 @@ export function Sidebar() {
       {/* フォント切り替え（139） */}
       <Separator />
       <div className="px-3 py-2.5">
-        <FontSwitcher />
+        {/* 第13便: 常に広げず、押したときだけ開く */}
+        <details>
+          <summary className="cursor-pointer select-none px-2 py-1 text-xs text-muted-foreground hover:text-foreground">
+            🔤 文字の大きさ・フォント
+          </summary>
+          <div className="pt-1.5">
+            <FontSwitcher />
+          </div>
+        </details>
       </div>
 
       {/* ログイン状態 */}

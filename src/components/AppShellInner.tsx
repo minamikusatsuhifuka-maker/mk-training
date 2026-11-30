@@ -86,7 +86,15 @@ export default function AppShellInner({
               </div>
               <DrawerNav resolved={resolvedNav} pathname={pathname} onNavigate={() => setMenuOpen(false)} />
               <div className="px-3 py-2.5 border-t">
-                <FontSwitcher />
+                {/* 第13便: 常に広げず、押したときだけ開く */}
+                <details>
+                  <summary className="cursor-pointer select-none px-2 py-1 text-xs text-muted-foreground hover:text-foreground">
+                    🔤 文字の大きさ・フォント
+                  </summary>
+                  <div className="pt-1.5">
+                    <FontSwitcher />
+                  </div>
+                </details>
               </div>
               <div className="px-3 py-2 border-t">
                 <UserMenu onNavigate={() => setMenuOpen(false)} />

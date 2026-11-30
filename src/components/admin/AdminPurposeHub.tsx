@@ -87,12 +87,12 @@ export const ADMIN_PURPOSE_CARDS: PurposeCard[] = [
   {
     icon: "👥",
     title: "スタッフを管理する",
-    desc: "名簿・氏名の統一・在籍区分、住所や緊急連絡先の登録、アカウント招待と権限。新しいスタッフを迎える順番①〜⑤はスタッフ管理の先頭に出ます。",
+    desc: "1人ずつの情報（住所・緊急連絡先・資格・手続き・履歴書など）は、スタッフ管理 → 名前 → 個人シートにまとまっています。「連絡先の一覧」は全員分を一度に見たいとき（緊急時など）だけ使います。",
     share: "admin",
     links: [
       { label: "👥 スタッフ管理", href: "/admin/staff-members" },
-      { label: "📇 スタッフ連絡先", href: "/staff-contacts" },
       { label: "👤 アカウント招待", href: "/admin/staff-accounts" },
+      { label: "📇 連絡先の一覧（全員）", href: "/staff-contacts" },
     ],
   },
   {
