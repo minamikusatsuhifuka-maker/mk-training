@@ -21,17 +21,17 @@ export type PurposeCard = {
 const SHARE_STYLE: Record<PurposeShare, { border: string; tag: string; tagCls: string }> = {
   staff: {
     border: "border-l-emerald-500",
-    tag: "👁 スタッフ画面に出ます",
+    tag: "🟢 全スタッフが見ます",
     tagCls: "bg-emerald-50 text-emerald-800 border-emerald-200",
   },
   personal: {
     border: "border-l-amber-500",
-    tag: "🤝 本人と共有（公開範囲の決まりどおり）",
+    tag: "🟡 本人も自分の分だけ見ます",
     tagCls: "bg-amber-50 text-amber-800 border-amber-200",
   },
   admin: {
     border: "border-l-slate-400",
-    tag: "🔒 スタッフには見えません",
+    tag: "🔒 管理者だけ（本人も見られません）",
     tagCls: "bg-slate-100 text-slate-700 border-slate-200",
   },
 };
@@ -44,7 +44,7 @@ export function AdminPurposeHub({ cards }: { cards: PurposeCard[] }) {
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h2 className="text-sm font-bold text-slate-800">📍 やりたいことから選ぶ</h2>
         <p className="text-[11px] text-slate-500">
-          左端の色＝スタッフにどこまで見えるか（🟢 スタッフに見える／🟡 本人と共有／⚪ 管理者だけ）
+          左端の色＝スタッフにどこまで見えるか（🟢 全スタッフが見る／🟡 本人が自分の分だけ見る／⚪ 管理者だけ）
         </p>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
