@@ -15,6 +15,7 @@ import Link from "next/link";
 import { formatMonthDay, formatMonthDayW, presurveyDeadline } from "@/lib/one-on-one-schedule";
 import { SURVEY_STATE_LABEL, type SurveyInputState } from "@/lib/needs-survey";
 import { SurveyStateChip } from "@/components/SurveyStateChip";
+import { DeputyConfigPanel } from "@/components/staff-file/DeputyConfigPanel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -246,6 +247,9 @@ export default function StaffMembersAdminPage() {
           </ul>
         </details>
       </div>
+
+      {/* 第11便: 事務長代行の指名（院長だけ・APIが404なら出ない） */}
+      {realAdmin && <DeputyConfigPanel />}
 
       {/* 第7便: どこを押すか迷わないための「やることナビ」（順番つき・この画面が入口） */}
       {isAdmin && (

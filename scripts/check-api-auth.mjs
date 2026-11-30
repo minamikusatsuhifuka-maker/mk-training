@@ -29,6 +29,7 @@ const GUARDS = [
   "authorizeDirectorRetrospective", // 173: 院長の振り返り記録（管理者のみ・非許可は404）
   "authorizeGrowth", // 179: スタッフ育成カルテ／学びの記録（本人=フラグON時のみ・管理者=常に・非許可は404）
   "authorizeHiring", // 184: 採用資料（院長のみ・委任不可・非許可は404）
+  "authorizeStaffFile", // 第11便: 資格（管理者のみ）・事務長代行の記録（管理者＋指名された代行・非許可は404）
   "authorizeEvents", // 128: イベント（閲覧=ログイン済み・投稿=編集者）
   "authorizeNotices", // 228: お知らせ・イベント（ログイン済み・スイッチOFFは院長と検証用だけ・出欠の一覧は限られた人）
   "authorizeGantt", // 250: ガントチャート（ログイン済み・スイッチOFFは院長と検証用だけ・書くのは院長と任された幹部）

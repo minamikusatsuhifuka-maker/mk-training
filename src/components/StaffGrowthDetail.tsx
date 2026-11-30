@@ -24,6 +24,9 @@ import {
 } from "@/lib/staff-growth";
 import { NEED_KEYS, NEED_LABELS, NEED_GROUP_STYLE, NEEDS_GROUPS } from "@/lib/needs-survey";
 import { NeedsRadarChart } from "@/components/NeedsRadarChart";
+import { BasicInfoCard } from "@/components/staff-file/BasicInfoCard";
+import { QualificationsPanel } from "@/components/staff-file/QualificationsPanel";
+import { DeputyRecordsPanel } from "@/components/staff-file/DeputyRecordsPanel";
 import { HiringDocsPanel } from "@/components/HiringDocsPanel";
 import { ScouterCard } from "@/components/ScouterCard";
 import { ContactQuickView } from "@/components/ContactQuickView";
@@ -316,6 +319,8 @@ export function StaffGrowthDetail({ userId }: { userId: string }) {
   const showPosition = isAdmin && !isProspect;
   const tabs = visibleGrowthTabs({
     basic: isAdmin || !!detail.contactAccess,
+    // 第11便: 🔒 採用・管理者メモ（履歴書・スカウター・事務長代行の入職時面談メモ）は管理者だけ
+    admin: isAdmin,
   });
   const tab = resolveGrowthTab(rememberedTab, tabs);
 
@@ -579,6 +584,8 @@ export function StaffGrowthDetail({ userId }: { userId: string }) {
       {tab === "one_on_one" && (
         <div className="space-y-3" data-tab-panel="one_on_one">
           {michiOk && !isProspect && <MichiBrief userId={userId} onOpen={() => setTab("goals")} />}
+          {/* 第11便: 事務長代行との面談資料（院長と事務長代行だけ・見られない人には欄ごと出ない） */}
+          <DeputyRecordsPanel userId={userId} kind="material" />
           {/* 276 §4: 院長が見ているときだけ */}
           {!isProspect && (
             <div className="flex justify-end">
@@ -787,25 +794,25 @@ export function StaffGrowthDetail({ userId }: { userId: string }) {
         </section>
       )}
 
-      {/* 184/188: 採用資料・経歴・入職時の想い・適性検査（院長のみ） */}
-      {/* 第3便 §basic: 📇 連絡先（院長と、連絡先を見られる指名の人）。実物の閲覧・編集は /staff-contacts（サーバー側で判定） */}
-      {tab === "basic" && detail.contactAccess && (
-        <section className="rounded-xl border border-gray-200 bg-white p-4 space-y-2" data-tab-panel="basic-contact">
-          <h2 className="text-sm font-medium text-gray-900">📇 連絡先（住所・電話・緊急連絡先）</h2>
-          <p className="text-xs text-gray-600">
-            この場で少しだけ見る → 名前の横の「📇」。登録・修正 →
-            <Link href="/staff-contacts" className="text-teal-700 underline underline-offset-2 mx-1">📇 スタッフ連絡先</Link>
-            （開けるのは院長と指名された人だけ。それ以外の人には404が出ます）
-          </p>
-        </section>
-      )}
-      {tab === "basic" && isAdmin && (
+      {/* 第11便 👤 基本情報: 連絡先の中身をその場で表示（保存先は📇スタッフ連絡先のまま）＋資格（管理者だけ） */}
+      {tab === "basic" && (
         <div className="space-y-3" data-tab-panel="basic">
-      {/* 184: 採用資料・経歴・入職時の想い（院長のみ。幹部モードでは描画しない＝APIも404） */}
-      {isAdmin && <HiringDocsPanel userId={userId} staffName={entry.name} />}
-      {/* 188 4: 適性検査（スカウター）— 院長のみ・委任対象外 */}
-      {isAdmin && <ScouterCard userId={userId} />}
+          {(isAdmin || detail.contactAccess) && !isProspect && (
+            <BasicInfoCard userId={userId} name={entry.name} role={entry.roleLabel} />
+          )}
+          {isAdmin && <QualificationsPanel userId={userId} />}
+        </div>
+      )}
 
+      {/* 第11便 🔒 採用・管理者メモ（院長のみ）: 184 採用資料・経歴・入職時の想い／188 適性検査（スカウター）／事務長代行の入職時面談メモ */}
+      {tab === "admin" && isAdmin && (
+        <div className="space-y-3" data-tab-panel="admin">
+          <p className="text-[11px] text-slate-600 rounded-lg border border-slate-200 bg-slate-50 p-2">
+            🔒 このタブはスタッフ本人には見えません。院長・河村さんだけのメモは、シート上部の「面談メモ」（見られる人はメンバーノートの設定で指名）に書けます。
+          </p>
+          <HiringDocsPanel userId={userId} staffName={entry.name} />
+          <ScouterCard userId={userId} />
+          {!isProspect && <DeputyRecordsPanel userId={userId} kind="intake_memo" />}
         </div>
       )}
     </div>

@@ -1,0 +1,147 @@
+// 第11便: 資格・事務長代行のメモ/面談資料のサーバー共通部（サーバー専用）
+//
+// 見られる人:
+//   資格           … 院長（管理者）。書くのも管理者
+//   事務長代行の記録 … 管理者＋院長が指名した「事務長代行」。代行は**この記録だけ**を読み書きでき、
+//                     個人シートのほかの中身（目標・1on1・採用資料など）は見えない
+// 非許可・未ログインには 404（存在秘匿）。保存先は clinic_hiring_docs ＋ 非公開バケット hiring-docs。
+
+import { createSupabaseAdminClient } from "./supabase-admin";
+import { getSessionUser } from "./staff-profiles-server";
+import { isAdminUser } from "./admin-role";
+import { isActiveAccountId } from "./admin-delegation-server";
+import { loadMenuAllowedUserIds } from "./menu-access-server";
+import { MENU_STAFF_DEPUTY } from "./menu-access";
+import { signBucketPaths } from "./storage-signed";
+import { HIRING_BUCKET, HIRING_TABLE, newHiringId } from "./hiring-docs-server";
+import { HIRING_SIGNED_URL_TTL } from "./hiring-docs";
+import {
+  DEPUTY_TYPE,
+  QUAL_TYPE,
+  normalizeDeputyRecord,
+  normalizeQualification,
+  sortDeputyRecords,
+  sortQualifications,
+  type DeputyRecord,
+  type Qualification,
+} from "./staff-file";
+
+export type StaffFileClient = ReturnType<typeof createSupabaseAdminClient>;
+
+export type StaffFileAuth =
+  | { ok: false }
+  | { ok: true; admin: StaffFileClient; userId: string; userName: string; isAdmin: boolean; isDeputy: boolean };
+
+/** 管理者、または院長が指名した事務長代行（有効なアカウントだけ） */
+export async function authorizeStaffFile(): Promise<StaffFileAuth> {
+  const { user } = await getSessionUser();
+  if (!user) return { ok: false };
+  let admin: StaffFileClient;
+  try {
+    admin = createSupabaseAdminClient();
+  } catch {
+    return { ok: false };
+  }
+  const isAdmin = isAdminUser(user);
+  let isDeputy = false;
+  try {
+    isDeputy = ((await loadMenuAllowedUserIds(MENU_STAFF_DEPUTY)) ?? []).includes(user.id);
+  } catch {
+    isDeputy = false;
+  }
+  if (!isAdmin && !isDeputy) return { ok: false };
+  if (!(await isActiveAccountId(user.id))) return { ok: false };
+  const meta = user.user_metadata as Record<string, unknown> | null;
+  const userName = typeof meta?.display_name === "string" ? meta.display_name.trim() : (user.email ?? "");
+  return { ok: true, admin, userId: user.id, userName, isAdmin, isDeputy };
+}
+
+function missingTable(message: string | undefined): boolean {
+  const m = (message ?? "").toLowerCase();
+  return m.includes("does not exist") || m.includes("could not find the table") || m.includes("schema cache");
+}
+
+// ─── 資格 ───
+
+export async function fetchQualifications(admin: StaffFileClient, userId: string): Promise<Qualification[]> {
+  const { data, error } = await admin
+    .from(HIRING_TABLE)
+    .select("id, data")
+    .eq("record_type", QUAL_TYPE)
+    .eq("data->>userId", userId);
+  if (error) {
+    if (missingTable(error.message)) return [];
+    throw new Error(error.message);
+  }
+  return sortQualifications(
+    (data ?? []).map((r) => normalizeQualification(String(r.id), r.data)).filter((q): q is Qualification => !!q)
+  );
+}
+
+export async function saveQualification(admin: StaffFileClient, q: Qualification, by: string): Promise<void> {
+  const { id, ...data } = q;
+  const { error } = await admin
+    .from(HIRING_TABLE)
+    .upsert({ id, record_type: QUAL_TYPE, data, updated_by: by, updated_at: new Date().toISOString() });
+  if (error) throw new Error(error.message);
+}
+
+export async function deleteQualification(admin: StaffFileClient, id: string): Promise<void> {
+  const { error } = await admin.from(HIRING_TABLE).delete().eq("id", id).eq("record_type", QUAL_TYPE);
+  if (error) throw new Error(error.message);
+}
+
+export const newQualId = () => newHiringId("qual");
+
+// ─── 事務長代行の記録 ───
+
+export async function fetchDeputyRecords(admin: StaffFileClient, userId: string): Promise<DeputyRecord[]> {
+  const { data, error } = await admin
+    .from(HIRING_TABLE)
+    .select("id, data")
+    .eq("record_type", DEPUTY_TYPE)
+    .eq("data->>userId", userId);
+  if (error) {
+    if (missingTable(error.message)) return [];
+    throw new Error(error.message);
+  }
+  const list = sortDeputyRecords(
+    (data ?? []).map((r) => normalizeDeputyRecord(String(r.id), r.data)).filter((d): d is DeputyRecord => !!d)
+  );
+  const paths = list.map((d) => d.filePath).filter(Boolean);
+  if (paths.length === 0) return list;
+  const { urls } = await signBucketPaths(admin, HIRING_BUCKET, paths, HIRING_SIGNED_URL_TTL);
+  return list.map((d) => (d.filePath ? { ...d, signedUrl: urls.get(d.filePath) ?? "" } : d));
+}
+
+export async function fetchDeputyRecord(admin: StaffFileClient, id: string): Promise<DeputyRecord | null> {
+  const { data, error } = await admin
+    .from(HIRING_TABLE)
+    .select("id, data")
+    .eq("id", id)
+    .eq("record_type", DEPUTY_TYPE)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? normalizeDeputyRecord(String(data.id), data.data) : null;
+}
+
+export async function saveDeputyRecord(admin: StaffFileClient, d: DeputyRecord, by: string): Promise<void> {
+  const { id, signedUrl: _s, ...data } = d;
+  void _s;
+  const { error } = await admin
+    .from(HIRING_TABLE)
+    .upsert({ id, record_type: DEPUTY_TYPE, data, updated_by: by, updated_at: new Date().toISOString() });
+  if (error) throw new Error(error.message);
+}
+
+/** 実体を先に消す（失敗したら参照を残す＝再試行できる）→ 行を消す */
+export async function deleteDeputyRecord(admin: StaffFileClient, d: DeputyRecord): Promise<void> {
+  if (d.filePath) {
+    const { error } = await admin.storage.from(HIRING_BUCKET).remove([d.filePath]);
+    if (error && !/not.?found/i.test(error.message)) throw new Error(`資料の削除に失敗しました: ${error.message}`);
+  }
+  const { error } = await admin.from(HIRING_TABLE).delete().eq("id", d.id).eq("record_type", DEPUTY_TYPE);
+  if (error) throw new Error(error.message);
+}
+
+export const newDeputyId = () => newHiringId("deputy");

@@ -14,7 +14,8 @@ export type GrowthTabKey =
   | "position"
   | "michishirube"
   | "presurvey"
-  | "basic";
+  | "basic"
+  | "admin";
 
 export type GrowthTab = { key: GrowthTabKey; label: string; short: string };
 
@@ -28,10 +29,12 @@ export type GrowthTab = { key: GrowthTabKey; label: string; short: string };
  */
 export const GROWTH_TABS: GrowthTab[] = [
   { key: "overview", label: "📋 概要", short: "概要" },
-  { key: "basic", label: "📇 基本情報・連絡先", short: "基本情報" },
-  { key: "goals", label: "🎯 目標と成長", short: "目標と成長" },
-  { key: "one_on_one", label: "🤝 1on1・面談", short: "1on1" },
+  { key: "basic", label: "👤 基本情報", short: "基本情報" },
+  { key: "goals", label: "🎯 願望・目標と成長", short: "目標と成長" },
   { key: "learning", label: "📚 研修・学び", short: "研修・学び" },
+  { key: "one_on_one", label: "🤝 面談", short: "面談" },
+  // 第11便: 採用資料・スカウター・事務長代行の入職時面談メモ（管理者だけ）
+  { key: "admin", label: "🔒 採用・管理者メモ", short: "管理者メモ" },
 ];
 
 /** 旧タブ（端末に覚えた値・画面内の「もっと見る」）→ 束ねた先 */

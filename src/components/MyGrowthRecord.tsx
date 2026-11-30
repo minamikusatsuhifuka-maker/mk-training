@@ -321,7 +321,7 @@ export function MyGrowthRecord() {
   }
 
   // 220 §3: 院長が見る画面と同じ並び。本人には「基本情報」は無い
-  const baseTabs = visibleGrowthTabs({ basic: false }); // 道しるべ・現在地・アンケート・フィードバックは束ねた先のタブ内（第3便）
+  const baseTabs = visibleGrowthTabs({ basic: false, admin: false }); // 道しるべ・現在地・アンケート・フィードバックは束ねた先のタブ内（第3便）
   const tabs = baseTabs.map((t) =>
     t.key === "feedback" && unseenCount > 0 ? { ...t, label: `${t.label}（新着 ${unseenCount}）` } : t
   );
