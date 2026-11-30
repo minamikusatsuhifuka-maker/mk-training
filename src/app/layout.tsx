@@ -10,6 +10,7 @@ import {
 import { AuthProvider } from "@/components/AuthProvider";
 import { AppShell } from "@/components/AppShell";
 import PageAccessGate from "@/components/PageAccessGate";
+import { NewVersionBanner } from "@/components/NewVersionBanner";
 import { TerminalIdleLogout } from "@/components/TerminalIdleLogout";
 import { FetchCacheInstaller } from "@/components/FetchCacheInstaller";
 import { FontRestore } from "@/components/FontRestore";
@@ -112,6 +113,8 @@ export default function RootLayout({
           {/* 192 D: 院内端末（鍵あり・スイッチON）だけ、無操作で自動ログアウト。それ以外は何もしない */}
           <FetchCacheInstaller />
           <TerminalIdleLogout />
+          {/* 第17便: 本番の版が変わったら「🔄 新しい版があります」を出す（開いたままの画面が古いままにならないように） */}
+          <NewVersionBanner />
           {/* PageAccessGate: 既存ページの公開スイッチ（指示書124・OFF時のみ準備中） */}
           <AppShell>
             <PageAccessGate>{children}</PageAccessGate>

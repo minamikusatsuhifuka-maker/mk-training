@@ -76,7 +76,7 @@ export function QualificationsPanel({ userId }: { userId: string }) {
           ))}
         </ul>
       )}
-      <div className="grid grid-cols-1 sm:grid-cols-[1fr_9rem_1fr_auto] gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[1fr_9rem_1fr_auto] gap-2 min-w-0">
         <input
           value={draft.name}
           onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}

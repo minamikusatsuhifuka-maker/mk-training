@@ -98,7 +98,8 @@ export function HrEventsPanel({ userId }: { userId: string }) {
         </span>
       </div>
       <p className="text-[11px] text-gray-500">
-        種類を選ぶと、ふつう必要な書類がチェックリストで入ります（足す・消すもできます）。産休・育休・休職・退職は、📇連絡先の「在籍区分」も合わせて変えてください。本人には見えません。
+        種類を選ぶと、ふつう必要な書類がチェックリストで入ります（足す・消すもできます）。
+        入職日・在籍区分などの<strong>日付や状態</strong>は上の「👤 基本情報・連絡先」の「✏️ 編集する」で、ここは<strong>書類の提出状況</strong>を記録します。本人には見えません。
       </p>
       {msg && <p className="text-xs text-teal-800">{msg}</p>}
       {list === null ? (
