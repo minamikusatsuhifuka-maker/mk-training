@@ -58,7 +58,7 @@ export function MySheetHomeCard() {
     } else if (!prof.hasSurvey) {
       action = { href: "/profile#needs-survey", text: "🧭 5つの基本的欲求サーベイに回答しましょう（プロフィール画面の中にあります）" };
     } else if (!prof.surveyAligned) {
-      action = { href: "/profile#needs-survey", text: "🧭 サーベイの公開範囲の確認をお願いします（院内方針のお知らせがあります）" };
+      action = { href: "/profile#needs-survey", text: "🧭 サーベイの共有方法が新しくなりました。ご確認をお願いします" };
     }
   }
 

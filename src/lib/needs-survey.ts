@@ -321,14 +321,14 @@ export const SURVEY_MISSING = {
   values: "5つの欲求の点数がそろっていません",
   detailsNone: "詳細15項目が未入力です",
   detailsSome: (n: number) => `詳細15項目が一部未入力です（${n}/15）`,
-  policy: "公開範囲が院内方針にそろっていません",
+  policy: "新しい共有方法の確認がまだです",
 } as const;
 
 export const SURVEY_TODO = {
   pdf: "結果PDFを追加してください",
   values: "5つの欲求の点数をすべて入力してください",
   details: (left: number) => `詳細15項目の欲求の値を入力してください（あと${left}項目）`,
-  policy: "公開範囲を「✅ この公開範囲にする」→「💾 保存」で確定してください",
+  policy: "共有方法の確認をお願いします（「✅ 確認しました」→「💾 保存」）",
   start: "サーベイの結果（PDF）を登録してください",
 } as const;
 

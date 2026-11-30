@@ -241,7 +241,7 @@ export default function StaffMembersAdminPage() {
             <li><strong>同名あり</strong> … 同じ読みの氏名が2人以上いて自動で結び付けない（別人の統合はしない決まり）</li>
             <li><strong>🤱 産休・育休／🌿 休職／退職</strong> … 📇連絡先の「在籍区分」。ログインの可否とは別</li>
             <li><strong>🔒 ログイン停止中</strong> … アカウントの無効化（👤アカウント招待で変更）</li>
-            <li><strong>⬜ 未入力／🟡 一部入力済み／✅ 入力済み</strong> … 🧭サーベイの入力状態（入力済み＝結果PDF・5つの欲求の点数・詳細15項目・公開範囲の4つがそろった状態）。❔未確認＝アカウント未連携で確認できない。「🧭 お願い」に本人に頼むことが出ます</li>
+            <li><strong>⬜ 未入力／🟡 一部入力済み／✅ 入力済み</strong> … 🧭サーベイの入力状態（入力済み＝結果PDF・5つの欲求の点数・詳細15項目・共有方法の確認の4つがそろった状態）。❔未確認＝アカウント未連携で確認できない。「🧭 お願い」に本人に頼むことが出ます</li>
             <li><strong>次の1on1 …</strong> … 🗓1on1の日程に登録された直近の予定と、事前アンケートの提出状況</li>
           </ul>
         </details>
@@ -545,7 +545,7 @@ function SurveyCheck({ s }: { s: NonNullable<RosterView["survey"]> }) {
   return (
     <span className="text-[11px]" data-survey-check={s.state}>
       {s.state === "done" ? (
-        <span className="text-teal-700">🧭 そろっています（結果PDF・5つの欲求の点数・詳細15項目・公開範囲）</span>
+        <span className="text-teal-700">🧭 そろっています（結果PDF・5つの欲求の点数・詳細15項目・共有方法の確認）</span>
       ) : (
         <span className="text-amber-800">
           🧭 {s.missing.length > 0 ? `${s.missing.join("・")}。` : ""}お願い: {s.todo.join("／")}
@@ -593,7 +593,7 @@ function SurveyFilterBar({
     { key: "partial", label: SURVEY_STATE_LABEL.partial },
     { key: "done", label: SURVEY_STATE_LABEL.done },
     { key: "nopdf", label: "結果PDF未登録" },
-    { key: "policy", label: "公開範囲の確認待ち" },
+    { key: "policy", label: "共有方法の確認待ち" },
     { key: "unknown", label: "未確認" },
   ];
   return (

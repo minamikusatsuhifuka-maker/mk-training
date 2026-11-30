@@ -1411,7 +1411,7 @@ export default function ProfilePage() {
             </div>
           ) : (
             <p className="text-xs text-teal-800" data-survey-complete>
-              ✅ そろっています（結果PDF・5つの欲求の点数・詳細15項目・公開範囲）
+              ✅ そろっています（結果PDF・5つの欲求の点数・詳細15項目・共有方法の確認）
             </p>
           )}
           <button
@@ -1450,8 +1450,10 @@ export default function ProfilePage() {
         {surveyVisibility !== "public_details" && (
           <div className="rounded-md border border-amber-300 bg-amber-50 p-3 space-y-2" data-survey-policy="pending">
             <p className="text-xs text-amber-900 leading-relaxed">
-              <strong>【院内方針のお知らせ】</strong>
-              全スタッフの公開範囲を上の形にそろえています。確認のうえボタンを押し、「💾 保存」で確定してください。過去の回答の中身は変わりません。
+              <strong>🌱 共有方法が新しくなりました</strong>
+              <br />
+              以前は3つから選んでいただいていましたが、お互いの違いを知って関わり方を工夫できるよう、みんな同じ共有方法にしました。
+              上の内容をご確認いただき、ボタンを押してから「💾 保存」をお願いします。これまでの回答の中身は変わりません。
             </p>
             <button
               type="button"
@@ -1459,7 +1461,7 @@ export default function ProfilePage() {
               className="rounded-md bg-teal-600 px-3 py-2 text-xs font-medium text-white hover:bg-teal-700 min-h-[40px]"
               data-survey-policy-agree
             >
-              ✅ この公開範囲にする（「💾 保存」で確定します）
+              ✅ 確認しました（「💾 保存」で完了します）
             </button>
           </div>
         )}
