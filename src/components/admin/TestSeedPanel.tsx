@@ -153,35 +153,56 @@ export function TestSeedPanel() {
   return (
     <div className="max-w-2xl space-y-3" data-test-seed-panel>
       <h1 className="text-lg font-bold text-gray-900">🧪 検証用データ（院長のみ）</h1>
-      <p className="text-[11px] text-gray-600 leading-relaxed">
-        一般スタッフ・担当幹部の立場で各機能を実際にログインして確かめるための、検証用の2アカウントと架空データです。
-        検証用アカウントは一般スタッフの画面（メンバー紹介・宛先候補・集計・担当指定候補）には出ません。院長の画面には「🧪 検証用」の印が付きます。
-        パスワードは作成時に入力し、Supabase Auth 以外（画面・ログ・ファイル）には残しません。
+      <p className="text-xs text-gray-700 leading-relaxed">
+        本物のスタッフの代わりに、画面の動きを試すための<strong>架空のスタッフ</strong>（テスト花子・テスト次郎）です。
+        本物のスタッフの画面には出ません。
       </p>
       {error && <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-2" data-seed-error>{error}</p>}
       {msg && <p className="text-xs text-teal-800 bg-teal-50 border border-teal-200 rounded-lg p-2">{msg}</p>}
 
-      {status && (
-        <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 text-[12px] text-gray-800 space-y-1" data-seed-status data-exists={exists ? "1" : "0"}>
-          <p className="font-medium">現在の状態</p>
-          <ul className="list-disc pl-5">
+      {status && exists && (
+        <div className="rounded-xl border border-teal-200 bg-teal-50 p-4 space-y-2" data-seed-status data-exists="1">
+          <p className="text-sm font-bold text-teal-900">✅ 検証用のスタッフは作成済みです（この画面で押すものはありません）</p>
+          <ul className="text-xs text-teal-900 space-y-0.5">
             {status.accounts.map((a) => (
               <li key={a.key}>
-                {a.displayName} <span className="font-mono text-[11px]">{a.email}</span> — {a.exists ? "作成済み" : "未作成"}
+                ・{a.displayName}：{a.exists ? "使えます" : "まだありません"}
               </li>
             ))}
-            <li>{TEST_PROSPECT_NAME} — {status.prospect ? "登録済み" : "未登録"}</li>
+            <li>・{TEST_PROSPECT_NAME}（入職予定者）：{status.prospect ? "登録済み" : "未登録"}</li>
           </ul>
-          {Object.keys(status.counts).length > 0 && (
-            <p className="text-[11px] text-gray-600" data-seed-counts>
-              一括削除の対象: {countLines(status.counts)}
-            </p>
-          )}
+          <p className="text-xs font-medium text-gray-800 pt-1">次にすること（入職の流れを試す）</p>
+          <ol className="text-xs text-gray-800 space-y-0.5 list-decimal pl-5">
+            <li>
+              <Link href="/admin/staff-members" className="text-teal-800 underline underline-offset-2">👥 スタッフ管理</Link>
+              を開く →「🔗 名簿に未登録のアカウント」のテスト花子（検証用）→［名簿に追加］
+            </li>
+            <li>名簿に出た名前を押す → 個人シートの「👤 基本情報」で職種・📑 人事手続き（🌱 入職）を試す</li>
+          </ol>
         </div>
       )}
+      {status && !exists && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" data-seed-status data-exists="0">
+          まだ作成されていません。下の「1. 作成」でパスワードを2つ入れて作成してください。
+        </div>
+      )}
+      {status && Object.keys(status.counts).length > 0 && (
+        <details className="text-[11px] text-gray-600">
+          <summary className="cursor-pointer select-none">くわしい件数（削除するときの対象）</summary>
+          <p className="mt-1" data-seed-counts>{countLines(status.counts)}</p>
+        </details>
+      )}
 
-      <section className="rounded-xl border border-gray-200 bg-white p-3 space-y-2" data-seed-create>
-        <h2 className="text-sm font-medium text-gray-900">1. 作成</h2>
+      <details open={!exists} className="rounded-xl border border-gray-200 bg-white p-3" data-seed-create-wrap>
+      <summary className="cursor-pointer select-none text-sm font-medium text-gray-900">
+        {exists ? "🔧 作り直したいとき（ふだんは不要）" : "1. 作成"}
+      </summary>
+      <section className="space-y-2 pt-2" data-seed-create>
+        {exists && (
+          <p className="text-[11px] text-gray-600">
+            消えたデータを足すときだけ使います。パスワードは、キーチェーンに入れたものと同じにしてください（変えるとログインできなくなります）。
+          </p>
+        )}
         <details className="text-[11px] text-gray-700">
           <summary className="cursor-pointer">作成されるデータの一覧（すべて明らかに架空と分かる内容）</summary>
           <ul className="list-disc pl-5 mt-1 space-y-0.5">
@@ -213,9 +234,11 @@ export function TestSeedPanel() {
           </div>
         )}
       </section>
+      </details>
 
-      <section className="rounded-xl border border-red-200 bg-white p-3 space-y-2" data-seed-purge>
-        <h2 className="text-sm font-medium text-gray-900">2. 検証用データをすべて削除</h2>
+      <details className="rounded-xl border border-red-200 bg-white p-3" data-seed-purge-wrap>
+      <summary className="cursor-pointer select-none text-sm font-medium text-gray-900">🗑 検証用データをすべて削除したいとき</summary>
+      <section className="space-y-2 pt-2" data-seed-purge>
         <p className="text-[11px] text-red-800 bg-red-50 border border-red-200 rounded-md p-1.5">⚠ 削除すると元に戻せません。削除するのは、検証用の印が付いたアカウントに紐づくものだけです（対象の一覧を作ってから削除し、他のデータが混ざっていれば何も消さずに止まります）。</p>
         <label className="block text-[12px] text-gray-800">
           削除用パスワード（189）
@@ -240,6 +263,7 @@ export function TestSeedPanel() {
           </div>
         )}
       </section>
+      </details>
     </div>
   );
 }
