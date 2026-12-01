@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { calcIndex, classifyEvent, compare, change, areaScoreFromPct, metricOf, type Marks } from "@/lib/bioscore/engine";
 import { buildChecks, buildOutputs, emptyCase, newAssessment, newCourse, current, eventOf, type CaseState } from "@/lib/bioscore/case";
 import { indicationOf } from "@/data/bioscore/drugs";
+import { buildNurseRecord, nextStepText, nurseProgress, sanitizeCase } from "@/lib/bioscore/nurse";
 
 type T = { name: string; fn: () => void };
 const tests: T[] = [];
@@ -242,6 +243,78 @@ test("⑩ 摘要欄の必須項目の漏れ（医師要件・前治療要件・B
   assert.match(o.receipt, /体表面積に占める病変の割合：未評価/);
   // 実施していない検査は書かない
   assert.doesNotMatch(o.karte, /血算（好酸球）：実施/);
+});
+
+
+// ------------------------------------------------------------------
+// 看護師の流れ（次にすること・看護記録）
+test("看護師：何も入れていないときは IGA から案内", () => {
+  const c = adCase();
+  current(c).marks = {};
+  const p = nurseProgress(c);
+  assert.equal(p.tasks[0].key, "ad.iga");
+  assert.equal(p.complete, false);
+});
+
+test("看護師：頭頸部だけ完了 →「4部位のうち1部位が完了。次は上肢です」", () => {
+  const c = adCase();
+  const m: Marks = { "ad.iga": 3 };
+  for (const k of ["erythema", "papule", "excoriation", "lichen", "area"]) m[`easi.head.${k}`] = TEST_1875[`easi.head.${k}`];
+  current(c).marks = m;
+  const p = nurseProgress(c);
+  const n = nextStepText(p);
+  assert.equal(p.regionsDone, 1);
+  assert.match(n.headline, /4部位のうち1部位が完了。次は上肢です/);
+  assert.match(n.headline, /上肢の病変がどのくらい広がっているか入力してください/);
+  assert.equal(n.button, "上肢の採点へ");
+  assert.equal(p.tasks[0].key, "easi.upper.area");
+});
+
+test("看護師：上肢の面積だけ未入力なら、上肢の面積を案内", () => {
+  const c = adCase();
+  delete current(c).marks["easi.upper.area"];
+  const p = nurseProgress(c);
+  assert.equal(p.tasks.length, 1);
+  assert.equal(p.tasks[0].message, "上肢の病変がどのくらい広がっているか入力してください");
+  const rec = buildNurseRecord(c);
+  assert.match(rec, /EASI：未確定/);
+  assert.match(rec, /未評価の項目：上肢・面積/);
+});
+
+test("看護師：全部入ると完了の案内、記録の部位点・合計が画面の計算と一致", () => {
+  const c = adCase();
+  const p = nurseProgress(c);
+  assert.equal(p.complete, true);
+  assert.equal(nextStepText(p).headline, "採点が完了しました。看護記録をコピーできます");
+  const rec = buildNurseRecord(c);
+  assert.match(rec, /IGA：3（中等症）/);
+  assert.match(rec, /EASI：18\.75（頭頸部1\.2・上肢3\.9・体幹5\.85・下肢7\.8）/);
+  assert.match(rec, /体幹：.*\(1\.5＋1\.5＋2＋1\.5\)×3×0\.3＝5\.85/);
+  assert.match(rec, /BSA（全身の病変の割合）：40%/);
+  assert.doesNotMatch(rec, /医師確認/);
+});
+
+test("看護師：観察した0点と未評価を区別（面積0の部位は完了、IGA 0 は値として記録）", () => {
+  const c = adCase();
+  const m = current(c).marks;
+  for (const k of ["erythema", "papule", "excoriation", "lichen"]) delete m[`easi.head.${k}`];
+  m["easi.head.area"] = 0;
+  m["ad.iga"] = 0;
+  const p = nurseProgress(c);
+  assert.equal(p.complete, true);
+  const rec = buildNurseRecord(c);
+  assert.match(rec, /IGA：0（消失）/);
+  assert.match(rec, /EASI：17\.55/);
+  assert.match(rec, /頭頸部：病変の割合（％未入力）→面積スコア0、症状は採点不要/);
+});
+
+test("看護師：過去に「医師確認」で保存された項目は未評価として開く（0点にしない）", () => {
+  const c = adCase();
+  current(c).marks["easi.head.erythema"] = "doctor";
+  const s2 = sanitizeCase(c);
+  assert.equal(current(s2).marks["easi.head.erythema"], undefined);
+  assert.equal(nurseProgress(s2).tasks[0].key, "easi.head.erythema");
+  assert.match(buildNurseRecord(s2), /紅斑未評価/);
 });
 
 // ------------------------------------------------------------------

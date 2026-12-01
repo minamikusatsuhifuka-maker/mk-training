@@ -4,14 +4,13 @@
 // ホームの6つの入口：①新規導入 ②バイオスイッチ ③継続投与・経過評価 ④基礎から学ぶ ⑤写真で練習する ⑥薬剤別投与要件・保険算定ガイド
 // 入力途中のデータは、このPCのブラウザ内（localStorage）だけに自動保存する。外部には送らない。患者名・IDの欄は作らない。
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { CaseFlow } from "@/components/bioscore/CaseFlow";
+import { NurseFlow } from "@/components/bioscore/NurseFlow";
+import { sanitizeCase } from "@/lib/bioscore/nurse";
 import { Learn, type LearnTab } from "@/components/bioscore/Learn";
 import { Practice, emptyPractice, type PracticeState } from "@/components/bioscore/Practice";
 import { DrugGuide } from "@/components/bioscore/DrugGuide";
 import { ConfirmButton, btn } from "@/components/bioscore/ui";
-import { emptyCase, newCourse, type CaseState } from "@/lib/bioscore/case";
-import { EVENT_LABEL } from "@/lib/bioscore/engine";
-import { eventOf } from "@/lib/bioscore/case";
+import { emptyCase, type CaseState } from "@/lib/bioscore/case";
 
 type Screen = "home" | "case" | "learn" | "practice" | "guide";
 type AppState = { screen: Screen; c: CaseState | null; step: number; learnTab: LearnTab; practice: PracticeState; savedAt?: string };
@@ -32,9 +31,9 @@ const subscribe = (cb: () => void) => {
 };
 
 const ENTRIES: { id: string; no: string; title: string; desc: string; does: string; color: string }[] = [
-  { id: "new", no: "①", title: "新規導入", desc: "はじめて生物学的製剤を使う人", does: "条件 → 薬剤 → 採点 → 基準との比較 → チェック → 記録", color: "border-teal-600" },
-  { id: "switch", no: "②", title: "バイオスイッチ", desc: "別の薬剤に切り替える人（再切替・4剤目以降も）", does: "治療歴を行で追加 → 初回・前回・現在・予定を比較", color: "border-sky-600" },
-  { id: "continue", no: "③", title: "継続投与・経過評価", desc: "今の薬剤を続ける人・一時中止から再開する人", does: "今回のスコア → 初回からの変化とグラフ", color: "border-emerald-600" },
+  { id: "new", no: "①", title: "新規導入", desc: "はじめて生物学的製剤を使う人", does: "疾患・薬剤を選ぶ → 観察して採点する → 看護記録をコピー", color: "border-teal-600" },
+  { id: "switch", no: "②", title: "バイオスイッチ", desc: "別の薬剤に切り替える予定の人", does: "疾患・薬剤を選ぶ → 観察して採点する → 看護記録をコピー", color: "border-sky-600" },
+  { id: "continue", no: "③", title: "継続投与・経過評価", desc: "今の薬剤を続ける人・一時中止から再開する人", does: "疾患・薬剤を選ぶ → 観察して採点する → 看護記録をコピー", color: "border-emerald-600" },
   { id: "learn", no: "④", title: "基礎から学ぶ", desc: "用語・面積とBSA・点数の見本・EASIの計算", does: "ふりがな付きで、見るところと根拠を確認", color: "border-amber-500" },
   { id: "practice", no: "⑤", title: "写真で練習する", desc: "初級・中級。模範スコアとの差と解説", does: "自分で採点 → 答え合わせ → 復習リスト", color: "border-violet-500" },
   { id: "guide", no: "⑥", title: "薬剤別投与要件・保険算定ガイド", desc: "対象・用量・基準・検査・摘要欄・出典", does: "資料の種類と確認状況を分けて表示", color: "border-rose-500" },
@@ -43,9 +42,7 @@ const ENTRIES: { id: string; no: string; title: string; desc: string; does: stri
 const SCREEN_TITLE: Record<Screen, string> = { home: "ホーム", case: "", learn: "④ 基礎から学ぶ", practice: "⑤ 写真で練習する", guide: "⑥ 薬剤別投与要件・保険算定ガイド" };
 
 function startCase(entry: CaseState["entry"]): CaseState {
-  const c = emptyCase(entry);
-  if (entry !== "new") c.courses = [newCourse()];
-  return c;
+  return emptyCase(entry);
 }
 
 export default function BioscoreApp() {
@@ -80,7 +77,7 @@ export default function BioscoreApp() {
   const restore = () => {
     try {
       const v = JSON.parse(draft ?? "") as AppState;
-      setS({ ...INITIAL, ...v, practice: { ...emptyPractice(), ...v.practice } });
+      setS({ ...INITIAL, ...v, c: v.c ? sanitizeCase(v.c) : null, step: Math.min(v.step ?? 0, 2), practice: { ...emptyPractice(), ...v.practice } });
       setDirty(true);
     } catch {
       /* 壊れたデータは使わない */
@@ -119,7 +116,6 @@ export default function BioscoreApp() {
             <h2 className="text-lg font-bold text-slate-900">
               {s.screen === "case" && s.c ? `${{ new: "① 新規導入", switch: "② バイオスイッチ", continue: "③ 継続投与・経過評価" }[s.c.entry]}` : SCREEN_TITLE[s.screen]}
             </h2>
-            {s.screen === "case" && s.c && eventOf(s.c) && <span className="rounded bg-sky-100 px-2 py-0.5 text-xs font-bold text-sky-900">判定：{EVENT_LABEL[eventOf(s.c)!]}</span>}
           </div>
           <span className="text-xs text-slate-500">💾 入力はこのPCのブラウザ内に自動保存（外部に送りません）</span>
         </div>
@@ -186,17 +182,17 @@ export default function BioscoreApp() {
               <b>はじめての人は ④ から。</b>用語と点数の見本を見てから ⑤ で練習すると、採点の差が小さくなります。
             </p>
             <p className="rounded-lg bg-slate-50 p-3">
-              <b>空欄は「未評価」</b>で、0点とは別です。分からないときは「医師確認」を選びます。
+              <b>空欄は「未評価」</b>で、0点とは別です。判断できないときは空欄のままにして、医師に伝えます。
             </p>
             <p className="rounded-lg bg-slate-50 p-3">
-              <b>基準値との比較は、採点を確定した後</b>に出ます。「数値基準を満たす」と「投与・算定してよい」は別で、医師・医事が判断します。
+              <b>看護師は観察して採点し、記録をコピーするまで</b>です。投与するかどうかや請求の確認は、医師・医事が行います。
             </p>
           </div>
         </div>
       )}
 
       {s.screen === "case" && s.c && (
-        <CaseFlow
+        <NurseFlow
           c={s.c}
           up={(f) => update((p) => ({ ...p, c: p.c ? f(p.c) : p.c }))}
           step={s.step}

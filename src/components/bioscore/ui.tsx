@@ -199,16 +199,6 @@ export function MarkPicker({
       })}
       <button
         type="button"
-        disabled={disabled}
-        aria-pressed={value === "doctor"}
-        data-value="doctor"
-        onClick={() => onChange(value === "doctor" ? undefined : "doctor")}
-        className={`${base} ${value === "doctor" ? "border-violet-700 bg-violet-700 font-bold text-white" : "border-violet-300 bg-white text-violet-800"} disabled:opacity-60`}
-      >
-        医師確認
-      </button>
-      <button
-        type="button"
         disabled={disabled || value === undefined || value === "unrated"}
         data-value="unrated"
         onClick={() => onChange(undefined)}
@@ -222,7 +212,6 @@ export function MarkPicker({
 
 export function MarkBadge({ v, unit = "" }: { v: Mark | undefined; unit?: string }) {
   if (typeof v === "number") return <span className="rounded bg-teal-100 px-2 py-0.5 text-xs font-bold text-teal-900">入力済：{v}{unit}</span>;
-  if (v === "doctor") return <span className="rounded bg-violet-200 px-2 py-0.5 text-xs font-bold text-violet-900">医師確認</span>;
   return <span className="rounded bg-slate-200 px-2 py-0.5 text-xs font-bold text-slate-700">未評価</span>;
 }
 

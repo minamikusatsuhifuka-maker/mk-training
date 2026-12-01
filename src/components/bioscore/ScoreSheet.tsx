@@ -2,7 +2,7 @@
 
 // バイオスコア：採点シート（EASI / PASI / IGA / BSA / かゆみ / 結節 / PGA）
 // 参考画像（0〜3点の横並び）と入力欄を同じ画面に置く。拡大しても入力は消えない。
-// 空欄＝未評価。「医師確認」も選べる。どちらも0点としては計算しない。
+// 空欄＝未評価。0点（観察して所見なし）とは区別し、未評価は0点として計算しない。
 import { useState } from "react";
 import { SkinIllustration, topicSamples } from "@/components/bioscore/SkinIllustration";
 import { BodyMap, REGION_COLOR, RegionLegend } from "@/components/bioscore/BodyMap";
@@ -28,6 +28,7 @@ import {
 } from "@/lib/bioscore/engine";
 import { TERM_BY_ID } from "@/data/bioscore/terms";
 import { approvedFor, type ImageTopic } from "@/data/bioscore/photos";
+import { REGION_SCOPE } from "@/lib/bioscore/nurse";
 
 type SetMark = (key: string, v: Mark | undefined) => void;
 
@@ -40,50 +41,53 @@ const SIGN_INFO: Record<string, { term: string; label: string; topic: ImageTopic
   scale: { term: "scale", label: "鱗屑（皮膚の粉・かさぶた状のはがれ）", topic: "scale" },
 };
 
-/** 0〜3（PASIは0〜4）の参考画像を横並びに表示 */
+/** 0〜3（PASIは0〜4）の参考画像を横並びに表示。選んだ点数と同じ点数の見本だけを枠で囲む */
 export function ReferenceStrip({ topic, max, title, selected }: { topic: ImageTopic; max: number; title: string; selected?: Mark }) {
   const [zoom, setZoom] = useState(false);
-  const samples = topicSamples(topic).filter((s) => {
-    const m = / (\d)/.exec(s.label);
-    return !m || Number(m[1]) <= max;
-  });
+  const samples = topicSamples(topic).filter((s) => s.score === undefined || s.score <= max);
   const approved = approvedFor(topic);
   const termLevels = TERM_BY_ID[topic]?.levels;
+  const isSel = (score?: number) => typeof selected === "number" && score !== undefined && score === selected;
+  const noSample = typeof selected === "number" && !samples.some((s) => s.score === selected);
   return (
-    <div className="space-y-1">
+    <div className="space-y-1" data-testid={`ref-${topic}`}>
       <div className="flex items-center justify-between gap-2">
         <p className="text-[11px] text-slate-600">
           <span className="rounded bg-slate-200 px-1 font-bold">模式図</span> 実際の患者写真ではありません
           {approved.length > 0 && <span className="ml-1 rounded bg-emerald-200 px-1 font-bold">院内承認済み写真 {approved.length}枚</span>}
         </p>
         <button type="button" className={btn.small} onClick={() => setZoom(true)} data-testid={`zoom-${topic}`}>
-          🔍 拡大
+          🔍 見本を拡大
         </button>
       </div>
-      <div className={`grid gap-1.5`} style={{ gridTemplateColumns: `repeat(${samples.length}, minmax(0, 1fr))` }}>
-        {samples.map((s, i) => {
-          const n = Number(/ (\d)/.exec(s.label)?.[1] ?? i);
-          const near = typeof selected === "number" && Math.abs(selected - n) < 1;
-          return (
-            <button key={i} type="button" onClick={() => setZoom(true)} className={`rounded-lg border-2 p-0.5 text-left ${near ? "border-teal-600" : "border-transparent"}`}>
-              <SkinIllustration f={s.f} label={s.label} className="[&_figcaption]:text-[10px]" />
-            </button>
-          );
-        })}
+      <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${samples.length}, minmax(0, 1fr))` }}>
+        {samples.map((s, i) => (
+          <button
+            key={i}
+            type="button"
+            onClick={() => setZoom(true)}
+            data-sample-score={s.score}
+            data-selected={isSel(s.score) ? "true" : undefined}
+            className={`rounded-lg border-2 p-0.5 text-left ${isSel(s.score) ? "border-teal-600 bg-teal-50" : "border-transparent"}`}
+          >
+            <SkinIllustration f={s.f} label={`${s.label}${isSel(s.score) ? "（選択中）" : ""}`} className="[&_figcaption]:text-[10px]" />
+          </button>
+        ))}
       </div>
+      {noSample && <p className="text-[11px] text-slate-600">選んだ {String(selected)} 点にちょうど対応する見本はありません（中間点は前後の見本の間です）。</p>}
       {zoom && (
-        <Zoom title={`参考画像：${title}`} onClose={() => setZoom(false)}>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Zoom title={`見本：${title}`} onClose={() => setZoom(false)}>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="zoom-samples">
             {samples.map((s, i) => (
-              <div key={i} className="space-y-1">
-                <SkinIllustration f={s.f} label={s.label} />
-                {termLevels?.[i] && <p className="text-xs text-slate-700">{termLevels[i].text}</p>}
+              <div key={i} className={`space-y-1 rounded-lg border-2 p-1 ${isSel(s.score) ? "border-teal-600 bg-teal-50" : "border-transparent"}`} data-sample-score={s.score} data-selected={isSel(s.score) ? "true" : undefined}>
+                <SkinIllustration f={s.f} label={`${s.label}${isSel(s.score) ? "（選択中）" : ""}`} />
+                {termLevels?.find((l) => s.score !== undefined && l.score === String(s.score)) && <p className="text-xs text-slate-700">{termLevels.find((l) => l.score === String(s.score))!.text}</p>}
               </div>
             ))}
           </div>
           {max === 3 && (
             <p className="mt-3 rounded-lg bg-sky-50 p-2 text-sm text-sky-900">
-              迷ったら中間点が使えます：1と2の間＝<b>1.5</b>、2と3の間＝<b>2.5</b>（0.5は使わない。少しでもあれば1以上）。
+              迷ったら中間点が使えます：1と2の間＝<b>1.5</b>、2と3の間＝<b>2.5</b>（0.5は使わない。少しでもあれば1以上）。見本を見るだけでは点数は変わりません。
             </p>
           )}
           {approved.length > 0 && (
@@ -157,27 +161,36 @@ function AreaRow({ prefix, region, marks, setMark, disabled }: { prefix: "easi" 
   return (
     <div className="space-y-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-3" data-field={key}>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-base">
-          <TermWord id="area" />
-          <span className="ml-1 text-sm text-slate-600">（この部位を100%として、病変が占める割合）</span>
-        </span>
+        <span className="text-base font-bold">{REGION_LABEL[region]}の面積</span>
         <MarkBadge v={v} />
       </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <NumberField
-          label="病変の割合"
-          unit="%"
-          min={0}
-          max={100}
-          value={isNum(pct) ? pct : null}
-          disabled={disabled}
-          testId={`pct-${key}`}
-          onChange={(n) => {
-            setMark(pctKey, n === null ? undefined : n);
-            setMark(key, n === null ? undefined : areaScoreFromPct(n));
-          }}
-        />
-        <span className="text-sm text-slate-700">→ 面積スコア {isNum(v) ? <b className="text-lg">{v}</b> : "（未評価）"}</span>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1 rounded-lg bg-white p-2">
+          <p className="text-sm font-bold">① 病変の割合（％）</p>
+          <NumberField
+            label=""
+            unit="%"
+            min={0}
+            max={100}
+            value={isNum(pct) ? pct : null}
+            disabled={disabled}
+            testId={`pct-${key}`}
+            onChange={(n) => {
+              setMark(pctKey, n === null ? undefined : n);
+              setMark(key, n === null ? undefined : areaScoreFromPct(n));
+            }}
+          />
+          <p className="text-xs text-slate-600" data-testid={`scope-${key}`}>
+            {REGION_SCOPE[region]}
+          </p>
+        </div>
+        <div className="space-y-1 rounded-lg bg-white p-2">
+          <p className="text-sm font-bold">② 面積スコア（％から自動換算・0〜6）</p>
+          <p className="text-2xl font-bold" data-testid={`areascore-${key}`}>
+            {isNum(v) ? v : "未評価"}
+          </p>
+          <p className="text-xs text-slate-600">{isNum(pct) ? `${pct}% → ${AREA_BANDS.find((b) => b.score === v)?.label ?? ""} なので ${v}` : "％を入れると自動で決まります。下のボタンで直接選ぶこともできます。"}</p>
+        </div>
       </div>
       <MarkPicker
         value={v}
@@ -190,16 +203,16 @@ function AreaRow({ prefix, region, marks, setMark, disabled }: { prefix: "easi" 
         disabled={disabled}
         testId={`pick-${key}`}
       />
-      <p className="text-xs text-slate-600">
-        ％を入れると自動で点数に変わります。直接点数を選んでもかまいません。手のひら（指を含む）1枚＝全身の約1%は <b>BSA</b> の目安で、部位の面積とは基準が違います（「基礎から学ぶ → 面積」）。
-      </p>
+      <p className="text-xs text-slate-600">0は「観察して病変がなかった」ことです。見ていないときは空欄（未評価）のままにします。</p>
     </div>
   );
 }
 
 /** EASI または PASI の部位別入力と計算 */
-export function IndexSheet({ prefix, marks, setMark, age, disabled }: { prefix: "easi" | "pasi"; marks: Marks; setMark: SetMark; age: number | null; disabled?: boolean }) {
-  const [region, setRegion] = useState<RegionId>("head");
+export function IndexSheet({ prefix, marks, setMark, age, disabled, region: ctrlRegion, setRegion: ctrlSetRegion }: { prefix: "easi" | "pasi"; marks: Marks; setMark: SetMark; age: number | null; disabled?: boolean; region?: RegionId; setRegion?: (r: RegionId) => void }) {
+  const [ownRegion, setOwnRegion] = useState<RegionId>("head");
+  const region = ctrlRegion ?? ownRegion;
+  const setRegion = ctrlSetRegion ?? setOwnRegion;
   const signs = prefix === "easi" ? ["erythema", "papule", "excoriation", "lichen"] : ["erythema", "induration", "scale"];
   const res = calcIndex(prefix, marks, age);
   return (
@@ -224,7 +237,7 @@ export function IndexSheet({ prefix, marks, setMark, age, disabled }: { prefix: 
                 >
                   <span className="mr-1 inline-block h-3 w-3 rounded" style={{ background: REGION_COLOR[r].fill }} />
                   {REGION_LABEL[r]}
-                  <span className="ml-1 text-xs font-normal">{rr.status === "done" ? `✔ ${fmt(rr.score!)}` : rr.status === "doctor" ? "医師確認" : "未"}</span>
+                  <span className="ml-1 text-xs font-normal">{rr.status === "done" ? `✔ ${fmt(rr.score!)}` : "未完了"}</span>
                 </button>
               );
             })}
@@ -278,7 +291,7 @@ export function CalcTable({ prefix, marks, age }: { prefix: "easi" | "pasi"; mar
               <td className="py-1.5 font-bold">{REGION_LABEL[r.region]}</td>
               <td className="font-mono text-xs">{r.formula}</td>
               <td className="text-right font-bold" data-testid={`${prefix}-region-${r.region}`}>
-                {r.status === "done" ? fmt(r.score!) : r.status === "doctor" ? <span className="text-violet-800">医師確認</span> : <span className="text-slate-500">未評価あり</span>}
+                {r.status === "done" ? fmt(r.score!) : <span className="text-slate-500">未評価あり</span>}
               </td>
             </tr>
           ))}
@@ -295,7 +308,7 @@ export function CalcTable({ prefix, marks, age }: { prefix: "easi" | "pasi"; mar
       </table>
       {res.total === null && (
         <p className="mt-1 text-xs text-amber-900">
-          {res.status === "doctor" ? "「医師確認」の項目があるため" : "未評価の項目があるため"}合計は出しません（0点として計算しません）。
+          未評価の項目があるため、全身合計は確定値として出しません（未評価を0点として計算しません）。
           {res.regions.flatMap((r) => r.missing).length > 0 && ` 未入力：${res.regions.flatMap((r) => r.missing).length}項目`}
         </p>
       )}
@@ -336,9 +349,6 @@ function NumberItem({ k, title, term, unit, max, marks, setMark, disabled, child
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <NumberField label="値" unit={unit} min={0} max={max} value={isNum(v) ? v : null} onChange={(n) => setMark(k, n === null ? undefined : n)} disabled={disabled} testId={`num-${k}`} />
-        <button type="button" disabled={disabled} className={`${btn.small} ${v === "doctor" ? "border-violet-700 bg-violet-700 text-white" : "text-violet-800"}`} onClick={() => setMark(k, v === "doctor" ? undefined : "doctor")}>
-          医師確認
-        </button>
       </div>
       {children}
       {term && <TermHelp id={term} />}
@@ -359,7 +369,7 @@ function ThreeDays({ prefix, title, term, max, unit, marks, setMark, disabled, d
           const k = `${prefix}.d${d}`;
           const v = marks[k];
           return (
-            <div key={d} className="space-y-1 rounded-lg bg-slate-50 p-2">
+            <div key={d} className="space-y-1 rounded-lg bg-slate-50 p-2" data-field={k}>
               <p className="text-xs font-bold text-slate-700">{dates[i]}</p>
               <NumberField label="" unit={unit} min={0} max={max} width="w-20" value={isNum(v) ? v : null} onChange={(n) => setMark(k, n === null ? undefined : n)} disabled={disabled} testId={`num-${k}`} />
               <MarkBadge v={v} />
@@ -373,7 +383,7 @@ function ThreeDays({ prefix, title, term, max, unit, marks, setMark, disabled, d
 }
 
 /** 疾患・必要な指標に合わせた採点シート */
-export function ScoreSheet({ disease, metrics, marks, setMark, age, disabled, plannedStart }: { disease: DiseaseId; metrics: MetricId[]; marks: Marks; setMark: SetMark; age: number | null; disabled?: boolean; plannedStart?: string }) {
+export function ScoreSheet({ disease, metrics, marks, setMark, age, disabled, plannedStart, region, setRegion }: { disease: DiseaseId; metrics: MetricId[]; marks: Marks; setMark: SetMark; age: number | null; disabled?: boolean; plannedStart?: string; region?: RegionId; setRegion?: (r: RegionId) => void }) {
   const has = (m: MetricId) => metrics.includes(m);
   const dates = plannedStart
     ? [-2, -1, 0].map((d) => {
@@ -392,7 +402,7 @@ export function ScoreSheet({ disease, metrics, marks, setMark, age, disabled, pl
           <h4 className="text-base font-bold">
             <TermWord id="easi" />（部位ごとに採点）
           </h4>
-          <IndexSheet prefix="easi" marks={marks} setMark={setMark} age={age} disabled={disabled} />
+          <IndexSheet prefix="easi" marks={marks} setMark={setMark} age={age} disabled={disabled} region={region} setRegion={setRegion} />
         </div>
       )}
       {disease === "ad" && has("bsa") && (
@@ -426,7 +436,7 @@ export function ScoreSheet({ disease, metrics, marks, setMark, age, disabled, pl
             <h4 className="text-base font-bold">
               <TermWord id="pasi" />（部位ごとに採点）
             </h4>
-            <IndexSheet prefix="pasi" marks={marks} setMark={setMark} age={age} disabled={disabled} />
+            <IndexSheet prefix="pasi" marks={marks} setMark={setMark} age={age} disabled={disabled} region={region} setRegion={setRegion} />
           </div>
           <NumberItem k="pso.bsa" title="BSA（全身の体表面積に占める皮疹の割合）" term="bsa" unit="%" max={100} marks={marks} setMark={setMark} disabled={disabled} />
           <SingleItem k="pso.pga" title="PGA（医師による全般評価）" values={[0, 1, 2, 3, 4]} labels={PGA_LABELS} marks={marks} setMark={setMark} disabled={disabled} note="段階の定義は院内で使う版を院長確認。迷うときは「医師確認」。" />

@@ -171,27 +171,27 @@ export function SkinIllustration({
 }
 
 /** 参考写真パネルで見せる段階見本 */
-export function topicSamples(topic: PhotoTopic): { label: string; f: SkinFindings }[] {
+export function topicSamples(topic: PhotoTopic): { label: string; f: SkinFindings; score?: number }[] {
   switch (topic) {
     case "erythema":
-      return [0, 1, 2, 3, 4].map((v) => ({ label: `紅斑 ${v}`, f: { erythema: v, areaPct: v ? 70 : 0, seed: 11 } }));
+      return [0, 1, 2, 3, 4].map((v) => ({ label: `紅斑 ${v}`, f: { erythema: v, areaPct: v ? 70 : 0, seed: 11 }, score: v }));
     case "papule":
-      return [0, 1, 2, 3].map((v) => ({ label: `浮腫／丘疹 ${v}`, f: { erythema: 1, papule: v, areaPct: 80, seed: 12 } }));
+      return [0, 1, 2, 3].map((v) => ({ label: `浮腫／丘疹 ${v}`, f: { erythema: 1, papule: v, areaPct: 80, seed: 12 }, score: v }));
     case "excoriation":
-      return [0, 1, 2, 3].map((v) => ({ label: `掻破痕 ${v}`, f: { erythema: 1, excoriation: v, areaPct: 80, seed: 13 } }));
+      return [0, 1, 2, 3].map((v) => ({ label: `掻破痕 ${v}`, f: { erythema: 1, excoriation: v, areaPct: 80, seed: 13 }, score: v }));
     case "lichen":
-      return [0, 1, 2, 3].map((v) => ({ label: `苔癬化 ${v}`, f: { erythema: 1, lichen: v, areaPct: 80, seed: 14 } }));
+      return [0, 1, 2, 3].map((v) => ({ label: `苔癬化 ${v}`, f: { erythema: 1, lichen: v, areaPct: 80, seed: 14 }, score: v }));
     case "induration":
-      return [0, 1, 2, 3, 4].map((v) => ({ label: `浸潤 ${v}（影で表現）`, f: { erythema: 2, induration: v, plaque: true, areaPct: 70, seed: 15 } }));
+      return [0, 1, 2, 3, 4].map((v) => ({ label: `浸潤 ${v}（影で表現）`, f: { erythema: 2, induration: v, plaque: true, areaPct: 70, seed: 15 }, score: v }));
     case "scale":
-      return [0, 1, 2, 3, 4].map((v) => ({ label: `鱗屑 ${v}`, f: { erythema: 2, scale: v, plaque: true, areaPct: 70, seed: 16 } }));
+      return [0, 1, 2, 3, 4].map((v) => ({ label: `鱗屑 ${v}`, f: { erythema: 2, scale: v, plaque: true, areaPct: 70, seed: 16 }, score: v }));
     case "area":
       return [
-        { label: "面積 1（1〜9%）", f: { erythema: 2, areaPct: 6, seed: 17 } },
-        { label: "面積 2（10〜29%）", f: { erythema: 2, areaPct: 20, seed: 17 } },
-        { label: "面積 3（30〜49%）", f: { erythema: 2, areaPct: 40, seed: 17 } },
-        { label: "面積 4（50〜69%）", f: { erythema: 2, areaPct: 60, seed: 17 } },
-        { label: "面積 6（90〜100%）", f: { erythema: 2, areaPct: 100, seed: 17 } },
+        { score: 1, label: "面積 1（1〜9%）", f: { erythema: 2, areaPct: 6, seed: 17 } },
+        { score: 2, label: "面積 2（10〜29%）", f: { erythema: 2, areaPct: 20, seed: 17 } },
+        { score: 3, label: "面積 3（30〜49%）", f: { erythema: 2, areaPct: 40, seed: 17 } },
+        { score: 4, label: "面積 4（50〜69%）", f: { erythema: 2, areaPct: 60, seed: 17 } },
+        { score: 6, label: "面積 6（90〜100%）", f: { erythema: 2, areaPct: 100, seed: 17 } },
       ];
     case "nodule":
       return [
@@ -201,10 +201,11 @@ export function topicSamples(topic: PhotoTopic): { label: string; f: SkinFinding
       ];
     case "iga":
       return [
-        { label: "1 ほぼ消失", f: { erythema: 1, areaPct: 30, seed: 19 } },
-        { label: "2 軽症", f: { erythema: 1, papule: 1, areaPct: 50, seed: 19 } },
-        { label: "3 中等症", f: { erythema: 2, papule: 2, areaPct: 70, seed: 19 } },
-        { label: "4 重症", f: { erythema: 3, papule: 3, excoriation: 3, areaPct: 90, seed: 19 } },
+        { label: "0 消失", score: 0, f: { erythema: 0, areaPct: 0, seed: 19 } },
+        { label: "1 ほぼ消失", score: 1, f: { erythema: 1, areaPct: 30, seed: 19 } },
+        { label: "2 軽症", score: 2, f: { erythema: 1, papule: 1, areaPct: 50, seed: 19 } },
+        { label: "3 中等症", score: 3, f: { erythema: 2, papule: 2, areaPct: 70, seed: 19 } },
+        { label: "4 重症", score: 4, f: { erythema: 3, papule: 3, excoriation: 3, areaPct: 90, seed: 19 } },
       ];
     case "bsa":
       return [

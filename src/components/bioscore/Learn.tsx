@@ -218,7 +218,7 @@ function Calc() {
       <Section title="EASIの計算の例（8歳以上）" sub="部位スコア ＝（紅斑＋浮腫・丘疹＋掻破痕＋苔癬化）× 面積スコア × 部位係数。4部位の合計がEASI（0〜72）。">
         <CalcTable prefix="easi" marks={DEMO} age={30} />
         <ul className="ml-5 list-disc text-sm text-slate-700">
-          <li>どこか1項目でも「未評価」や「医師確認」があると、合計は出しません（0点として足さない）。</li>
+          <li>どこか1項目でも「未評価」があると、合計は出しません（0点として足さない）。</li>
           <li>面積が0の部位は、症状の点数に関係なく0点です。</li>
           <li>7歳以下は頭頸部×0.2・下肢×0.3 になります。</li>
         </ul>
