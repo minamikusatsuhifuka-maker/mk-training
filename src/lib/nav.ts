@@ -93,6 +93,8 @@ export const MASTER_ITEMS: MasterItem[] = [
   { key: "/pregnancy", href: "/pregnancy", label: "🤰 妊娠・授乳と薬剤", featureId: "group_medical", categoryId: "medical" },
   { key: "/interactions", href: "/interactions", label: "⚡ 相互作用チェック", featureId: "group_medical", categoryId: "medical" },
   { key: "/biologics", href: "/biologics", label: "💉 生物学的製剤", featureId: "group_medical", categoryId: "medical" },
+  // バイオスコア採点（看護師用：EASI・IGA・PASI の採点とカルテ用記録）
+  { key: "/bioscore", href: "/bioscore", label: "🩺 バイオスコア採点", featureId: "group_medical", categoryId: "medical" },
   { key: "/age-restrictions", href: "/age-restrictions", label: "👶 年齢注意薬剤", featureId: "group_medical", categoryId: "medical" },
 
   { key: "/cosmetic", href: "/cosmetic", label: "美容メニュー", featureId: "group_beauty", categoryId: "beauty" },
@@ -659,6 +661,7 @@ export const RECOMMENDED_PLACEMENT: Record<string, string[]> = {
     "/pregnancy",
     "/interactions",
     "/biologics",
+    "/bioscore",
     "/age-restrictions",
     "/medical-fees",
   ],
