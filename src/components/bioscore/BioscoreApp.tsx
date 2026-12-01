@@ -185,6 +185,28 @@ function NavButtons({
   );
 }
 
+/** 押すと「はい／いいえ」を出してから実行するボタン（ブラウザの確認ダイアログを使わない） */
+function ConfirmButton({ label, question, onConfirm, skip, className }: { label: string; question: string; onConfirm: () => void; skip?: boolean; className?: string }) {
+  const [asking, setAsking] = useState(false);
+  if (!asking)
+    return (
+      <button type="button" onClick={() => (skip ? onConfirm() : setAsking(true))} className={className}>
+        {label}
+      </button>
+    );
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs text-amber-900" role="group">
+      {question}
+      <button type="button" onClick={onConfirm} className="rounded bg-amber-700 px-2.5 py-1 font-bold text-white">
+        はい
+      </button>
+      <button type="button" onClick={() => setAsking(false)} className="rounded border border-slate-300 bg-white px-2.5 py-1 text-slate-700">
+        いいえ
+      </button>
+    </span>
+  );
+}
+
 // ------------------------------------------------------------------
 // 計算
 // ------------------------------------------------------------------
@@ -899,15 +921,13 @@ export default function BioscoreApp() {
     <div className="space-y-4" data-testid="scoring">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <StepBar steps={steps} current={step} />
-        <button
-          type="button"
-          onClick={() => {
-            if (!dirty || window.confirm("入力した内容は消えます。最初の画面に戻りますか？")) setMode("home");
-          }}
+        <ConfirmButton
+          label="最初の画面へ"
+          question="入力した内容は消えます。戻りますか？"
+          skip={!dirty}
+          onConfirm={() => setMode("home")}
           className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700"
-        >
-          最初の画面へ
-        </button>
+        />
       </div>
 
       {/* 1. 疾患 */}
@@ -1370,15 +1390,12 @@ export default function BioscoreApp() {
           </div>
           <NavButtons onBack={() => goStep("labs")} />
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                if (window.confirm("入力した内容を消して、次の患者さんの採点をはじめますか？")) resetAll();
-              }}
+            <ConfirmButton
+              label="次の患者さんを採点する（入力を消す）"
+              question="入力した内容を消して、次の患者さんの採点をはじめますか？"
+              onConfirm={resetAll}
               className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700"
-            >
-              次の患者さんを採点する（入力を消す）
-            </button>
+            />
           </div>
         </section>
       )}
