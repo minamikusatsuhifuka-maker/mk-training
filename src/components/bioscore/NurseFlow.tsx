@@ -215,6 +215,17 @@ function FirstScores({ c, up }: { c: CaseState; up: Up }) {
 function Guide({ c, onJump }: { c: CaseState; onJump: (t: Task) => void }) {
   const p = nurseProgress(c);
   const n = nextStepText(p);
+  const missingList = (
+    <ul className="mt-1 flex flex-wrap gap-1.5" data-testid="guide-missing">
+      {p.tasks.map((t) => (
+        <li key={t.key}>
+          <button type="button" className={btn.small} onClick={() => onJump(t)}>
+            {t.label} へ
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <div className={`sticky top-2 z-20 space-y-2 rounded-xl border-2 p-3 shadow-sm ${p.complete ? "border-emerald-500 bg-emerald-50" : "border-amber-400 bg-amber-50"}`} data-testid="guide">
       <div className="flex flex-wrap items-center gap-2">
@@ -228,20 +239,20 @@ function Guide({ c, onJump }: { c: CaseState; onJump: (t: Task) => void }) {
           </button>
         )}
       </div>
-      {!p.complete && (
+      {!p.complete && p.tasks.length <= 6 && (
+        <div>
+          <p className="text-xs text-slate-700" data-testid="guide-missing-count">
+            まだ入っていない項目：{p.tasks.length}項目（押すとその欄へ移動）
+          </p>
+          {missingList}
+        </div>
+      )}
+      {!p.complete && p.tasks.length > 6 && (
         <details>
           <summary className="cursor-pointer text-xs text-slate-700" data-testid="guide-missing-count">
             まだ入っていない項目：{p.tasks.length}項目（押すと一覧）
           </summary>
-          <ul className="mt-1 flex flex-wrap gap-1.5" data-testid="guide-missing">
-            {p.tasks.map((t) => (
-              <li key={t.key}>
-                <button type="button" className={btn.small} onClick={() => onJump(t)}>
-                  {t.label} へ
-                </button>
-              </li>
-            ))}
-          </ul>
+          {missingList}
         </details>
       )}
     </div>
