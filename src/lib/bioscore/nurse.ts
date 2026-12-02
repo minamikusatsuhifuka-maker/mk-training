@@ -289,6 +289,8 @@ export function selfChecks(c: CaseState): SelfCheckItem[] {
     items.push({ id: "bsa", text: `BSAを入れた${bsa.required ? "（この記録では必須）" : "（任意）"}`, auto: true, ok: entered || !bsa.required, detail: entered ? undefined : "BSA未評価", jump: bsa.key });
     if (entered) items.push({ id: "bsaConflict", text: "皮疹ありの入力とBSA 0％が食い違っていない", auto: true, ok: !bsaConflict(c), jump: bsa.key });
   }
+  const rv = scoreReview(c);
+  if (rv.ready && p.index) items.push({ id: "review", text: "採点の見直しで、入力どうしの食い違いがない（あれば見直した）", auto: true, ok: rv.items.length === 0, detail: rv.items.length ? `${rv.items.length}件` : undefined, jump: rv.items[0]?.jump });
   items.push({ id: "unrated", text: "未評価の項目が残っていない（残すときは理由が分かるようにする）", auto: true, ok: p.tasks.length === 0, detail: p.tasks.length ? `残り${p.tasks.length}項目` : undefined, jump: p.tasks[0]?.key });
   for (const x of MANUAL_CHECKS) items.push({ id: x.id, text: x.text, auto: false, ok: !!a.selfCheck?.[x.id] });
   return items;
@@ -378,7 +380,8 @@ function prevRecordLines(c: CaseState): string[] {
 export function buildNurseRecord(c: CaseState): string {
   const a = current(c);
   const m = a.marks;
-  const drug = c.plan.drugId ? DRUG_BY_ID[c.plan.drugId]?.name : null;
+  const drugName = c.plan.drugId ? DRUG_BY_ID[c.plan.drugId]?.name : null;
+  const drug = drugName ? `${drugName}${c.plan.spec ? `（${c.plan.spec}）` : ""}` : null;
   const p = nurseProgress(c);
   const lines = [
     "【看護師 観察・評価記録】",
@@ -411,7 +414,82 @@ export function buildNurseRecord(c: CaseState): string {
   lines.push(p.tasks.length === 0 ? "未評価の項目：なし" : `未評価の項目：${p.tasks.map((t) => t.label).join("、")}`);
   const manual = MANUAL_CHECKS.filter((x) => a.selfCheck?.[x.id]);
   lines.push(`自己確認（看護師がチェック）：${MANUAL_CHECKS.length}項目中${manual.length}項目${manual.length < MANUAL_CHECKS.length ? `（未チェック：${MANUAL_CHECKS.filter((x) => !a.selfCheck?.[x.id]).map((x) => x.text.replace(/（.*）/, "")).join("、")}）` : ""}`);
+  const rv = scoreReview(c);
+  if (rv.ready) lines.push(rv.items.length ? `採点の見直し（入力どうしの食い違い）：${rv.items.map((x) => x.title).join("、")}` : "採点の見直し（入力どうしの食い違い）：なし");
   if (c.entry === "switch") lines.push(`※${SWITCH_MEMO.text.replace(/^院内の運用：/, "院内の目安：")}`);
   lines.push("※未評価の項目は0点として計算していない（0は観察して所見がなかったもの）");
   return lines.join("\n");
+}
+
+// ------------------------------------------------------------------
+// 採点の見直し：入力どうしの食い違い（点数が正しいかの判定ではない）
+// 採点が終わってから、ありえにくい組み合わせだけを知らせる。看護師が見直して、そのままでよければそのまま記録する。
+// ------------------------------------------------------------------
+export type ReviewItem = { id: string; title: string; detail: string; jump?: string };
+export type ScoreReview = { ready: boolean; items: ReviewItem[] };
+
+/** EASI の重症度の段階（Leshem 2015）：0 消失／0.1〜1 ほぼ消失／1.1〜7 軽症／7.1〜21 中等症／21.1〜50 重症／50.1〜 最重症 */
+export function easiBand(x: number): number {
+  if (x <= 0) return 0;
+  if (x <= 1) return 1;
+  if (x <= 7) return 2;
+  if (x <= 21) return 3;
+  if (x <= 50) return 4;
+  return 5;
+}
+const EASI_BAND_NAME = ["消失", "ほぼ消失", "軽症", "中等症", "重症", "最重症"];
+const IGA_NAME = ["消失", "ほぼ消失", "軽症", "中等症", "重症"];
+/** 面積スコア → その部位の病変の割合（％）の範囲 */
+const AREA_RANGE: [number, number][] = [[0, 0], [1, 9], [10, 29], [30, 49], [50, 69], [70, 89], [90, 100]];
+
+export function scoreReview(c: CaseState): ScoreReview {
+  const p = nurseProgress(c);
+  if (!p.complete || !p.index) return { ready: p.complete, items: [] };
+  const a = current(c);
+  const m = a.marks;
+  const prefix = p.index;
+  const signs = prefix === "easi" ? EASI_SIGN_KEYS : PASI_SIGN_KEYS;
+  const items: ReviewItem[] = [];
+
+  // 1. 面積があるのに症状がすべて0（面積か症状のどちらかの見落とし）
+  for (const r of REGION_IDS) {
+    const area = m[`${prefix}.${r}.area`];
+    if (isNum(area) && area > 0 && signs.every((s) => m[`${prefix}.${r}.${s}`] === 0))
+      items.push({ id: `zero-${r}`, title: `${REGION_LABEL[r]}：病変があるのに症状がすべて0`, detail: `面積スコアが${area}なのに、症状が4つとも0です。病変がないなら面積を0に、あるなら症状を見直してください。`, jump: `${prefix}.${r}.erythema` });
+  }
+
+  // 2. IGA と EASI の重さが大きく離れている（2段階以上）
+  const t = calcIndex(prefix, m, c.age);
+  if (prefix === "easi" && t.total !== null && isNum(m["ad.iga"])) {
+    const iga = m["ad.iga"] as number;
+    const band = easiBand(t.total);
+    const near = iga === 4 ? band >= 3 : Math.abs(band - iga) <= 1;
+    if (!near)
+      items.push({ id: "iga-easi", title: "IGAとEASIの重さが大きく離れている", detail: `IGAは${iga}（${IGA_NAME[iga]}）、EASIは${fmt(t.total)}（${EASI_BAND_NAME[band]}の目安）です。全体の印象（IGA）と部位ごとの点数のどちらかを見直してください。`, jump: "ad.iga" });
+  }
+
+  // 3. BSA と、部位ごとの面積スコアから考えられる範囲が合わない
+  const n = bsaNeed(c);
+  if (n && isNum(m[n.key])) {
+    const w: Record<RegionId, number> = prefix === "easi" && c.age !== null && c.age <= 7 ? { head: 20, upper: 20, trunk: 30, lower: 30 } : { head: 10, upper: 20, trunk: 30, lower: 40 };
+    let lo = 0;
+    let hi = 0;
+    for (const r of REGION_IDS) {
+      const s = m[`${prefix}.${r}.area`] as number;
+      lo += (AREA_RANGE[s][0] * w[r]) / 100;
+      hi += (AREA_RANGE[s][1] * w[r]) / 100;
+    }
+    const bsa = m[n.key] as number;
+    const margin = 5;
+    if (bsa > 0 && (bsa < lo - margin || bsa > hi + margin))
+      items.push({ id: "bsa-area", title: "BSAと部位ごとの面積が合わない", detail: `部位ごとの面積スコアから考えると、BSAはおよそ${Math.round(lo)}〜${Math.round(hi)}％です。入力は${fmt(bsa)}％です。BSAか面積のどちらかを見直してください。`, jump: n.key });
+  }
+
+  // 4. 前回から大きく変わった（半分以下・2倍以上）
+  const metric: MetricId = prefix === "easi" ? "easi" : "pasi";
+  const prev = previousPoints(c, metric)[0];
+  if (t.total !== null && prev && prev.value >= 4 && (t.total <= prev.value / 2 || t.total >= prev.value * 2))
+    items.push({ id: "prev", title: `前回から${prefix === "easi" ? "EASI" : "PASI"}が大きく変わった`, detail: `前回${prev.date ? `（${prev.date}）` : ""}は${fmt(prev.value)}、今回は${fmt(t.total)}です。治療で変わることもあります。部位の見落としや付け間違いがないかだけ確かめてください。` });
+
+  return { ready: true, items };
 }

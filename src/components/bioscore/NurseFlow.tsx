@@ -4,10 +4,10 @@
 // 1. 疾患・薬剤を選ぶ → 2. 観察して採点する → 3. 看護記録をコピー
 // 採点画面の下に「次にすること」と大きな操作ボタンを固定し、実際の入力状況に合わせて案内する。
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ALL_DRUGS, SWITCH_MEMO, eligibility, indicationOf } from "@/data/bioscore/drugs";
+import { ALL_DRUGS, SWITCH_MEMO, eligibility, indicationOf, regimenFor } from "@/data/bioscore/drugs";
 import { METRIC_LABEL, METRIC_UNIT, REGION_IDS, REGION_LABEL, type Mark, type Marks, type MetricId, type RegionId } from "@/lib/bioscore/engine";
 import { current, firstAssessment, metricFor, metricsFor, newAssessment, newCourse, type Assessment, type CaseState, type Course } from "@/lib/bioscore/case";
-import { MANUAL_CHECKS, SIGN_NAME, selfChecks, bsaConflict, bsaNeed, buildNurseRecord, firstMetrics, firstState, nextAction, nextStepText, nowDoing, nurseProgress, previousPoints, regionState, type Task } from "@/lib/bioscore/nurse";
+import { MANUAL_CHECKS, SIGN_NAME, selfChecks, bsaConflict, bsaNeed, buildNurseRecord, firstMetrics, firstState, nextAction, nextStepText, nowDoing, nurseProgress, previousPoints, regionState, scoreReview, type Task } from "@/lib/bioscore/nurse";
 import { EASI_BANDS, EASI_BAND_SOURCE, ScoreBar } from "@/components/bioscore/ScoreBar";
 import { FirstGuide, firstGuideSeen } from "@/components/bioscore/FirstGuide";
 import { DECISION_RULES, RULES_NOTE } from "@/data/bioscore/rules";
@@ -103,7 +103,7 @@ function SelectStep({ c, up }: { c: CaseState; up: Up }) {
                   type="button"
                   data-testid={`drug-${d.id}`}
                   aria-pressed={on}
-                  onClick={() => up((s) => ({ ...s, plan: { ...s.plan, drugId: on ? null : d.id } }))}
+                  onClick={() => up((s) => ({ ...s, plan: { ...s.plan, drugId: on ? null : d.id, spec: "" } }))}
                   className={`rounded-xl border-2 px-3 py-2 text-left ${on ? "border-teal-700 bg-teal-50" : "border-slate-200 bg-white hover:border-teal-400"}`}
                 >
                   <span className="block font-bold">
@@ -116,6 +116,7 @@ function SelectStep({ c, up }: { c: CaseState; up: Up }) {
               );
             })}
           </div>
+          <SpecPicker c={c} up={up} />
           {needDates && (
             <TextField label="投与開始予定日（かゆみを記録する3日間＝2日前・前日・当日を決めるため）" type="date" value={c.plan.plannedStart} onChange={(v) => up((s) => ({ ...s, plan: { ...s.plan, plannedStart: v } }))} testId="planned-start" />
           )}
@@ -126,6 +127,37 @@ function SelectStep({ c, up }: { c: CaseState; up: Up }) {
   );
 }
 
+
+/** 薬剤の規格（例：デュピクセント 300mg・200mg）を選ぶ。記録の「予定薬剤」に載る */
+function SpecPicker({ c, up }: { c: CaseState; up: Up }) {
+  const ind = indicationOf(c.plan.drugId, c.disease);
+  if (!ind || ind.specs.length === 0) return null;
+  const reg = regimenFor(ind, c.age, c.weight);
+  const pick = (spec: string) => up((s) => ({ ...s, plan: { ...s.plan, spec: s.plan.spec === spec ? "" : spec } }));
+  return (
+    <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3" data-testid="spec-picker">
+      <p className="font-bold">規格を選ぶ（医師の指示・処方のとおりに）</p>
+      <div className="flex flex-wrap gap-2">
+        {ind.specs.map((sp) => {
+          const on = c.plan.spec === sp;
+          return (
+            <button key={sp} type="button" data-testid={`spec-${sp}`} aria-pressed={on} onClick={() => pick(sp)} className={`rounded-lg border-2 px-3 py-2 text-base font-bold ${on ? "border-teal-700 bg-teal-50" : "border-slate-200 bg-white hover:border-teal-400"}`}>
+              {on ? "✔ " : ""}
+              {sp}
+            </button>
+          );
+        })}
+      </div>
+      {reg ? (
+        <p className="text-sm text-slate-700" data-testid="spec-hint">
+          用法の目安（{reg.label}）：{reg.spec}・{reg.text}{reg.status !== "確認済" ? `（${reg.status}）` : ""}。実際の規格・量は医師が決めます。
+        </p>
+      ) : (
+        <p className="text-sm text-slate-600">年齢・体重を入れると、用法の目安が出ます。分からないときは選ばずに進めます（記録には薬剤名だけが載ります）。</p>
+      )}
+    </div>
+  );
+}
 
 /** バイオスイッチ：初回導入時（1剤目の投与前）のスコアをカルテ・紹介状から写す。摘要欄にはこの値を記載する（院内運用） */
 function FirstScores({ c, up }: { c: CaseState; up: Up }) {
@@ -579,6 +611,36 @@ function SelfCheck({ c, up, go }: { c: CaseState; up: Up; go: (i: number) => voi
   );
 }
 
+/** 採点の見直し：入力どうしの食い違いを知らせる（点数が正しいかの判定はしない） */
+function ScoreReviewBox({ c, go }: { c: CaseState; go: (i: number) => void }) {
+  const rv = scoreReview(c);
+  if (!rv.ready || !nurseProgress(c).index) return null;
+  const ok = rv.items.length === 0;
+  return (
+    <Section title={ok ? "採点の見直し：食い違いは見つかりませんでした" : `採点の見直し：見直すところが ${rv.items.length} 件あります`} sub="入力した点数どうしを比べて、ありえにくい組み合わせがないかを確かめます。">
+      <div data-testid="score-review" data-ok={ok} className={`space-y-2 rounded-xl border-2 p-3 ${ok ? "border-emerald-300 bg-emerald-50" : "border-amber-400 bg-amber-50"}`}>
+        {ok ? (
+          <p className="font-bold text-emerald-900">✔ IGAとEASIの重さ、面積と症状、BSAと部位ごとの面積{previousPointsExist(c) ? "、前回との差" : ""}に、大きな食い違いはありません。</p>
+        ) : (
+          rv.items.map((x) => (
+            <div key={x.id} data-testid={`review-${x.id}`} className="rounded-lg bg-white p-2">
+              <p className="font-bold text-amber-900">⚠ {x.title}</p>
+              <p className="text-sm text-slate-700">{x.detail}</p>
+              {x.jump && (
+                <button type="button" className={`${btn.small} mt-1`} onClick={() => go(1)}>
+                  採点に戻って見直す
+                </button>
+              )}
+            </div>
+          ))
+        )}
+        <p className="text-xs text-slate-600">見直して、そのままでよいと判断したら、そのまま記録できます。この確認は点数が正しいことを保証するものではありません。迷うときは先輩看護師や医師に相談してください。</p>
+      </div>
+    </Section>
+  );
+}
+const previousPointsExist = (c: CaseState) => previousPoints(c, nurseProgress(c).index === "pasi" ? "pasi" : "easi").length > 0;
+
 function RecordStep({ c, up, go }: { c: CaseState; up: Up; go: (i: number) => void }) {
   const p = nurseProgress(c);
   const text = buildNurseRecord(c);
@@ -603,6 +665,7 @@ function RecordStep({ c, up, go }: { c: CaseState; up: Up; go: (i: number) => vo
         </p>
       )}
       <SelfCheck c={c} up={up} go={go} />
+      <ScoreReviewBox c={c} go={go} />
       <CopyBox title="看護師の観察・評価記録" who="内容を確認してから、看護記録に貼り付けます" text={text} testId="out-nurse" />
       <ResultBars c={c} onJump={() => go(1)} />
     </div>
