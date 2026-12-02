@@ -116,7 +116,16 @@ test("② デュピクセント→イブグリース：他剤への切替、初�
   assert.equal(eventOf(c), "switch");
   const checks = buildChecks(c);
   assert.ok(checks.some((x) => x.label === "初回導入時のスコア" && x.status === "ok"));
-  assert.ok(checks.some((x) => x.label.includes("EASI3〜7") && x.who === "院長確認"));
+  // 院内運用：スイッチ時も摘要欄には初回導入時のスコアを書く
+  const rc = buildOutputs(c).receipt;
+  assert.match(rc, /初回導入時（2025-04-01）のスコアを記載/);
+  assert.doesNotMatch(rc, /EASI：18\.75/);
+  // 数値を摘要欄に書く薬剤（アドトラーザ）では、初回導入時の値が入る
+  const rc2 = buildOutputs({ ...c, plan: { ...c.plan, drugId: "adtralza", spec: "150mgシリンジ", initialMg: 600, maintMg: 300 } }).receipt;
+  assert.match(rc2, /IGA：4/);
+  assert.match(rc2, /EASI：32（頭頸部EASI：3\.2）/);
+  assert.match(rc2, /体表面積に占める病変の割合：60%/);
+  assert.doesNotMatch(rc2, /EASI：18\.75/);
   // 初回EASI 32、今回18.75 → 改善率 41.4%
   const base = metricOf("easi", { marks: first.marks, age: 35 });
   const now = metricOf("easi", { marks: current(c).marks, age: 35 });
@@ -214,7 +223,7 @@ test("⑧ 一時中止後の再開", () => {
   d.paused = true;
   c.courses = [d];
   assert.equal(eventOf(c), "resume");
-  assert.ok(buildChecks(c).some((x) => x.label === "一時中止後の再開" && x.who === "院長確認"));
+  assert.ok(buildChecks(c).some((x) => x.label === "一時中止後の再開" && x.who === "医事確認"));
 });
 
 // ⑨ 薬剤・疾患・年齢・投与量の不整合
@@ -315,6 +324,25 @@ test("看護師：過去に「医師確認」で保存された項目は未評�
   assert.equal(current(s2).marks["easi.head.erythema"], undefined);
   assert.equal(nurseProgress(s2).tasks[0].key, "easi.head.erythema");
   assert.match(buildNurseRecord(s2), /紅斑未評価/);
+});
+
+test("看護師：バイオスイッチの記録に初回導入時のスコアと院内の目安を載せる", () => {
+  const c = adCase({ entry: "switch" });
+  const d = newCourse("dupixent");
+  d.startDate = "2023-04-01";
+  c.courses = [d];
+  const f = newAssessment("初回導入時", "2023-04-01");
+  f.courseId = d.id;
+  f.manual = { iga: 4, easi: 32, headEasi: 3.2, bsa: 60 };
+  c.assessments.push(f);
+  const rec = buildNurseRecord(c);
+  assert.match(rec, /初回導入時のスコア（摘要欄に記載する値・院内運用）/);
+  assert.match(rec, /1剤目：デュピクセント　初回導入日：2023-04-01/);
+  assert.match(rec, /IGA 4・EASI 32・頭頸部EASI 3\.2・BSA（体表面積） 60%/);
+  assert.match(rec, /今回（スイッチ時）のスコア/);
+  assert.match(rec, /EASI 3〜7 程度でよい/);
+  f.scoreUnknown = true;
+  assert.match(buildNurseRecord(c), /スコア：不明/);
 });
 
 // ------------------------------------------------------------------

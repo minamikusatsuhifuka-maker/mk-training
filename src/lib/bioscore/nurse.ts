@@ -16,8 +16,9 @@ import {
   type MetricId,
   type RegionId,
 } from "@/lib/bioscore/engine";
-import { DRUG_BY_ID } from "@/data/bioscore/drugs";
-import { current, metricsFor, type CaseState } from "@/lib/bioscore/case";
+import { DRUG_BY_ID, SWITCH_MEMO } from "@/data/bioscore/drugs";
+import { current, firstAssessment, metricFor, metricsFor, showMetric, type CaseState } from "@/lib/bioscore/case";
+import { METRIC_LABEL } from "@/lib/bioscore/engine";
 
 /** 「医師確認」で保存された値を外す（未評価として開く。0点には変えない） */
 export function sanitizeMarks(m: Marks): Marks {
@@ -146,6 +147,36 @@ export function nextStepText(p: Progress): { headline: string; button?: string }
   return { headline: t.message, button: `${t.label}へ` };
 }
 
+
+/** バイオスコア：スイッチ時に写す「初回導入時のスコア」の項目（3日間の項目は除く） */
+export const firstMetrics = (c: CaseState): MetricId[] => metricsFor(c).filter((m) => !m.endsWith("3d") && m !== "igaPnS");
+
+/** 初回導入時のスコアの状態：入力済み／不明／未入力 */
+export function firstState(c: CaseState): "done" | "unknown" | "missing" {
+  const f = firstAssessment(c);
+  if (!f) return "missing";
+  if (f.scoreUnknown) return "unknown";
+  return firstMetrics(c).some((m) => f.manual?.[m] !== undefined) ? "done" : "missing";
+}
+
+function firstLines(c: CaseState): string[] {
+  const f = firstAssessment(c);
+  const drug = c.courses[0]?.drugId ? DRUG_BY_ID[c.courses[0].drugId]?.name : null;
+  const st = firstState(c);
+  return [
+    "＜初回導入時のスコア（摘要欄に記載する値・院内運用）＞",
+    `1剤目：${drug ?? "未入力"}　初回導入日：${c.courses[0]?.startDate || f?.date || "未入力"}`,
+    st === "unknown"
+      ? "スコア：不明（カルテ・紹介状に記録なし）"
+      : st === "missing"
+        ? "スコア：未入力"
+        : firstMetrics(c)
+            .map((m) => `${METRIC_LABEL[m]} ${showMetric(metricFor(m, f, c.age), m)}`)
+            .join("・"),
+    "＜今回（スイッチ時）のスコア＞",
+  ];
+}
+
 // ------------------------------------------------------------------
 const IGA_TEXT = ["消失", "ほぼ消失", "軽症", "中等症", "重症"];
 const v = (m: Marks, k: string, unit = "") => (isNum(m[k]) ? `${fmt(m[k] as number)}${unit}` : "未評価");
@@ -180,6 +211,7 @@ export function buildNurseRecord(c: CaseState): string {
     `年齢：${c.age ?? "未入力"}歳${c.weight !== null ? `　体重：${c.weight}kg` : ""}`,
   ];
   const ms = metricsFor(c);
+  if (c.entry === "switch") lines.push(...firstLines(c));
   if (c.disease === "ad") {
     if (ms.includes("iga")) lines.push(`IGA：${isNum(m["ad.iga"]) ? `${m["ad.iga"]}（${IGA_TEXT[m["ad.iga"] as number]}）` : "未評価"}`);
     if (ms.includes("easi")) lines.push(...indexLines("easi", m, c.age));
@@ -197,6 +229,7 @@ export function buildNurseRecord(c: CaseState): string {
     lines.push(`BSA（全身の皮疹の割合）：${v(m, "pso.bsa", "%")}　PGA：${v(m, "pso.pga")}`);
   }
   lines.push(p.complete ? "未評価の項目：なし" : `未評価の項目：${p.tasks.map((t) => t.label).join("、")}`);
+  if (c.entry === "switch") lines.push(`※${SWITCH_MEMO.text.replace(/^院内の運用：/, "院内の目安：")}`);
   lines.push("※未評価の項目は0点として計算していない（0は観察して所見がなかったもの）");
   return lines.join("\n");
 }

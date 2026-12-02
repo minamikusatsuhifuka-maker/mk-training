@@ -439,7 +439,7 @@ export function ScoreSheet({ disease, metrics, marks, setMark, age, disabled, pl
             <IndexSheet prefix="pasi" marks={marks} setMark={setMark} age={age} disabled={disabled} region={region} setRegion={setRegion} />
           </div>
           <NumberItem k="pso.bsa" title="BSA（全身の体表面積に占める皮疹の割合）" term="bsa" unit="%" max={100} marks={marks} setMark={setMark} disabled={disabled} />
-          <SingleItem k="pso.pga" title="PGA（医師による全般評価）" values={[0, 1, 2, 3, 4]} labels={PGA_LABELS} marks={marks} setMark={setMark} disabled={disabled} note="段階の定義は院内で使う版を院長確認。迷うときは「医師確認」。" />
+          <SingleItem k="pso.pga" title="PGA（医師による全般評価）" values={[0, 1, 2, 3, 4]} labels={PGA_LABELS} marks={marks} setMark={setMark} disabled={disabled} note="段階の定義は院内で使う版に合わせる。判断できないときは空欄（未評価）のまま。" />
         </>
       )}
     </div>

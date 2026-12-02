@@ -517,7 +517,7 @@ function OutputsStep({ c }: { c: CaseState }) {
   return (
     <div className="space-y-3" data-testid="outputs">
       {!current(c).finalized && <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900">採点が確定していません。確定前の値は「未確定」として扱ってください。</p>}
-      <p className="text-sm text-slate-700">5種類の文章は、初回導入時・切替時・現在の情報を分けて書いています。「未評価」「医師確認」「院長確認」「医事確認」の項目は自動で埋めていません。</p>
+      <p className="text-sm text-slate-700">5種類の文章は、初回導入時・切替時・現在の情報を分けて書いています。「未評価」「医事確認」の項目は自動で埋めていません。</p>
       <CopyBox title="① 看護師の観察・評価記録" who="看護記録に貼る" text={o.nurse} testId="out-nurse" />
       <CopyBox title="② 医師確認用まとめ" who="医師に渡す（比較結果と未確認事項つき）" text={o.doctor} testId="out-doctor" />
       <CopyBox title="③ カルテ記載用の文章" who="カルテに貼る（実施した検査だけを記載）" text={o.karte} testId="out-karte" />

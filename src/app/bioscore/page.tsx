@@ -11,7 +11,7 @@ export default function BioscorePage() {
         description="生物学的製剤の導入・切替時の採点（EASI・IGA・PASI など）とカルテ用の記録"
       />
       <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-900">
-        スタッフ用の採点補助です。投与の可否・用量は医師が判断します。「院長確認」の表示がある項目は、公的資料でまだ確かめられていない内容です。
+        スタッフ用の採点補助です。投与の可否・用量は医師が判断します。看護師・医事スタッフが責任を持って採点・記録するための画面です。
       </div>
       <BioscoreApp />
     </div>

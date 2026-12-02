@@ -27,7 +27,7 @@ export function Section({ title, sub, children, id, tone = "white" }: { title: R
 
 const STATUS_STYLE: Record<Status, string> = {
   確認済: "bg-emerald-100 text-emerald-800",
-  院長確認: "bg-amber-200 text-amber-900",
+  院内運用: "bg-sky-100 text-sky-900",
   医事確認: "bg-violet-200 text-violet-900",
   公式資料確認: "bg-rose-100 text-rose-900",
 };

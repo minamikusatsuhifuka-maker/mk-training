@@ -3,7 +3,7 @@
 // - 対象薬（デュピクセント・ミチーガ30mg/60mg・イブグリース・スキリージ）の疾患・年齢の対応
 // - 採血で「何を調べるか／なぜ調べるか」
 // 根拠は各項目の source に書く。公的資料・学会資料で確かめられていないものは confirmed: false とし、
-// 画面に「院長確認」と出す。患者名・IDは扱わない（入力欄を作らない）。
+// 画面に「公式資料確認」と出す。患者名・IDは扱わない（入力欄を作らない）。
 
 export type DiseaseId = "ad" | "pn" | "pso";
 
@@ -87,26 +87,26 @@ export const DRUGS: BioDrug[] = [
       {
         disease: "pn",
         minAge: 18,
-        note: "成人（院長確認）",
+        note: "成人",
         basis: { text: "結節性痒疹の適応・年齢は公的資料で未確認", source: PI("デュピクセント"), confirmed: false },
       },
     ],
-    selfInjection: { ok: true, text: "自己投与は医師が妥当性を判断し、教育・訓練のうえで行う（保険上の扱いは院長確認）", source: GL("デュピルマブ（アトピー性皮膚炎）"), url: URL.dupiGL, confirmed: false },
+    selfInjection: { ok: true, text: "自己投与は医師が妥当性を判断し、教育・訓練のうえで行う（保険上の扱いは医事確認）", source: GL("デュピルマブ（アトピー性皮膚炎）"), url: URL.dupiGL, confirmed: false },
     labs: [
       parasite(GL("デュピルマブ（アトピー性皮膚炎）"), URL.dupiGL),
       {
         name: "血算（白血球分画・好酸球）",
         what: "好酸球の数",
         why: "投与中は好酸球数の推移に注意するよう定められている。開始前の値を控えておく",
-        timing: "開始前・医師の指示時（間隔は院長確認）",
+        timing: "開始前・医師の指示時",
         basis: { text: "好酸球数の推移に注意（必須の定期採血の規定はなし）", source: GL("デュピルマブ（アトピー性皮膚炎）"), url: URL.dupiGL, confirmed: true },
       },
       {
         name: "TARC（アトピー性皮膚炎）",
         what: "アトピー性皮膚炎の病勢マーカー",
         why: "重症度と治療効果を数値で追うため",
-        timing: "開始前・効果判定時（測るかは院長確認）",
-        basis: { text: "当院で測るか・算定間隔は院長確認", confirmed: false },
+        timing: "開始前・効果判定時",
+        basis: { text: "当院で測るか・算定間隔は医事確認", confirmed: false },
       },
     ],
   },
@@ -122,7 +122,7 @@ export const DRUGS: BioDrug[] = [
         basis: { text: "アトピー性皮膚炎に伴うそう痒：成人および13歳以上に60mgを4週間隔（60mgシリンジ）", source: GL("ネモリズマブ 令和6年5月改訂"), url: URL.nemoGL, confirmed: true },
       },
     ],
-    selfInjection: { ok: true, text: "自己投与は医師が妥当性を判断し、教育・訓練のうえで行う（保険上の扱いは院長確認）", source: GL("ネモリズマブ"), url: URL.nemoGL, confirmed: false },
+    selfInjection: { ok: true, text: "自己投与は医師が妥当性を判断し、教育・訓練のうえで行う（保険上の扱いは医事確認）", source: GL("ネモリズマブ"), url: URL.nemoGL, confirmed: false },
     labs: [
       {
         name: "TARC は効果判定に使わない",
@@ -135,7 +135,7 @@ export const DRUGS: BioDrug[] = [
         name: "定期採血",
         what: "必須の検査の定めはない",
         why: "医師の指示があれば実施",
-        timing: "院長確認",
+        timing: "医師の指示時",
         basis: { text: "必須検査の記載なし", source: GL("ネモリズマブ"), url: URL.nemoGL, confirmed: false },
       },
     ],
@@ -159,7 +159,7 @@ export const DRUGS: BioDrug[] = [
         basis: { text: "結節性痒疹：成人および13歳以上。初回60mg、以後30mgを4週間隔", source: PI("ミチーガ皮下注用30mgバイアル 2025年6月改訂"), url: URL.nemo30PI, confirmed: true },
       },
     ],
-    selfInjection: { ok: false, text: "30mgバイアルの自己投与の記載はない → 院内注射として扱う（院長確認）", source: PI("ミチーガ皮下注用30mgバイアル"), url: URL.nemo30PI, confirmed: false },
+    selfInjection: { ok: false, text: "30mgバイアルの自己投与の記載はない → 院内注射として扱う", source: PI("ミチーガ皮下注用30mgバイアル"), url: URL.nemo30PI, confirmed: false },
     labs: [
       {
         name: "TARC は効果判定に使わない",
@@ -172,7 +172,7 @@ export const DRUGS: BioDrug[] = [
         name: "定期採血",
         what: "必須の検査の定めはない",
         why: "医師の指示があれば実施",
-        timing: "院長確認",
+        timing: "医師の指示時",
         basis: { text: "必須検査の記載なし", source: PI("ミチーガ"), url: URL.nemo30PI, confirmed: false },
       },
     ],
@@ -190,15 +190,15 @@ export const DRUGS: BioDrug[] = [
         basis: { text: "成人および12歳以上かつ体重40kg以上の小児", source: PI("イブグリース 2025年5月改訂"), url: URL.lebriPI, confirmed: true },
       },
     ],
-    selfInjection: { ok: true, text: "開始は医療機関で。自己投与は医師が妥当性を判断し、教育・訓練のうえで行う（保険上の扱いは院長確認）", source: PI("イブグリース"), url: URL.lebriPI, confirmed: false },
+    selfInjection: { ok: true, text: "開始は医療機関で。自己投与は医師が妥当性を判断し、教育・訓練のうえで行う（保険上の扱いは医事確認）", source: PI("イブグリース"), url: URL.lebriPI, confirmed: false },
     labs: [
       parasite(PI("イブグリース"), URL.lebriPI),
       {
         name: "TARC",
         what: "アトピー性皮膚炎の病勢マーカー",
         why: "重症度と治療効果を数値で追うため",
-        timing: "開始前・効果判定時（測るかは院長確認）",
-        basis: { text: "当院で測るか・算定間隔は院長確認", confirmed: false },
+        timing: "開始前・効果判定時",
+        basis: { text: "当院で測るか・算定間隔は医事確認", confirmed: false },
       },
     ],
   },
@@ -210,11 +210,11 @@ export const DRUGS: BioDrug[] = [
       {
         disease: "pso",
         minAge: 18,
-        note: "成人（院長確認）",
+        note: "成人",
         basis: { text: "乾癬の適応・年齢は公的資料で確認中", source: PI("スキリージ"), confirmed: false },
       },
     ],
-    selfInjection: { ok: false, text: "当院では院内注射として扱う（院長確認）", source: PI("スキリージ"), confirmed: false },
+    selfInjection: { ok: false, text: "当院では院内注射として扱う", source: PI("スキリージ"), confirmed: false },
     labs: [
       {
         name: "結核の検査（IGRA：T-SPOT／QFT、胸部X線）",
@@ -234,7 +234,7 @@ export const DRUGS: BioDrug[] = [
         name: "血算・肝機能（AST・ALT）・腎機能",
         what: "貧血・白血球・肝臓・腎臓の状態",
         why: "感染症や副作用を早く見つけるための基準値にするため",
-        timing: "開始前・定期（間隔は院長確認）",
+        timing: "開始前・定期",
         basis: { text: "確認中", source: PI("スキリージ"), confirmed: false },
       },
     ],
@@ -273,13 +273,13 @@ export const START_CRITERIA: Criterion[] = [
   {
     disease: "pn",
     drugs: "all",
-    text: "（参考：臨床試験の組入れ基準）かゆみ NRS 7以上、かゆみスコア 3以上、全身の結節 20個以上。保険上の基準は院長確認",
+    text: "（参考：臨床試験の組入れ基準）かゆみ NRS 7以上、かゆみスコア 3以上、全身の結節 20個以上。保険上の基準は医事確認",
     basis: { text: "最適使用推進ガイドラインの対象外。試験基準であり投与基準ではない", source: PI("ミチーガ皮下注用30mgバイアル"), url: URL.nemo30PI, confirmed: false },
   },
   {
     disease: "pso",
     drugs: "all",
-    text: "既存治療で効果不十分であること。PASI・体表面積の基準は院長確認",
+    text: "既存治療で効果不十分であること。PASI・体表面積の基準は公式資料確認",
     basis: { text: "確認中", source: GL("リサンキズマブ（乾癬）"), confirmed: false },
   },
 ];
@@ -402,7 +402,7 @@ export const GUIDES: Record<string, Guide & { photo?: PhotoTopic }> = {
     look: "かゆみの強さを患者さん本人に聞く（看護師が決めない）",
     scale: ["0：かゆみなし", "1〜3：軽い", "4〜6：中くらい", "7〜10：強い（10＝考えられる最悪のかゆみ）"],
     example: "「この24時間でいちばん強かったかゆみは0〜10でいくつ？」→「8」と答えた →「8」",
-    touch: "写真では判断できない。必ず問診で本人に数字を言ってもらう（評価期間は院長確認）",
+    touch: "写真では判断できない。必ず問診で本人に数字を言ってもらう",
     photo: "nrs",
   },
   "itch.score": {
@@ -415,7 +415,7 @@ export const GUIDES: Record<string, Guide & { photo?: PhotoTopic }> = {
       "4：いてもたってもいられず、掻いてもおさまらない",
     ],
     example: "「仕事中もずっと掻いてしまう、イライラする」→「3」",
-    touch: "写真では判断できない。問診で聞く。ミチーガは投与2日前〜開始日の3日間すべての値が必要（文言の細部は院長確認）",
+    touch: "写真では判断できない。問診で聞く。ミチーガは投与2日前〜開始日の3日間すべての値が必要",
     photo: "nrs",
   },
   "nrs.vas": {
@@ -533,7 +533,7 @@ export const SCORING_SOURCES: Basis[] = [
   { text: "IGA（vIGA-AD）0〜4", source: "Validated IGA for Atopic Dermatitis（Eli Lilly/Sanofi/Regeneron 共同作成）", confirmed: true },
   { text: "PASI：Fredriksson T, Pettersson U. Dermatologica 1978（症状0〜4・面積0〜6）", source: "原著論文", confirmed: true },
   { text: "IGA PN-S：Zeidler C, et al. Acta Derm Venereol 2021（結節数で0〜4）", source: "原著論文", confirmed: true },
-  { text: "そう痒NRS：0〜10の11段階。評価期間（24時間・1週間など）は院長確認", source: "日本皮膚科学会 アトピー性皮膚炎診療ガイドライン", confirmed: false },
+  { text: "そう痒NRS：0〜10の11段階。評価期間（24時間・1週間など）は院内で使う版に合わせる", source: "日本皮膚科学会 アトピー性皮膚炎診療ガイドライン", confirmed: false },
 ];
 
 // ------------------------------------------------------------------

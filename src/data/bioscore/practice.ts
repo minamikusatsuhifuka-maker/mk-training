@@ -1,12 +1,12 @@
 // バイオスコア：⑤ 写真で練習する（架空症例・模式図）
 // 初級：既存の5症例（1項目ずつ選ぶ）。中級：部位ごとにEASIを中間点込みで採点し、部位スコアまで出す。
-// 模範スコアは開発側で作った仮の値で、院長の確認前。院内承認済み写真が登録されたら、photos.ts の形式で差し替える。
+// 模範スコアは練習用の目安。院内承認済み写真が登録されたら、photos.ts の形式で差し替える。
 
 import { PRACTICE_CASES, type PracticeCase } from "@/data/bioscore-practice";
 import type { SkinFindings } from "@/components/bioscore/SkinIllustration";
 import type { RegionId } from "@/lib/bioscore/engine";
 
-export const MODEL_STATUS = "模範スコアは院長確認前（仮）です";
+export const MODEL_STATUS = "模範スコアは練習用の目安です";
 
 export const BASIC_REGION: Record<string, RegionId> = {
   "ad-arm": "upper",
@@ -102,4 +102,4 @@ export const MID_CASES: MidCase[] = [
 ];
 
 export const PRACTICE_NOTE =
-  "練習の図はすべて模式図（架空）です。実際の患者写真は使いません。院内承認済み写真を登録するときは、出典・使用許可・院長の承認・評価日がそろったものだけにします。";
+  "練習の図はすべて模式図（架空）です。実際の患者写真は使いません。院内承認済み写真を登録するときは、出典・使用許可・院内で決めた点数・評価日がそろったものだけにします。";

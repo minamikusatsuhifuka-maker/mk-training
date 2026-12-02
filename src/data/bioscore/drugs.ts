@@ -1,7 +1,7 @@
 // バイオスコア：薬剤別の投与要件・保険算定ガイド
 // 区分を混同しないため、1つ1つの記載に「どの資料の、どの種類の内容か」を持たせる。
 //   添付文書／最適使用推進GL／留意事項通知／適正使用ガイド／臨床試験の基準／院内ルール／既存アプリ登録
-// 公式資料で確かめられないものは status を「院長確認」「医事確認」「公式資料確認」にし、推測で埋めない。
+// 公式資料で確かめられないものは status を「医事確認」「公式資料確認」にし、推測で埋めない。院内で決めた運用は「院内運用」。
 // 改訂時は SOURCES の日付と各 Fact を直せば画面全体に反映される。
 
 import type { Criterion, DiseaseId, MetricId } from "@/lib/bioscore/engine";
@@ -10,7 +10,7 @@ import { biologicDrugs } from "@/data/biologics";
 export const CHECKED_DATE = "2026-12-02";
 
 export type SourceKind = "添付文書" | "最適使用推進GL" | "留意事項通知" | "適正使用ガイド" | "臨床試験" | "院内ルール" | "既存アプリ";
-export type Status = "確認済" | "院長確認" | "医事確認" | "公式資料確認";
+export type Status = "確認済" | "院内運用" | "医事確認" | "公式資料確認";
 
 export type Source = {
   id: string;
@@ -120,7 +120,7 @@ export const SOURCES: Record<string, Source> = {
     revised: "2026年11月作成",
     checked: CHECKED_DATE,
   },
-  memo: { id: "memo", kind: "院内ルール", title: "院内メモ（スイッチ時のスコア）", checked: CHECKED_DATE },
+  memo: { id: "memo", kind: "院内ルール", title: "院内の運用（スイッチ時のスコア）2026-12-02", checked: CHECKED_DATE },
   legacy: { id: "legacy", kind: "既存アプリ", title: "院内ポータル「生物学的製剤」ページの登録内容（2025-04-01）", checked: CHECKED_DATE },
 };
 
@@ -198,14 +198,17 @@ const AD_LABS_COMMON = (src: string): Lab[] => [
 ];
 
 const NO_CODE: Fact = { text: "レセプト電算処理システム用コメントコードは公式資料で未確認。医事スタッフが最新のコード表で確認する", status: "医事確認" };
+// スイッチ時のスコア：公式資料に規定は見当たらない。院内の運用として決めた（2026-12-02）。
+// 日本皮膚科学会の資料ではなく、院内の患者さんの症例にもとづく運用。
 const SWITCH_UNKNOWN: Fact = {
-  text: "切替時に、前薬の投与前（初回導入時）のスコアを投与開始時の疾患活動性として記載してよいかの規定は、確認した資料に見当たらない。院長・医事で確認する",
-  status: "院長確認",
+  text: "院内の運用：スイッチ時も、摘要欄には初回導入時（1剤目の投与前）のスコアを記載する。公式資料には規定が見当たらない",
+  src: "memo",
+  status: "院内運用",
 };
 const MEMO_SWITCH: Fact = {
-  text: "院内メモ：スイッチ時は「1剤目の導入時スコア」「現在のスコア」を書く／「EASI3〜7でOK」。正式な共通基準ではないため自動判定しない",
+  text: "院内の運用：スイッチ時の現在のスコアは EASI 3〜7 程度でよい（前の薬で改善しているため低くなる）。院内症例にもとづく目安で、日本皮膚科学会の基準ではない。画面では自動判定しない",
   src: "memo",
-  status: "院長確認",
+  status: "院内運用",
 };
 
 const dupiDoctor = {
@@ -252,7 +255,7 @@ export const DRUGS: DrugDef[] = [
         continuation: [{ text: "投与開始から16週後までに治療反応が得られない場合は中止。投与中は定期的に効果を確認", src: "dupiGL", status: "確認済" }],
         labs: [
           ...AD_LABS_COMMON("dupiGL"),
-          { name: "血算（好酸球）", what: "好酸球数", why: "投与中は好酸球数の推移に注意とされている。開始前の値を控える", when: "投与前・医師の指示時（間隔は院長確認）", src: "dupiGL", status: "確認済" },
+          { name: "血算（好酸球）", what: "好酸球数", why: "投与中は好酸球数の推移に注意とされている。開始前の値を控える", when: "投与前・医師の指示時", src: "dupiGL", status: "確認済" },
         ],
         preChecks: [
           { text: "生ワクチンの予定がないか", src: "dupiGL", status: "確認済" },
@@ -333,7 +336,7 @@ export const DRUGS: DrugDef[] = [
         continuation: [{ text: "投与開始から16週後までに治療反応が得られない場合は中止", src: "nemoGL", status: "確認済" }],
         labs: [
           { name: "TARCは効果判定に使わない", what: "血清TARC", why: "投与後に一時的に上がるため、開始後しばらくは病勢の目安にならない", when: "—", src: "nemo30PI", status: "確認済" },
-          { name: "定期採血", what: "必須検査の定めはない", why: "医師の指示があれば実施", when: "院長確認", src: "nemoGL", status: "院長確認" },
+          { name: "定期採血", what: "必須検査の定めはない", why: "医師の指示があれば実施", when: "医師の指示時", src: "nemoGL", status: "確認済" },
         ],
         preChecks: [{ text: "重篤な過敏症の観察体制", src: "nemoGL", status: "確認済" }],
         karte: ["3日間（2日前・前日・当日）のNRSまたはVASとかゆみスコア", "EASIと評価日", "外用・内服の前治療と期間"],
@@ -355,7 +358,7 @@ export const DRUGS: DrugDef[] = [
     id: "mitchga30",
     name: "ミチーガ 30mgバイアル",
     generic: "ネモリズマブ",
-    selfInjection: { text: "30mgバイアルの自己投与の記載はない。院内注射として扱う（院長確認）", src: "nemo30PI", status: "院長確認" },
+    selfInjection: { text: "30mgバイアルの自己投与の記載はない。院内注射として扱う", src: "nemo30PI", status: "院内運用" },
     indications: [
       {
         disease: "ad",
@@ -542,7 +545,7 @@ export const DRUGS: DrugDef[] = [
           { name: "結核（問診・胸部X線・IGRAまたはツ反、必要に応じ胸部CT）", what: "潜在性結核を含む結核感染", why: "結核を活動化させるおそれがあるため（警告）", when: "投与前（必須）・投与中も定期的に", src: "riskPI", status: "確認済" },
           { name: "B型肝炎（HBs抗原・HBs抗体・HBc抗体）", what: "B型肝炎ウイルス感染の有無・既往", why: "再活性化の報告がある", when: "投与前", src: "riskGuide", status: "確認済" },
           { name: "感染症の問診（発熱・咳など）", what: "感染症の徴候", why: "重篤な感染症の患者は禁忌。疑われるときは延期を検討", when: "毎回の投与前", src: "riskGuide", status: "確認済" },
-          { name: "血算・肝機能", what: "好中球・AST/ALT", why: "副作用の早期発見（検査間隔は院長確認）", when: "院長確認", status: "院長確認" },
+          { name: "血算・肝機能", what: "好中球・AST/ALT", why: "副作用の早期発見", when: "医師の指示時", status: "院内運用" },
         ],
         preChecks: [
           { text: "活動性結核・重篤な感染症がないか（禁忌）", src: "riskPI", status: "確認済" },

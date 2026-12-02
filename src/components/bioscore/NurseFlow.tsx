@@ -4,12 +4,12 @@
 // 1. 疾患・薬剤を選ぶ → 2. 観察して採点する → 3. 看護記録をコピー
 // 採点画面の上に「あと何が足りないか」「次にすること」を、実際の入力状況に合わせて出す。
 import { useState } from "react";
-import { ALL_DRUGS, eligibility } from "@/data/bioscore/drugs";
-import { type Mark, type RegionId } from "@/lib/bioscore/engine";
-import { current, metricsFor, type CaseState } from "@/lib/bioscore/case";
-import { buildNurseRecord, nextStepText, nurseProgress, type Task } from "@/lib/bioscore/nurse";
+import { ALL_DRUGS, SWITCH_MEMO, eligibility, indicationOf } from "@/data/bioscore/drugs";
+import { METRIC_LABEL, METRIC_UNIT, type Mark, type RegionId } from "@/lib/bioscore/engine";
+import { current, firstAssessment, metricsFor, newAssessment, newCourse, type Assessment, type CaseState, type Course } from "@/lib/bioscore/case";
+import { buildNurseRecord, firstMetrics, firstState, nextStepText, nurseProgress, type Task } from "@/lib/bioscore/nurse";
 import { ScoreSheet } from "@/components/bioscore/ScoreSheet";
-import { CopyBox, NumberField, Section, TextField, btn } from "@/components/bioscore/ui";
+import { CopyBox, FactLine, NumberField, Section, TextField, btn } from "@/components/bioscore/ui";
 import type { DiseaseId } from "@/lib/bioscore/engine";
 
 type Up = (f: (c: CaseState) => CaseState) => void;
@@ -117,7 +117,97 @@ function SelectStep({ c, up }: { c: CaseState; up: Up }) {
           )}
         </Section>
       )}
+      {c.entry === "switch" && c.disease && <FirstScores c={c} up={up} />}
     </div>
+  );
+}
+
+
+/** バイオスイッチ：初回導入時（1剤目の投与前）のスコアをカルテ・紹介状から写す。摘要欄にはこの値を記載する（院内運用） */
+function FirstScores({ c, up }: { c: CaseState; up: Up }) {
+  const course = c.courses[0];
+  const f = firstAssessment(c);
+  const ensure = (s: CaseState): { s: CaseState; course: Course; a: Assessment } => {
+    let co = s.courses[0];
+    let courses = s.courses;
+    if (!co) {
+      co = newCourse();
+      courses = [co];
+    }
+    let a = s.assessments.find((x) => x.courseId === co.id && x.tag === "初回導入時");
+    let assessments = s.assessments;
+    if (!a) {
+      a = { ...newAssessment("初回導入時", co.startDate), courseId: co.id };
+      assessments = [...assessments, a];
+    }
+    return { s: { ...s, courses, assessments }, course: co, a };
+  };
+  const setCourse = (patch: Partial<Course>) =>
+    up((s0) => {
+      const { s, course: co, a } = ensure(s0);
+      return {
+        ...s,
+        courses: s.courses.map((x, i) => (i === 0 ? { ...co, ...patch } : x)),
+        assessments: patch.startDate !== undefined ? s.assessments.map((x) => (x.id === a.id ? { ...x, date: patch.startDate! } : x)) : s.assessments,
+      };
+    });
+  const setA = (fn: (a: Assessment) => Assessment) =>
+    up((s0) => {
+      const { s, a } = ensure(s0);
+      return { ...s, assessments: s.assessments.map((x) => (x.id === a.id ? fn(x) : x)) };
+    });
+  const drugs = ALL_DRUGS.filter((d) => !c.disease || d.indications.some((i) => i.disease === c.disease));
+  const st = firstState(c);
+  return (
+    <Section title="初回導入時のスコア（カルテ・紹介状から写す）" sub="スイッチのときも、摘要欄には初回導入時（1剤目の投与前）のスコアを記載します（院内運用）。今回の採点はこのあと行います。">
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="text-slate-700">1剤目（はじめて使った生物学的製剤）</span>
+          <select className="rounded-lg border border-slate-300 px-2 py-1.5 text-base" value={course?.drugId ?? ""} onChange={(e) => setCourse({ drugId: e.target.value })} data-testid="first-drug">
+            <option value="">選んでください</option>
+            {drugs.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <TextField label="初回導入日" type="date" value={course?.startDate ?? ""} onChange={(v) => setCourse({ startDate: v })} testId="first-date" />
+        <label className="inline-flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={!!f?.scoreUnknown} onChange={(e) => setA((a) => ({ ...a, scoreUnknown: e.target.checked }))} data-testid="first-unknown" />
+          記録がなく分からない
+        </label>
+      </div>
+      {!f?.scoreUnknown && (
+        <div className="flex flex-wrap gap-3">
+          {firstMetrics(c).map((m) => (
+            <NumberField
+              key={m}
+              label={METRIC_LABEL[m]}
+              unit={METRIC_UNIT[m]}
+              min={0}
+              step={0.05}
+              width="w-24"
+              testId={`first-${m}`}
+              value={f?.manual?.[m] ?? null}
+              onChange={(n) =>
+                setA((a) => {
+                  const manual = { ...(a.manual ?? {}) };
+                  if (n === null) delete manual[m];
+                  else manual[m] = n;
+                  return { ...a, manual };
+                })
+              }
+            />
+          ))}
+        </div>
+      )}
+      <p className="text-xs text-slate-600">{st === "done" ? "入力済み。看護記録の「初回導入時のスコア」に載ります。" : st === "unknown" ? "看護記録には「不明」と書きます。" : "空欄は「未入力」として記録します（0点にはしません）。"}</p>
+      <ul className="rounded-lg bg-sky-50 p-2">
+        <FactLine f={SWITCH_MEMO} />
+        {indicationOf(c.plan.drugId, c.disease) && <FactLine f={indicationOf(c.plan.drugId, c.disease)!.switchRule} />}
+      </ul>
+    </Section>
   );
 }
 
@@ -210,6 +300,11 @@ function RecordStep({ c, go }: { c: CaseState; go: (i: number) => void }) {
             採点に戻る
           </button>
         </div>
+      )}
+      {c.entry === "switch" && firstState(c) === "missing" && (
+        <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900" data-testid="first-missing">
+          初回導入時のスコアが未入力です（摘要欄に記載する値）。「1. 疾患・薬剤を選ぶ」で、カルテ・紹介状から写してください。
+        </p>
       )}
       <CopyBox title="看護師の観察・評価記録" who="看護記録に貼り付けます" text={text} testId="out-nurse" />
     </div>

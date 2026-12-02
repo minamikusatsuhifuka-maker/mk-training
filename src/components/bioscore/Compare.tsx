@@ -185,7 +185,7 @@ export function HistoryCompare({ c, metrics }: { c: CaseState; metrics: MetricId
             <FactLine f={SWITCH_MEMO} />
             {ind && <FactLine f={ind.switchRule} />}
           </ul>
-          <p className="mt-1">この画面は「EASI3〜7でOK」などの院内メモで自動判定しません。<StatusChip status="院長確認" /></p>
+          <p className="mt-1">「EASI 3〜7 程度でよい」は院内の目安です。この画面では自動判定しません。<StatusChip status="院内運用" /></p>
         </div>
       )}
     </div>

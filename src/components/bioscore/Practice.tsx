@@ -8,11 +8,15 @@ import { BodyMap } from "@/components/bioscore/BodyMap";
 import { MarkPicker, NumberField, Section, TermHelp, TermWord, Zoom, btn } from "@/components/bioscore/ui";
 import { BASIC_CASES, MID_CASES, MODEL_STATUS, PRACTICE_NOTE, type MidCase, type SignKey } from "@/data/bioscore/practice";
 import { REGISTRATION_RULES } from "@/data/bioscore/photos";
+import { TERM_BY_ID } from "@/data/bioscore/terms";
 import { EASI_SEVERITY_VALUES, REGION_LABEL, areaScoreFromPct, easiMultiplier, fmt, type Mark } from "@/lib/bioscore/engine";
 
 export type ReviewItem = { caseId: string; caseTitle: string; item: string; mine: string; model: string; explain: string };
 export type PracticeState = { level: "初級" | "中級"; caseId: string | null; answers: Record<string, Mark>; submitted: boolean; review: ReviewItem[] };
 export const emptyPractice = (): PracticeState => ({ level: "初級", caseId: null, answers: {}, submitted: false, review: [] });
+
+/** 初級の設問 id と用語 */
+const Q_TERM: Record<string, string> = { er: "erythema", ex: "excoriation", pa: "papule", li: "lichen", sc: "scale", in: "induration" };
 
 const SIGN_LABEL: Record<SignKey, string> = { erythema: "紅斑", papule: "浮腫・丘疹", excoriation: "掻破痕", lichen: "苔癬化" };
 
@@ -52,7 +56,6 @@ function Basic({ s, set }: { s: PracticeState; set: (f: (p: PracticeState) => Pr
       <div className="space-y-3">
         {c.questions.map((q) => {
           const v = s.answers[q.id];
-          const right = v === q.answer;
           return (
             <div key={q.id} className="space-y-2 rounded-xl border border-slate-200 bg-white p-3" data-q={q.id}>
               <p className="font-bold">{q.label}</p>
@@ -71,11 +74,8 @@ function Basic({ s, set }: { s: PracticeState; set: (f: (p: PracticeState) => Pr
                 ))}
               </div>
               {s.submitted && (
-                <div className={`rounded-lg p-2 text-sm ${right ? "bg-emerald-50" : "bg-amber-50"}`}>
-                  <p className="font-bold">
-                    {right ? "◎ 模範スコアと同じ" : `△ あなた：${typeof v === "number" ? v : "未回答"}／模範：${q.answer}（差 ${typeof v === "number" ? fmt(v - q.answer) : "—"}）`}
-                  </p>
-                  <p>{q.explain}</p>
+                <div className="space-y-1">
+                  <Diff mine={v} model={q.answer} explain={q.explain} term={Q_TERM[q.id]} />
                   {q.needsTouch && <p className="text-xs text-amber-900">✋ 写真だけでは決めきれない項目です。実際は触診で確かめます。</p>}
                 </div>
               )}
@@ -136,7 +136,7 @@ function Mid({ s, set }: { s: PracticeState; set: (f: (p: PracticeState) => Prac
               <TermWord id={k} />
             </p>
             <MarkPicker value={s.answers[k]} values={EASI_SEVERITY_VALUES} disabled={s.submitted} onChange={(v) => set((p) => ({ ...p, answers: { ...p.answers, [k]: v ?? "unrated" } }))} testId={`mid-${k}`} />
-            {s.submitted && <Diff mine={s.answers[k]} model={c.model[k]} explain={c.explain[k]} />}
+            {s.submitted && <Diff mine={s.answers[k]} model={c.model[k]} explain={c.explain[k]} term={k} />}
           </div>
         ))}
         <div className="space-y-1 rounded-xl border border-slate-200 bg-white p-3" data-q="area">
@@ -175,12 +175,41 @@ function Mid({ s, set }: { s: PracticeState; set: (f: (p: PracticeState) => Prac
   );
 }
 
-function Diff({ mine, model, explain }: { mine: Mark | undefined; model: number; explain: string }) {
+/** 点数の目安（用語の「点数ごとの違い」）を1行で */
+function levelText(term: string | undefined, score: number | undefined): string | null {
+  if (!term || score === undefined) return null;
+  const lv = TERM_BY_ID[term]?.levels;
+  if (!lv) return null;
+  if (Number.isInteger(score)) return lv.find((l) => l.score === String(score))?.text ?? null;
+  const lo = lv.find((l) => l.score === String(Math.floor(score)))?.text;
+  const hi = lv.find((l) => l.score === String(Math.ceil(score)))?.text;
+  return lo && hi ? `「${lo}」と「${hi}」の間` : null;
+}
+
+function Diff({ mine, model, explain, term }: { mine: Mark | undefined; model: number; explain: string; term?: string }) {
   const ok = mine === model;
+  const mineNum = typeof mine === "number" ? mine : undefined;
+  const modelLv = levelText(term, model);
+  const mineLv = levelText(term, mineNum);
   return (
-    <div className={`rounded-lg p-2 text-sm ${ok ? "bg-emerald-50" : "bg-amber-50"}`}>
-      <p className="font-bold">{ok ? `◎ 模範スコア ${model} と同じ` : `△ あなた：${typeof mine === "number" ? mine : "未回答"}／模範：${model}${typeof mine === "number" ? `（差 ${fmt(mine - model)}）` : ""}`}</p>
-      <p>{explain}</p>
+    <div className={`space-y-1 rounded-lg p-2 text-sm ${ok ? "bg-emerald-50" : "bg-amber-50"}`}>
+      <p className="font-bold">{ok ? `◎ 正解：模範スコアは ${model} 点` : `△ あなた ${mineNum ?? "未回答"} 点 → 模範 ${model} 点${mineNum !== undefined ? `（差 ${fmt(mineNum - model)}）` : ""}`}</p>
+      {modelLv && (
+        <p>
+          <span className="mr-1 rounded bg-white px-1.5 text-xs font-bold">{model}点の目安</span>
+          {modelLv}
+        </p>
+      )}
+      {!ok && mineLv && (
+        <p className="text-slate-700">
+          <span className="mr-1 rounded bg-white px-1.5 text-xs font-bold">{mineNum}点の目安</span>
+          {mineLv}
+        </p>
+      )}
+      <p>
+        <span className="mr-1 rounded bg-white px-1.5 text-xs font-bold">見るところ・理由</span>
+        {explain}
+      </p>
     </div>
   );
 }

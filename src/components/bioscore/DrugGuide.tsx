@@ -108,7 +108,7 @@ export function DrugGuide() {
     <div className="space-y-4" data-testid="drug-guide">
       <div className="rounded-lg border border-slate-300 bg-white p-3 text-xs text-slate-700">
         記載ごとに<b>区分</b>（添付文書・最適使用推進GL・留意事項通知・適正使用ガイド・臨床試験・院内ルール）と確認状況を出しています。
-        <StatusChip status="確認済" /> は公式資料で確かめた内容、<StatusChip status="院長確認" /> <StatusChip status="医事確認" /> <StatusChip status="公式資料確認" /> は確かめられていない内容です。最終確認日：{CHECKED_DATE}
+        <StatusChip status="確認済" /> は公式資料で確かめた内容、<StatusChip status="院内運用" /> は院内で決めた運用、<StatusChip status="医事確認" /> <StatusChip status="公式資料確認" /> は確かめられていない内容です。最終確認日：{CHECKED_DATE}
       </div>
       <div className="flex flex-wrap gap-1.5">
         {ALL_DRUGS.map((x) => (

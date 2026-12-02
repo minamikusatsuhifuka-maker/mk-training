@@ -19,7 +19,7 @@ import {
   type MetricId,
   type MetricValue,
 } from "@/lib/bioscore/engine";
-import { DRUG_BY_ID, SOURCES, SWITCH_MEMO, eligibility, indicationOf, regimenFor, type Fact } from "@/data/bioscore/drugs";
+import { DRUG_BY_ID, SOURCES, eligibility, indicationOf, regimenFor, type Fact } from "@/data/bioscore/drugs";
 
 export type Assessment = {
   id: string;
@@ -297,13 +297,11 @@ export function buildChecks(c: CaseState): CheckItem[] {
       group: "請求前",
       label: "初回導入時のスコア",
       status: !f || f.scoreUnknown ? "confirm" : "ok",
-      detail: !f || f.scoreUnknown ? "初回導入時のスコアが不明。カルテ・紹介状を確認する" : `${f.date} の記録あり`,
-      who: !f || f.scoreUnknown ? "医師確認" : undefined,
+      detail: !f || f.scoreUnknown ? "初回導入時のスコアが不明。摘要欄に書くため、カルテ・紹介状で確認する" : `${f.date} の記録あり（摘要欄にはこの値を記載：院内運用）`,
+      who: !f || f.scoreUnknown ? "カルテ・紹介状で確認" : undefined,
     });
-    add({ group: "請求前", label: "スイッチ時にどのスコアを書くか", status: "confirm", detail: ind.switchRule.text, who: ind.switchRule.status });
-    add({ group: "請求前", label: "院内メモ「EASI3〜7でOK」", status: "confirm", detail: SWITCH_MEMO.text, who: "院長確認" });
   }
-  if (ev === "resume") add({ group: "投与前", label: "一時中止後の再開", status: "confirm", detail: "再開時に必要なスコア・前治療要件は医師・医事で確認（アドトラーザは再燃後の再開で前治療要件②不要の記載あり）", who: "院長確認" });
+  if (ev === "resume") add({ group: "投与前", label: "一時中止後の再開", status: "confirm", detail: "再開時に必要なスコア・前治療要件は医師・医事で確認（アドトラーザは再燃後の再開で前治療要件②不要の記載あり）", who: "医事確認" });
 
   // カルテ・摘要欄・コード
   for (const k of ind.karte) add({ group: "請求前", label: `カルテ：${k}`, status: c.karteDone[k] ? "ok" : "missing", detail: c.karteDone[k] ? "記載済み" : "カルテへの記載を確認" });
@@ -419,6 +417,11 @@ export function buildOutputs(c: CaseState): Outputs {
   ].join("\n");
 
   const receipt: string[] = [`【レセプト摘要欄（案）】${drug?.name ?? ""}`];
+  // スイッチ時は初回導入時（1剤目の投与前）のスコアを記載する（院内運用 2026-12-02）
+  const first0 = firstAssessment(c);
+  const useFirst = (ev === "switch" || ev === "reswitch") && !!first0 && !first0.scoreUnknown;
+  const sa = useFirst ? first0! : cur;
+  if (useFirst) receipt.push(`※スイッチのため、初回導入時（${first0!.date || "日付未入力"}）のスコアを記載（院内運用）`);
   if (ind) {
     if (c.doctorReq) receipt.push(c.doctorReq.replace(/（.*$/, ""));
     if (c.prior.priorReq) receipt.push(c.prior.priorReq.replace(/（.*$/, ""));
@@ -431,21 +434,20 @@ export function buildOutputs(c: CaseState): Outputs {
         receipt.push(`${useVas ? "そう痒VAS" : "そう痒NRS"}：${[1, 2, 3].map((d, i) => `${days[i]} ${showVal(cur.marks[`${useVas ? "vas" : "nrs"}.d${d}`])}`).join("、")}`);
       }
       receipt.push(`かゆみスコア：${[1, 2, 3].map((d, i) => `${days[i]} ${showVal(cur.marks[`itch.d${d}`])}`).join("、")}`);
-      receipt.push(`EASIスコア：${showMetric(metricFor("easi", cur, c.age))}`);
+      receipt.push(`EASIスコア：${showMetric(metricFor("easi", sa, c.age))}`);
     } else if (ind.receipt.some((r) => r.text.includes("IGA"))) {
-      receipt.push(`IGA：${showMetric(metricFor("iga", cur, c.age))}`);
-      const e = metricFor("easi", cur, c.age);
-      const h = metricFor("headEasi", cur, c.age);
+      receipt.push(`IGA：${showMetric(metricFor("iga", sa, c.age))}`);
+      const e = metricFor("easi", sa, c.age);
+      const h = metricFor("headEasi", sa, c.age);
       receipt.push(`EASI：${showMetric(e)}（頭頸部EASI：${showMetric(h)}）`);
-      receipt.push(`体表面積に占める病変の割合：${showMetric(metricFor("bsa", cur, c.age), "bsa")}`);
+      receipt.push(`体表面積に占める病変の割合：${showMetric(metricFor("bsa", sa, c.age), "bsa")}`);
       if ((c.age ?? 99) < 18 && c.weight !== null) receipt.push(`体重：${c.weight}kg`);
     }
-    receipt.push(`評価日：${cur.date || "未入力"}`);
+    receipt.push(`評価日：${sa.date || "未入力"}`);
     const unconfirmed = ind.receipt.filter((r) => r.status !== "確認済");
     if (unconfirmed.length) receipt.push(...unconfirmed.map((r) => `【${r.status}】${r.text}`));
     receipt.push(`【${ind.commentCode.status}】コメントコード`);
   }
-  if (ev === "switch" || ev === "reswitch") receipt.push(`【院長確認】スイッチ時の記載方法（初回導入時のスコアを使うか、現在のスコアか）`);
   receipt.push("※未評価・未確認の項目は自動で記載していない。返戻・査定がないことを保証するものではない");
 
   const office = [
