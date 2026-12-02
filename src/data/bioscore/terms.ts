@@ -1,10 +1,9 @@
-// バイオスコア：専門用語（ふりがな・やさしい説明・見るところ・触診・根拠・間違いやすい点・判断できないとき）
+// バイオスコア：専門用語（やさしい説明・見るところ・触診・根拠・間違いやすい点・判断できないとき）
 // 採点画面と「基礎から学ぶ」の両方で使う。
 
 export type Term = {
   id: string;
   word: string;
-  kana: string;
   plain: string;
   meaning: string;
   where: string;
@@ -24,7 +23,6 @@ export const TERMS: Term[] = [
   {
     id: "erythema",
     word: "紅斑",
-    kana: "こうはん",
     plain: "皮膚の赤み",
     meaning: "炎症で血管が広がり、皮膚が赤く見える状態。",
     where: "その部位の湿疹の中で、平均的な（いちばん多くを占める）ところ。最も赤い1か所ではない。",
@@ -48,7 +46,6 @@ export const TERMS: Term[] = [
   {
     id: "papule",
     word: "浮腫・丘疹",
-    kana: "ふしゅ・きゅうしん",
     plain: "皮膚の腫れや盛り上がり",
     meaning: "浮腫はむくんだ腫れ、丘疹は小さなぶつぶつの盛り上がり。EASIでは1つの項目として採点する。",
     where: "その部位の平均的なところ。ぶつぶつの密度と高さ。",
@@ -68,7 +65,6 @@ export const TERMS: Term[] = [
   {
     id: "excoriation",
     word: "掻破痕",
-    kana: "そうはこん",
     plain: "かいたことによる傷",
     meaning: "爪でかいてできた線状の傷・かさぶた・出血のあと。",
     where: "その部位の湿疹の上と周り。",
@@ -88,7 +84,6 @@ export const TERMS: Term[] = [
   {
     id: "lichen",
     word: "苔癬化",
-    kana: "たいせんか",
     plain: "皮膚が厚くなり、皮膚の模様（しわ）が目立つ状態",
     meaning: "長くかき続けた皮膚がごわごわに厚くなり、皮溝（ひこう：皮膚のしわ）が深くなる。",
     where: "首・肘や膝の内側・手首など、長く湿疹が続く場所に多い。",
@@ -108,7 +103,6 @@ export const TERMS: Term[] = [
   {
     id: "nodule",
     word: "痒疹結節",
-    kana: "ようしんけっせつ",
     plain: "強いかゆみを伴う、硬いぶつぶつ（しこり）",
     meaning: "結節性痒疹でみられる、直径数mm〜1cm程度の硬い盛り上がり。",
     where: "すね・腕の外側・背中など、手が届きやすいところに多い。全身を見て数える。",
@@ -122,7 +116,6 @@ export const TERMS: Term[] = [
   {
     id: "induration",
     word: "浸潤",
-    kana: "しんじゅん",
     plain: "皮疹の厚み・盛り上がり（乾癬）",
     meaning: "乾癬の皮疹が周りの皮膚より厚く盛り上がっている程度。PASIで使う。",
     where: "その部位の皮疹の平均的なところ。",
@@ -136,7 +129,6 @@ export const TERMS: Term[] = [
   {
     id: "scale",
     word: "鱗屑",
-    kana: "りんせつ",
     plain: "銀白色のかさぶた状の皮（乾癬）",
     meaning: "乾癬の皮疹の上にできる、白くはがれる皮。PASIで使う。",
     where: "その部位の皮疹の平均的なところ。",
@@ -150,7 +142,6 @@ export const TERMS: Term[] = [
   {
     id: "easi",
     word: "EASI",
-    kana: "イージー",
     plain: "アトピー性皮膚炎の重さを、部位ごとの面積と症状から計算する点数（0〜72点）",
     meaning: "Eczema Area and Severity Index。4部位それぞれで（紅斑＋浮腫・丘疹＋掻破痕＋苔癬化）×面積スコア×部位係数を出し、合計する。",
     where: "頭頸部・上肢・体幹・下肢の4部位。前面と背面の両方を見る。",
@@ -164,7 +155,6 @@ export const TERMS: Term[] = [
   {
     id: "iga",
     word: "IGA",
-    kana: "アイジーエー",
     plain: "全身を見たときの全体の重さ（0〜4）",
     meaning: "Investigator's Global Assessment。全体の印象で 0消失・1ほぼ消失・2軽症・3中等症・4重症 を1つ選ぶ。",
     where: "全身（いちばん重い部位ではなく全体）。",
@@ -178,7 +168,6 @@ export const TERMS: Term[] = [
   {
     id: "bsa",
     word: "BSA",
-    kana: "ビーエスエー（体表面積）",
     plain: "全身の皮膚のうち、病変がある面積の割合（%）",
     meaning: "Body Surface Area。全身を100%として、湿疹（乾癬）がある面積を%で表す。",
     where: "全身。前面と背面。",
@@ -192,7 +181,6 @@ export const TERMS: Term[] = [
   {
     id: "area",
     word: "面積スコア（EASI）",
-    kana: "めんせきスコア",
     plain: "その部位全体を100%として、湿疹がある割合を0〜6に置きかえたもの",
     meaning: "0：0%、1：1〜9%、2：10〜29%、3：30〜49%、4：50〜69%、5：70〜89%、6：90〜100%。",
     where: "部位ごと（頭頸部・上肢・体幹・下肢）。前面と背面を合わせて考える。",
@@ -206,7 +194,6 @@ export const TERMS: Term[] = [
   {
     id: "nrs",
     word: "NRS",
-    kana: "エヌアールエス（数値評価スケール）",
     plain: "かゆみの強さを、本人が0〜10の数字で答えるもの",
     meaning: "Numerical Rating Scale。0＝かゆみなし、10＝考えられる最悪のかゆみ。",
     where: "問診（本人に聞く）。",
@@ -220,7 +207,6 @@ export const TERMS: Term[] = [
   {
     id: "vas",
     word: "VAS",
-    kana: "ブイエーエス（視覚的評価スケール）",
     plain: "かゆみの強さを、0〜100mmの線に本人が印をつけるもの",
     meaning: "Visual Analogue Scale。左端0＝かゆみなし、右端100＝最悪のかゆみ。印までの長さ（mm）を測る。",
     where: "問診票（本人が記入）。",
@@ -234,7 +220,6 @@ export const TERMS: Term[] = [
   {
     id: "itch",
     word: "かゆみスコア",
-    kana: "かゆみスコア",
     plain: "かゆみの程度を、生活への影響で0〜4の5段階にしたもの",
     meaning: "0なし・1軽微・2軽度・3中等度・4高度。ミチーガの投与対象の判断に使う（3日間すべて）。",
     where: "問診（本人・家族）。",
@@ -248,7 +233,6 @@ export const TERMS: Term[] = [
   {
     id: "pasi",
     word: "PASI",
-    kana: "パシ",
     plain: "乾癬の重さを、部位ごとの面積と症状から計算する点数（0〜72点）",
     meaning: "Psoriasis Area and Severity Index。（紅斑＋浸潤＋鱗屑）×面積スコア×部位係数の合計。症状は0〜4。",
     where: "頭頸部・上肢・体幹・下肢。",
@@ -262,7 +246,6 @@ export const TERMS: Term[] = [
   {
     id: "igapns",
     word: "IGA PN-S",
-    kana: "アイジーエー ピーエヌエス",
     plain: "結節性痒疹の結節の数による重さ（0〜4）",
     meaning: "0：0個、1：1〜5個、2：6〜19個、3：20〜100個、4：100個超。",
     where: "全身。",
@@ -276,15 +259,14 @@ export const TERMS: Term[] = [
   {
     id: "palm",
     word: "手掌法",
-    kana: "しゅしょうほう",
     plain: "患者さん本人の手のひら（指を含む）1枚分を全身の約1%として面積を見積もる方法",
     meaning: "病変に本人の手のひらを当てて何枚分かを数える。10枚分 ≒ 10%。",
     where: "全身（BSA）。部位ごとの%を出すときは、その部位全体が手のひら何枚分かも考える。",
     observe: "病変が手のひら何枚分か。",
     touch: { need: "不要", text: "実際に当てなくても、見た目で何枚分かを見積もってよい。" },
-    basis: "本人の手のひら＋指 ≒ 体表面積の約1%。",
+    basis: "本人の手のひら＋指（手首のしわから指先まで）≒ 体表面積の約1%（概算）。実測では成人で0.8〜0.9%程度という報告が多く、1%として数えるとやや多めに出る（Agarwal P, Sahu S. Indian J Plast Surg 2010;43:49-53 ほか）。",
     pitfalls: ["看護師の手で数える", "指を含めずに手のひらだけで数える"],
-    cannotJudge: "小児や体格差が大きいときは医師に確認する。",
+    cannotJudge: "見えない部位があるときは、見た範囲だけで数え、そのことを記録に書く。",
     group: "面積",
   },
 ];

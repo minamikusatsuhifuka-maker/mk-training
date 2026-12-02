@@ -11,7 +11,7 @@ import type { ImageTopic } from "@/data/bioscore/photos";
 
 type Tab = "terms" | "area" | "levels" | "calc";
 const TABS: { id: Tab; label: string }[] = [
-  { id: "terms", label: "用語（ふりがな付き）" },
+  { id: "terms", label: "用語" },
   { id: "area", label: "面積とBSA" },
   { id: "levels", label: "点数の見本（0〜3）" },
   { id: "calc", label: "EASIの計算" },
@@ -30,10 +30,7 @@ function Terms() {
               {TERMS.filter((t) => t.group === g).map((t) => (
                 <li key={t.id}>
                   <button type="button" onClick={() => setOpen(t.id)} data-testid={`term-${t.id}`} className={`w-full rounded-lg px-2 py-1.5 text-left text-sm ${open === t.id ? "bg-teal-700 text-white" : "bg-white hover:bg-teal-50"}`}>
-                    <ruby>
-                      {t.word}
-                      <rt className="text-[10px]">{t.kana}</rt>
-                    </ruby>
+                    {t.word}
                     <span className="ml-1 text-xs opacity-80">{t.plain}</span>
                   </button>
                 </li>
@@ -45,10 +42,7 @@ function Terms() {
       {TERMS.filter((t) => t.id === open).map((t) => (
         <article key={t.id} className="space-y-3 rounded-xl border border-slate-200 bg-white p-4" data-testid="term-detail">
           <h3 className="text-2xl font-bold">
-            <ruby>
-              {t.word}
-              <rt className="text-xs font-normal text-slate-500">{t.kana}</rt>
-            </ruby>
+            {t.word}
             <span className="ml-3 text-base font-normal text-slate-700">＝ {t.plain}</span>
           </h3>
           <TermDetail t={t} />

@@ -171,46 +171,48 @@ export function SkinIllustration({
 }
 
 /** 参考写真パネルで見せる段階見本 */
+const DEG: Record<number, string> = { 0: "なし", 1: "軽度", 2: "中等度", 3: "高度", 4: "極めて高度" };
+
+/** 見本の一覧。label には「所見・点数・程度」を入れる（どの所見の何点の見本かが分かるように） */
 export function topicSamples(topic: PhotoTopic): { label: string; f: SkinFindings; score?: number }[] {
+  const lab = (name: string, v: number, extra = "") => `${name} ${v}点（${DEG[v]}）${extra}`;
   switch (topic) {
     case "erythema":
-      return [0, 1, 2, 3, 4].map((v) => ({ label: `紅斑 ${v}`, f: { erythema: v, areaPct: v ? 70 : 0, seed: 11 }, score: v }));
+      return [0, 1, 2, 3, 4].map((v) => ({ label: lab("紅斑", v), f: { erythema: v, areaPct: v ? 70 : 0, seed: 11 }, score: v }));
     case "papule":
-      return [0, 1, 2, 3].map((v) => ({ label: `浮腫／丘疹 ${v}`, f: { erythema: 1, papule: v, areaPct: 80, seed: 12 }, score: v }));
+      return [0, 1, 2, 3].map((v) => ({ label: lab("浮腫・丘疹", v), f: { erythema: 1, papule: v, areaPct: 80, seed: 12 }, score: v }));
     case "excoriation":
-      return [0, 1, 2, 3].map((v) => ({ label: `掻破痕 ${v}`, f: { erythema: 1, excoriation: v, areaPct: 80, seed: 13 }, score: v }));
+      return [0, 1, 2, 3].map((v) => ({ label: lab("掻破痕", v), f: { erythema: 1, excoriation: v, areaPct: 80, seed: 13 }, score: v }));
     case "lichen":
-      return [0, 1, 2, 3].map((v) => ({ label: `苔癬化 ${v}`, f: { erythema: 1, lichen: v, areaPct: 80, seed: 14 }, score: v }));
+      return [0, 1, 2, 3].map((v) => ({ label: lab("苔癬化", v), f: { erythema: 1, lichen: v, areaPct: 80, seed: 14 }, score: v }));
     case "induration":
-      return [0, 1, 2, 3, 4].map((v) => ({ label: `浸潤 ${v}（影で表現）`, f: { erythema: 2, induration: v, plaque: true, areaPct: 70, seed: 15 }, score: v }));
+      return [0, 1, 2, 3, 4].map((v) => ({ label: lab("浸潤", v, "・厚みは影で表現"), f: { erythema: 2, induration: v, plaque: true, areaPct: 70, seed: 15 }, score: v }));
     case "scale":
-      return [0, 1, 2, 3, 4].map((v) => ({ label: `鱗屑 ${v}`, f: { erythema: 2, scale: v, plaque: true, areaPct: 70, seed: 16 }, score: v }));
+      return [0, 1, 2, 3, 4].map((v) => ({ label: lab("鱗屑", v), f: { erythema: 2, scale: v, plaque: true, areaPct: 70, seed: 16 }, score: v }));
     case "area":
       return [
-        { score: 1, label: "面積 1（1〜9%）", f: { erythema: 2, areaPct: 6, seed: 17 } },
-        { score: 2, label: "面積 2（10〜29%）", f: { erythema: 2, areaPct: 20, seed: 17 } },
-        { score: 3, label: "面積 3（30〜49%）", f: { erythema: 2, areaPct: 40, seed: 17 } },
-        { score: 4, label: "面積 4（50〜69%）", f: { erythema: 2, areaPct: 60, seed: 17 } },
-        { score: 6, label: "面積 6（90〜100%）", f: { erythema: 2, areaPct: 100, seed: 17 } },
+        { score: 1, label: "面積スコア 1点（その部位の1〜9%）", f: { erythema: 2, areaPct: 6, seed: 17 } },
+        { score: 2, label: "面積スコア 2点（その部位の10〜29%）", f: { erythema: 2, areaPct: 20, seed: 17 } },
+        { score: 3, label: "面積スコア 3点（その部位の30〜49%）", f: { erythema: 2, areaPct: 40, seed: 17 } },
+        { score: 4, label: "面積スコア 4点（その部位の50〜69%）", f: { erythema: 2, areaPct: 60, seed: 17 } },
+        { score: 6, label: "面積スコア 6点（その部位の90〜100%）", f: { erythema: 2, areaPct: 100, seed: 17 } },
       ];
     case "nodule":
       return [
-        { label: "結節 3個（IGA PN-S 1）", f: { nodules: 3, seed: 18 } },
-        { label: "結節 12個（IGA PN-S 2）", f: { nodules: 12, seed: 18 } },
-        { label: "結節 35個（IGA PN-S 3）", f: { nodules: 35, seed: 18 } },
+        { label: "結節 3個 → IGA PN-S 1点", f: { nodules: 3, seed: 18 } },
+        { label: "結節 12個 → IGA PN-S 2点", f: { nodules: 12, seed: 18 } },
+        { label: "結節 35個 → IGA PN-S 3点", f: { nodules: 35, seed: 18 } },
       ];
     case "iga":
       return [
-        { label: "0 消失", score: 0, f: { erythema: 0, areaPct: 0, seed: 19 } },
-        { label: "1 ほぼ消失", score: 1, f: { erythema: 1, areaPct: 30, seed: 19 } },
-        { label: "2 軽症", score: 2, f: { erythema: 1, papule: 1, areaPct: 50, seed: 19 } },
-        { label: "3 中等症", score: 3, f: { erythema: 2, papule: 2, areaPct: 70, seed: 19 } },
-        { label: "4 重症", score: 4, f: { erythema: 3, papule: 3, excoriation: 3, areaPct: 90, seed: 19 } },
+        { label: "IGA 0点（消失）", score: 0, f: { erythema: 0, areaPct: 0, seed: 19 } },
+        { label: "IGA 1点（ほぼ消失）", score: 1, f: { erythema: 1, areaPct: 30, seed: 19 } },
+        { label: "IGA 2点（軽症）", score: 2, f: { erythema: 1, papule: 1, areaPct: 50, seed: 19 } },
+        { label: "IGA 3点（中等症）", score: 3, f: { erythema: 2, papule: 2, areaPct: 70, seed: 19 } },
+        { label: "IGA 4点（重症）", score: 4, f: { erythema: 3, papule: 3, excoriation: 3, areaPct: 90, seed: 19 } },
       ];
     case "bsa":
-      return [
-        { label: "手のひら1枚（指を含む）＝ 約1%", f: { erythema: 2, areaPct: 10, seed: 20 } },
-      ];
+      return [{ label: "手のひら1枚（指を含む）＝ 全身の約1%", f: { erythema: 2, areaPct: 10, seed: 20 } }];
     case "nrs":
       return [];
   }

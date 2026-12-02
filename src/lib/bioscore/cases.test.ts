@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { calcIndex, classifyEvent, compare, change, areaScoreFromPct, metricOf, type Marks } from "@/lib/bioscore/engine";
 import { buildChecks, buildOutputs, emptyCase, newAssessment, newCourse, current, eventOf, type CaseState } from "@/lib/bioscore/case";
 import { indicationOf } from "@/data/bioscore/drugs";
-import { buildNurseRecord, nextStepText, nurseProgress, sanitizeCase } from "@/lib/bioscore/nurse";
+import { BSA_CONFLICT_TEXT, bsaNeed, buildNurseRecord, nextAction, nextStepText, nurseProgress, regionState, sanitizeCase } from "@/lib/bioscore/nurse";
+import { EASI_BANDS, bandOf } from "@/components/bioscore/ScoreBar";
 
 type T = { name: string; fn: () => void };
 const tests: T[] = [];
@@ -299,7 +300,7 @@ test("看護師：全部入ると完了の案内、記録の部位点・合計�
   assert.match(rec, /IGA：3（中等症）/);
   assert.match(rec, /EASI：18\.75（頭頸部1\.2・上肢3\.9・体幹5\.85・下肢7\.8）/);
   assert.match(rec, /体幹：.*\(1\.5＋1\.5＋2＋1\.5\)×3×0\.3＝5\.85/);
-  assert.match(rec, /BSA（全身の病変の割合）：40%/);
+  assert.match(rec, /BSA（全身を100％とした病変の割合）：40%/);
   assert.doesNotMatch(rec, /医師確認/);
 });
 
@@ -343,6 +344,70 @@ test("看護師：バイオスイッチの記録に初回導入時のスコア�
   assert.match(rec, /EASI 3〜7 程度でよい/);
   f.scoreUnknown = true;
   assert.match(buildNurseRecord(c), /スコア：不明/);
+});
+
+// ------------------------------------------------------------------
+// 横棒・BSA・画面下の案内
+test("EASI の区切り：小数の境界でも判定漏れがない", () => {
+  const name = (v: number) => bandOf(EASI_BANDS, v).label;
+  assert.equal(name(0), "消失");
+  assert.equal(name(0.05), "ほぼ消失");
+  assert.equal(name(1), "ほぼ消失");
+  assert.equal(name(1.05), "軽症");
+  assert.equal(name(7), "軽症");
+  assert.equal(name(7.05), "中等症");
+  assert.equal(name(21), "中等症");
+  assert.equal(name(21.05), "重症");
+  assert.equal(name(50), "重症");
+  assert.equal(name(50.05), "最重症");
+  assert.equal(name(72), "最重症");
+  for (let v = 0; v <= 72; v = Math.round((v + 0.05) * 100) / 100) assert.ok(bandOf(EASI_BANDS, v));
+});
+
+test("BSA：薬剤なしは任意、デュピクセントの新規導入は必須（理由つき）、空欄は「BSA未評価」", () => {
+  const c = adCase();
+  delete current(c).marks["ad.bsa"];
+  assert.equal(bsaNeed(c)!.required, true);
+  assert.match(bsaNeed(c)!.reason, /BSA 10%以上/);
+  assert.equal(nurseProgress(c).tasks[0]?.key, "ad.bsa");
+  assert.match(buildNurseRecord(c), /BSA未評価/);
+  c.plan.drugId = null;
+  assert.equal(bsaNeed(c)!.required, false);
+  assert.equal(nurseProgress(c).complete, true);
+  assert.match(buildNurseRecord(c), /BSA未評価/);
+});
+
+test("BSA：皮疹ありで BSA 0% は矛盾として案内し、完了にしない", () => {
+  const c = adCase();
+  current(c).marks["ad.bsa"] = 0;
+  const p = nurseProgress(c);
+  assert.equal(p.complete, false);
+  assert.deepEqual(p.warnings, [BSA_CONFLICT_TEXT]);
+  const n = nextAction(c);
+  assert.equal(n.text, BSA_CONFLICT_TEXT);
+  assert.equal(typeof n.target === "object" && n.target.key, "ad.bsa");
+  assert.match(buildNurseRecord(c), /要見直し：皮疹あり・BSA0％/);
+});
+
+test("画面下の案内：部位ごとに「次は、両腕と手を評価する」など、入力不足は具体的に", () => {
+  const c = adCase();
+  const m: Marks = { "ad.iga": 3, "ad.bsa": 40 };
+  for (const k of ["erythema", "papule", "excoriation", "lichen", "area"]) m[`easi.head.${k}`] = TEST_1875[`easi.head.${k}`];
+  current(c).marks = m;
+  assert.equal(nextAction(c).button, "次は、両腕と手を評価する");
+  assert.equal(regionState("easi", m, "head"), "完了");
+  assert.equal(regionState("easi", m, "upper"), "未評価");
+  m["easi.upper.papule"] = 1;
+  m["easi.upper.excoriation"] = 1;
+  m["easi.upper.lichen"] = 1;
+  assert.equal(regionState("easi", m, "upper"), "入力中");
+  assert.equal(nextAction(c).text, "上肢の面積と紅斑を入力してください");
+  for (const k of ["erythema", "area"]) m[`easi.upper.${k}`] = 1;
+  assert.equal(nextAction(c).button, "次は、体幹を評価する");
+  for (const k of ["erythema", "papule", "excoriation", "lichen", "area"]) m[`easi.trunk.${k}`] = 1;
+  assert.equal(nextAction(c).button, "次は、下肢を評価する");
+  for (const k of ["erythema", "papule", "excoriation", "lichen", "area"]) m[`easi.lower.${k}`] = 1;
+  assert.equal(nextAction(c).button, "看護記録を確認してコピー");
 });
 
 // ------------------------------------------------------------------

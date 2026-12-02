@@ -34,7 +34,7 @@ const ENTRIES: { id: string; no: string; title: string; desc: string; does: stri
   { id: "new", no: "①", title: "新規導入", desc: "はじめて生物学的製剤を使う人", does: "疾患・薬剤を選ぶ → 観察して採点する → 看護記録をコピー", color: "border-teal-600" },
   { id: "switch", no: "②", title: "バイオスイッチ", desc: "別の薬剤に切り替える予定の人", does: "疾患・薬剤を選ぶ → 観察して採点する → 看護記録をコピー", color: "border-sky-600" },
   { id: "continue", no: "③", title: "継続投与・経過評価", desc: "今の薬剤を続ける人・一時中止から再開する人", does: "疾患・薬剤を選ぶ → 観察して採点する → 看護記録をコピー", color: "border-emerald-600" },
-  { id: "learn", no: "④", title: "基礎から学ぶ", desc: "用語・面積とBSA・点数の見本・EASIの計算", does: "ふりがな付きで、見るところと根拠を確認", color: "border-amber-500" },
+  { id: "learn", no: "④", title: "基礎から学ぶ", desc: "用語・面積とBSA・点数の見本・EASIの計算", does: "用語の意味・見るところと根拠を確認", color: "border-amber-500" },
   { id: "practice", no: "⑤", title: "写真で練習する", desc: "初級・中級。模範スコアとの差と解説", does: "自分で採点 → 答え合わせ → 復習リスト", color: "border-violet-500" },
   { id: "guide", no: "⑥", title: "薬剤別投与要件・保険算定ガイド", desc: "対象・用量・基準・検査・摘要欄・出典", does: "資料の種類と確認状況を分けて表示", color: "border-rose-500" },
 ];

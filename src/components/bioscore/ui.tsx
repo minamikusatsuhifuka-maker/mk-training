@@ -61,16 +61,11 @@ export function FactLine({ f }: { f: Fact }) {
   );
 }
 
-/** ふりがな付きの用語。押すと説明が開く */
+/** 用語（ふりがな・読み方は付けない） */
 export function TermWord({ id, children }: { id: string; children?: ReactNode }) {
   const t = TERM_BY_ID[id];
   if (!t) return <>{children}</>;
-  return (
-    <ruby className="font-bold">
-      {children ?? t.word}
-      <rt className="text-[10px] font-normal text-slate-500">{t.kana}</rt>
-    </ruby>
-  );
+  return <b>{children ?? t.word}</b>;
 }
 
 /** 用語の7つの観点（意味・どこを見る・何を観察・触診・根拠・間違いやすい点・判断できないとき） */
@@ -116,11 +111,7 @@ export function TermHelp({ id, label = "この用語の説明" }: { id: string; 
     <details className="rounded-lg bg-sky-50 px-3 py-2">
       <summary className="cursor-pointer text-xs font-bold text-sky-900">
         📘 {label}：
-        <ruby>
-          {t.word}
-          <rt>{t.kana}</rt>
-        </ruby>
-        ＝{t.plain}
+        {t.word}＝{t.plain}
       </summary>
       <div className="mt-2">
         <TermDetail t={t} compact />
@@ -159,7 +150,7 @@ export function ConfirmButton({ label, question, onConfirm, className, testId }:
   );
 }
 
-/** 点数のボタン列（数値・未評価・医師確認） */
+/** 点数のボタン列（数値・未評価に戻す） */
 export function MarkPicker({
   value,
   values,
@@ -167,6 +158,7 @@ export function MarkPicker({
   disabled,
   testId,
   labels,
+  hints,
 }: {
   value: Mark | undefined;
   values: number[];
@@ -174,8 +166,10 @@ export function MarkPicker({
   disabled?: boolean;
   testId?: string;
   labels?: Record<number, string>;
+  /** 点数ごとの程度と短い判断の目安（ボタンの中に数字と並べて出す） */
+  hints?: Record<number, { deg: string; hint?: string }>;
 }) {
-  const base = "min-h-[38px] min-w-[44px] rounded-lg border px-2.5 py-1 text-sm";
+  const base = hints ? "min-h-[64px] w-[8.5rem] rounded-lg border px-2 py-1 text-left text-sm" : "min-h-[38px] min-w-[44px] rounded-lg border px-2.5 py-1 text-sm";
   return (
     <div className="flex flex-wrap items-center gap-1.5" data-testid={testId}>
       {values.map((n) => {
@@ -192,8 +186,20 @@ export function MarkPicker({
             className={`${base} ${on ? "border-teal-700 bg-teal-700 font-bold text-white" : half ? "border-dashed border-slate-300 bg-slate-50 text-slate-700" : "border-slate-300 bg-white text-slate-800 hover:border-teal-500"} disabled:opacity-60`}
             title={labels?.[n]}
           >
-            {n}
-            {labels?.[n] && <span className="ml-1 text-[11px] font-normal opacity-80">{labels[n]}</span>}
+            {hints?.[n] ? (
+              <>
+                <span className="block">
+                  <b className="text-base">{n}</b>
+                  <span className="ml-1 text-xs font-bold">{hints[n].deg}</span>
+                </span>
+                {hints[n].hint && <span className="block text-[11px] font-normal leading-snug opacity-90">{hints[n].hint}</span>}
+              </>
+            ) : (
+              <>
+                {n}
+                {labels?.[n] && <span className="ml-1 text-[11px] font-normal opacity-80">{labels[n]}</span>}
+              </>
+            )}
           </button>
         );
       })}

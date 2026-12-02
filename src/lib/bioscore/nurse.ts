@@ -16,8 +16,8 @@ import {
   type MetricId,
   type RegionId,
 } from "@/lib/bioscore/engine";
-import { DRUG_BY_ID, SWITCH_MEMO } from "@/data/bioscore/drugs";
-import { current, firstAssessment, metricFor, metricsFor, showMetric, type CaseState } from "@/lib/bioscore/case";
+import { DRUG_BY_ID, SOURCES, SWITCH_MEMO, indicationOf, type Status } from "@/data/bioscore/drugs";
+import { current, firstAssessment, metricFor, metricsFor, showMetric, type Assessment, type CaseState } from "@/lib/bioscore/case";
 import { METRIC_LABEL } from "@/lib/bioscore/engine";
 
 /** 「医師確認」で保存された値を外す（未評価として開く。0点には変えない） */
@@ -63,6 +63,8 @@ export type Progress = {
   /** EASI/PASI の完了部位数 */
   regionsDone: number;
   index: "easi" | "pasi" | null;
+  /** 入力どうしの矛盾（皮疹あり・BSA0％など） */
+  warnings: string[];
   complete: boolean;
 };
 
@@ -112,7 +114,7 @@ export function nurseProgress(c: CaseState): Progress {
       regionsDone = r.done;
       index = "easi";
     }
-    if (need("bsa")) one("ad.bsa", "BSA（全身の病変の割合）", "BSA（全身を100％とした病変の割合）を入力してください");
+    if (need("bsa") && bsaNeed(c)?.required) one("ad.bsa", "BSA（全身の病変の割合）", "BSA（全身を100％とした病変の割合）を入力してください");
     if (need("nrsMin3d")) {
       const vasDone = [1, 2, 3].every((d) => has(m, `vas.d${d}`));
       if (!vasDone) three("nrs", "そう痒NRS");
@@ -127,10 +129,109 @@ export function nurseProgress(c: CaseState): Progress {
     tasks.push(...r.tasks);
     regionsDone = r.done;
     index = "pasi";
-    one("pso.bsa", "BSA（全身の皮疹の割合）", "BSA（全身を100％とした皮疹の割合）を入力してください");
+    if (bsaNeed(c)?.required) one("pso.bsa", "BSA（全身の皮疹の割合）", "BSA（全身を100％とした皮疹の割合）を入力してください");
     one("pso.pga", "PGA", "PGA（全般評価）を選んでください");
   }
-  return { tasks, regionsDone, index, complete: tasks.length === 0 && !!c.disease };
+  const warnings = bsaConflict(c) ? [BSA_CONFLICT_TEXT] : [];
+  return { tasks, regionsDone, index, warnings, complete: tasks.length === 0 && warnings.length === 0 && !!c.disease };
+}
+
+// ------------------------------------------------------------------
+// BSA：EASI（PASI）の計算には使わない。薬剤導入の記録で必要なときだけ必須にする
+// ------------------------------------------------------------------
+export type BsaNeed = { key: "ad.bsa" | "pso.bsa"; required: boolean; reason: string; status?: Status; srcTitle?: string };
+
+export function bsaNeed(c: CaseState): BsaNeed | null {
+  if (c.disease !== "ad" && c.disease !== "pso") return null;
+  const key = c.disease === "ad" ? "ad.bsa" : "pso.bsa";
+  const metric = c.disease === "ad" ? "bsa" : "psoBsa";
+  const idx = c.disease === "ad" ? "EASI" : "PASI";
+  const ind = indicationOf(c.plan.drugId, c.disease);
+  if (!ind) return { key, required: false, reason: `${idx}の計算にはBSAを使いません。薬剤を選ぶと、導入の記録に必要かを表示します。` };
+  const fact = ind.criteriaFacts.find((f) => f.text.includes("BSA"));
+  const drug = DRUG_BY_ID[c.plan.drugId!]?.name ?? "";
+  if (!ind.requiredMetrics.includes(metric) || !fact) return { key, required: false, reason: `${drug}の導入の基準にBSAは見当たりません（${idx}の計算にも使いません）。` };
+  if (fact.status !== "確認済") return { key, required: false, reason: `${drug}でBSAが必要かは公式資料確認です。分かる範囲で入力してください。`, status: "公式資料確認" };
+  const src = fact.src ? SOURCES[fact.src] : undefined;
+  if (c.entry !== "new")
+    return {
+      key,
+      required: false,
+      reason: c.entry === "switch" ? `スイッチのときは、摘要欄に初回導入時の値を書きます（院内運用）。今回のBSAは任意です。` : `継続・経過評価では必須にしていません（導入時の基準にBSAがあるため、記録しておくと比べられます）。`,
+      status: fact.status,
+      srcTitle: src?.title,
+    };
+  return { key, required: true, reason: `${drug}の導入の記録に必要：基準に「BSA 10%以上」があります。`, status: fact.status, srcTitle: src?.title };
+}
+
+/** 皮疹ありの入力と BSA 0% が同時にあるか */
+export function bsaConflict(c: CaseState): boolean {
+  const n = bsaNeed(c);
+  if (!n) return false;
+  const m = current(c).marks;
+  if (m[n.key] !== 0) return false;
+  const prefix = c.disease === "ad" ? "easi" : "pasi";
+  return Object.entries(m).some(([k, v]) => k.startsWith(`${prefix}.`) && typeof v === "number" && v > 0);
+}
+export const BSA_CONFLICT_TEXT = "皮疹あり・BSA0％が入力されています。病変の広がりを見直してください";
+
+export type RegionState = "完了" | "入力中" | "未評価";
+export function regionState(prefix: "easi" | "pasi", m: Marks, r: RegionId): RegionState {
+  const signs = prefix === "easi" ? EASI_SIGN_KEYS : PASI_SIGN_KEYS;
+  const keys = [`${prefix}.${r}.area`, ...signs.map((s) => `${prefix}.${r}.${s}`)];
+  const any = keys.some((k) => has(m, k));
+  if (!any) return "未評価";
+  if (m[`${prefix}.${r}.area`] === 0) return "完了";
+  return keys.every((k) => has(m, k)) ? "完了" : "入力中";
+}
+
+/** 次の部位へ進むときの案内（部位の言い方は看護師が見る範囲で） */
+export const REGION_NEXT: Record<RegionId, string> = {
+  head: "次は、頭・顔・首（頭頸部）を評価する",
+  upper: "次は、両腕と手を評価する",
+  trunk: "次は、体幹を評価する",
+  lower: "次は、下肢を評価する",
+};
+
+const shortName = (t: Task) => (t.region ? t.label.replace(/^[^・]*・/, "").replace(/（.*）$/, "") : t.label);
+
+/** 画面下の固定ボタンに出す内容 */
+export type NextAction = { text: string; button: string; target: Task | "record"; warn?: boolean };
+export function nextAction(c: CaseState): NextAction {
+  const p = nurseProgress(c);
+  if (p.warnings.length) {
+    const n = bsaNeed(c)!;
+    return { text: BSA_CONFLICT_TEXT, button: "BSAの欄へ", target: { key: n.key, label: "BSA", message: BSA_CONFLICT_TEXT }, warn: true };
+  }
+  if (p.complete) return { text: "採点が完了しました。看護記録をコピーできます", button: "看護記録を確認してコピー", target: "record" };
+  const t = p.tasks[0];
+  if (t.region && p.index) {
+    const m = current(c).marks;
+    const st = regionState(p.index, m, t.region);
+    const same = p.tasks.filter((x) => x.region === t.region);
+    if (st === "未評価") {
+      const done = p.regionsDone;
+      return { text: `4部位のうち${done}部位が完了。次は${REGION_LABEL[t.region]}です`, button: REGION_NEXT[t.region], target: t };
+    }
+    return { text: same.length === 1 ? t.message : `${REGION_LABEL[t.region]}の${same.map(shortName).join("と")}を入力してください`, button: `${REGION_LABEL[t.region]}の未入力欄へ`, target: t };
+  }
+  const lead = p.tasks.findIndex((x) => !!x.region);
+  const rest = (lead < 0 ? p.tasks : p.tasks.slice(0, lead)).filter((x) => !x.region);
+  if (rest.length > 1) return { text: `${rest.slice(0, 3).map((x) => x.label).join("と")}${rest.length > 3 ? ` ほか${rest.length - 3}項目` : ""}を入力してください`, button: `${t.label.replace(/（.*）$/, "")}の欄へ`, target: t };
+  return { text: t.message, button: `${t.label.replace(/（.*）$/, "")}の欄へ`, target: t };
+}
+
+/** 前回の値（今回以外で評価日と値があるもの）。新しい順 */
+export function previousPoints(c: CaseState, metric: MetricId): { value: number; label: string; date?: string }[] {
+  const list: Assessment[] = c.assessments.filter((a) => a.tag !== "今回" && !a.scoreUnknown);
+  const pts = list
+    .map((a) => {
+      const v = metricFor(metric, a, c.age);
+      if (v.status !== "value") return null;
+      return { value: v.value, label: a.tag === "経過評価" ? "前回" : a.tag, date: a.date || undefined };
+    })
+    .filter((x): x is { value: number; label: string; date: string | undefined } => x !== null);
+  return pts.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "")).slice(0, 2);
 }
 
 /** 画面上部に出す「次にすること」 */
@@ -199,6 +300,20 @@ function indexLines(prefix: "easi" | "pasi", m: Marks, age: number | null): stri
   return lines;
 }
 
+function bsaLine(m: Marks, key: string, what: string): string {
+  return isNum(m[key]) ? `BSA（全身を100％とした${what}の割合）：${fmt(m[key] as number)}%` : "BSA未評価";
+}
+
+function prevRecordLines(c: CaseState): string[] {
+  const ms = metricsFor(c).filter((x) => ["easi", "headEasi", "iga", "bsa", "pasi", "psoBsa"].includes(x));
+  const out: string[] = [];
+  for (const a of c.assessments.filter((x) => x.tag === "経過評価" && !x.scoreUnknown)) {
+    const vals = ms.map((x) => [x, metricFor(x, a, c.age)] as const).filter(([, v]) => v.status === "value");
+    if (vals.length) out.push(`前回の値（カルテから・評価日 ${a.date || "未入力"}）：${vals.map(([x, v]) => `${METRIC_LABEL[x]} ${showMetric(v, x)}`).join("・")}`);
+  }
+  return out;
+}
+
 export function buildNurseRecord(c: CaseState): string {
   const a = current(c);
   const m = a.marks;
@@ -215,7 +330,7 @@ export function buildNurseRecord(c: CaseState): string {
   if (c.disease === "ad") {
     if (ms.includes("iga")) lines.push(`IGA：${isNum(m["ad.iga"]) ? `${m["ad.iga"]}（${IGA_TEXT[m["ad.iga"] as number]}）` : "未評価"}`);
     if (ms.includes("easi")) lines.push(...indexLines("easi", m, c.age));
-    if (ms.includes("bsa")) lines.push(`BSA（全身の病変の割合）：${v(m, "ad.bsa", "%")}`);
+    if (ms.includes("bsa")) lines.push(bsaLine(m, "ad.bsa", "病変"));
     if (ms.includes("nrsMin3d")) {
       const useVas = [1, 2, 3].every((d) => isNum(m[`vas.d${d}`]));
       lines.push(useVas ? `そう痒VAS：2日前 ${v(m, "vas.d1")}・前日 ${v(m, "vas.d2")}・当日 ${v(m, "vas.d3")}` : `そう痒NRS：2日前 ${v(m, "nrs.d1")}・前日 ${v(m, "nrs.d2")}・当日 ${v(m, "nrs.d3")}`);
@@ -226,9 +341,13 @@ export function buildNurseRecord(c: CaseState): string {
     lines.push(`かゆみNRS：${v(m, "nrs.itch")}　かゆみスコア：${v(m, "itch.score")}`);
   } else if (c.disease === "pso") {
     lines.push(...indexLines("pasi", m, c.age));
-    lines.push(`BSA（全身の皮疹の割合）：${v(m, "pso.bsa", "%")}　PGA：${v(m, "pso.pga")}`);
+    lines.push(bsaLine(m, "pso.bsa", "皮疹"));
+    lines.push(`PGA：${v(m, "pso.pga")}`);
   }
-  lines.push(p.complete ? "未評価の項目：なし" : `未評価の項目：${p.tasks.map((t) => t.label).join("、")}`);
+  const prevLines = prevRecordLines(c);
+  if (prevLines.length) lines.push(...prevLines);
+  if (p.warnings.length) lines.push(`要見直し：${p.warnings.join("、")}`);
+  lines.push(p.tasks.length === 0 ? "未評価の項目：なし" : `未評価の項目：${p.tasks.map((t) => t.label).join("、")}`);
   if (c.entry === "switch") lines.push(`※${SWITCH_MEMO.text.replace(/^院内の運用：/, "院内の目安：")}`);
   lines.push("※未評価の項目は0点として計算していない（0は観察して所見がなかったもの）");
   return lines.join("\n");

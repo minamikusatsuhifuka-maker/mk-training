@@ -2,12 +2,13 @@
 
 // バイオスコア：看護師が診察前にスコアをつけ、看護記録にコピーする流れ（3段階）
 // 1. 疾患・薬剤を選ぶ → 2. 観察して採点する → 3. 看護記録をコピー
-// 採点画面の上に「あと何が足りないか」「次にすること」を、実際の入力状況に合わせて出す。
-import { useState } from "react";
+// 採点画面の下に「次にすること」と大きな操作ボタンを固定し、実際の入力状況に合わせて案内する。
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ALL_DRUGS, SWITCH_MEMO, eligibility, indicationOf } from "@/data/bioscore/drugs";
-import { METRIC_LABEL, METRIC_UNIT, type Mark, type RegionId } from "@/lib/bioscore/engine";
-import { current, firstAssessment, metricsFor, newAssessment, newCourse, type Assessment, type CaseState, type Course } from "@/lib/bioscore/case";
-import { buildNurseRecord, firstMetrics, firstState, nextStepText, nurseProgress, type Task } from "@/lib/bioscore/nurse";
+import { METRIC_LABEL, METRIC_UNIT, REGION_IDS, REGION_LABEL, type Mark, type Marks, type MetricId, type RegionId } from "@/lib/bioscore/engine";
+import { current, firstAssessment, metricFor, metricsFor, newAssessment, newCourse, type Assessment, type CaseState, type Course } from "@/lib/bioscore/case";
+import { SIGN_NAME, bsaConflict, bsaNeed, buildNurseRecord, firstMetrics, firstState, nextAction, nurseProgress, previousPoints, regionState, type Task } from "@/lib/bioscore/nurse";
+import { EASI_BANDS, EASI_BAND_SOURCE, ScoreBar } from "@/components/bioscore/ScoreBar";
 import { ScoreSheet } from "@/components/bioscore/ScoreSheet";
 import { CopyBox, FactLine, NumberField, Section, TextField, btn } from "@/components/bioscore/ui";
 import type { DiseaseId } from "@/lib/bioscore/engine";
@@ -211,51 +212,223 @@ function FirstScores({ c, up }: { c: CaseState; up: Up }) {
   );
 }
 
-/** 採点画面の上に出す案内 */
-function Guide({ c, onJump }: { c: CaseState; onJump: (t: Task) => void }) {
+/** 画面下に固定する「次にすること」と大きな操作ボタン。部位ごとの進み具合も常に出す */
+function BottomBar({ c, onJump, toRecord }: { c: CaseState; onJump: (t: Task) => void; toRecord: () => void }) {
   const p = nurseProgress(c);
-  const n = nextStepText(p);
-  const missingList = (
-    <ul className="mt-1 flex flex-wrap gap-1.5" data-testid="guide-missing">
-      {p.tasks.map((t) => (
-        <li key={t.key}>
-          <button type="button" className={btn.small} onClick={() => onJump(t)}>
-            {t.label} へ
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
+  const n = nextAction(c);
+  const m = current(c).marks;
+  const tone = n.warn ? "border-rose-500 bg-rose-50" : p.complete ? "border-emerald-500 bg-emerald-50" : "border-amber-400 bg-amber-50";
+  const main = n.warn ? "bg-rose-700 hover:bg-rose-800" : p.complete ? "bg-emerald-700 hover:bg-emerald-800" : "bg-teal-700 hover:bg-teal-800";
   return (
-    <div className={`sticky top-2 z-20 space-y-2 rounded-xl border-2 p-3 shadow-sm ${p.complete ? "border-emerald-500 bg-emerald-50" : "border-amber-400 bg-amber-50"}`} data-testid="guide">
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="text-base font-bold text-slate-900" data-testid="guide-text">
-          {p.complete ? "✅ " : "👉 次にすること："}
-          {n.headline}
-        </p>
-        {n.button && (
-          <button type="button" className={btn.primary} onClick={() => onJump(p.tasks[0])} data-testid="guide-jump">
-            {n.button}
-          </button>
-        )}
-      </div>
-      {!p.complete && p.tasks.length <= 6 && (
-        <div>
-          <p className="text-xs text-slate-700" data-testid="guide-missing-count">
-            まだ入っていない項目：{p.tasks.length}項目（押すとその欄へ移動）
-          </p>
-          {missingList}
-        </div>
+    <FixedBottom>
+    <div className={`space-y-2 rounded-t-xl border-2 p-3 shadow-[0_-4px_12px_rgba(0,0,0,0.12)] ${tone}`} data-testid="guide">
+      {p.index && (
+        <ol className="flex flex-wrap gap-1.5 text-xs" aria-label="部位ごとの進み具合" data-testid="region-progress">
+          {REGION_IDS.map((r) => {
+            const st = regionState(p.index!, m, r);
+            return (
+              <li key={r} className={`rounded-full px-2.5 py-1 font-bold ${st === "完了" ? "bg-emerald-600 text-white" : st === "入力中" ? "bg-amber-400 text-amber-950" : "bg-white text-slate-600 ring-1 ring-slate-300"}`} data-testid={`progress-${r}`}>
+                {REGION_LABEL[r]} {st}
+              </li>
+            );
+          })}
+        </ol>
       )}
-      {!p.complete && p.tasks.length > 6 && (
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="min-w-0 flex-1 text-base font-bold text-slate-900" data-testid="guide-text">
+          {n.warn ? "⚠ " : p.complete ? "✅ " : "👉 "}
+          {n.text}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          {!p.complete && (
+            <button type="button" className={btn.small} onClick={toRecord} data-testid="to-record">
+              途中でも記録を見る
+            </button>
+          )}
+          <button
+            type="button"
+            className={`rounded-xl px-6 py-3 text-base font-bold text-white shadow ${main}`}
+            onClick={() => (n.target === "record" ? toRecord() : onJump(n.target))}
+            data-testid={n.target === "record" ? "to-record-main" : "guide-jump"}
+          >
+            {n.button} →
+          </button>
+        </div>
+      </div>
+      {!p.complete && p.tasks.length > 0 && (
         <details>
           <summary className="cursor-pointer text-xs text-slate-700" data-testid="guide-missing-count">
-            まだ入っていない項目：{p.tasks.length}項目（押すと一覧）
+            まだ入っていない項目：{p.tasks.length}項目（押すと一覧・その欄へ移動）
           </summary>
-          {missingList}
+          <ul className="mt-1 flex max-h-28 flex-wrap gap-1.5 overflow-y-auto" data-testid="guide-missing">
+            {p.tasks.map((t) => (
+              <li key={t.key}>
+                <button type="button" className={btn.small} onClick={() => onJump(t)}>
+                  {t.label} へ
+                </button>
+              </li>
+            ))}
+          </ul>
         </details>
       )}
     </div>
+    </FixedBottom>
+  );
+}
+
+/** 画面の下に固定する。ポータルの中（横にメニューがある画面）でも、採点画面と同じ幅・位置に合わせる。
+ *  同じ高さの空きを本文の最後に置くので、いちばん下の説明や入力欄が隠れない。 */
+function FixedBottom({ children }: { children: ReactNode }) {
+  const holder = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState<{ left: number; width: number; h: number }>({ left: 0, width: 0, h: 0 });
+  useLayoutEffect(() => {
+    const measure = () => {
+      const r = holder.current?.getBoundingClientRect();
+      const h = bar.current?.offsetHeight ?? 0;
+      if (r) setBox((b) => (b.left === r.left && b.width === r.width && b.h === h ? b : { left: r.left, width: r.width, h }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (holder.current) ro.observe(holder.current);
+    if (bar.current) ro.observe(bar.current);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+  return (
+    <div ref={holder} style={{ height: box.h }} data-testid="bottom-space">
+      <div ref={bar} className="fixed bottom-0 z-40" style={box.width ? { left: box.left, width: box.width } : { left: 0, right: 0 }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+type Miss = { key: string; label: string; region?: RegionId; index?: "easi" | "pasi" };
+
+/** 指数（EASI/PASI）の未入力項目（部位を指定するとその部位だけ） */
+function indexMissing(prefix: "easi" | "pasi", m: Marks, region?: RegionId): Miss[] {
+  const signs = prefix === "easi" ? ["erythema", "papule", "excoriation", "lichen"] : ["erythema", "induration", "scale"];
+  const out: Miss[] = [];
+  for (const r of region ? [region] : REGION_IDS) {
+    const ak = `${prefix}.${r}.area`;
+    if (typeof m[ak] !== "number") out.push({ key: ak, label: `${REGION_LABEL[r]}の面積`, region: r, index: prefix });
+    if (m[ak] !== 0)
+      for (const sg of signs)
+        if (typeof m[`${prefix}.${r}.${sg}`] !== "number") out.push({ key: `${prefix}.${r}.${sg}`, label: `${REGION_LABEL[r]}の${SIGN_NAME[sg].replace(/（.*/, "")}`, region: r, index: prefix });
+  }
+  return out;
+}
+
+/** 採点結果の横棒（今回・前回）。未評価があれば位置を出さない */
+function ResultBars({ c, up, onJump }: { c: CaseState; up?: Up; onJump: (t: Task) => void }) {
+  const ms = metricsFor(c);
+  const a = current(c);
+  const val = (m: MetricId) => {
+    const v = metricFor(m, a, c.age);
+    return v.status === "value" ? v.value : null;
+  };
+  const jumper = (list: Miss[]) => (key: string) => {
+    const x = list.find((l) => l.key === key);
+    onJump({ key, label: x?.label ?? key, message: "", region: x?.region, index: x?.index });
+  };
+  const bars: ReactNode[] = [];
+  if (c.disease === "ad" && ms.includes("easi")) {
+    const miss = indexMissing("easi", a.marks);
+    bars.push(<ScoreBar key="easi" testId="bar-easi" title="EASI（全身合計 0〜72点）" max={72} ticks={[0, 7, 21, 50, 72]} value={val("easi")} bands={EASI_BANDS} bandSource={EASI_BAND_SOURCE} prev={previousPoints(c, "easi")} missing={miss} onJump={jumper(miss)} />);
+  }
+  if (c.disease === "ad" && ms.includes("headEasi")) {
+    const miss = indexMissing("easi", a.marks, "head");
+    const max = c.age !== null && c.age <= 7 ? 14.4 : 7.2;
+    bars.push(<ScoreBar key="head" testId="bar-headEasi" title={`頭頸部EASI（0〜${max}点）`} max={max} ticks={max > 10 ? [0, 4.8, 9.6, 14.4] : [0, 2.4, 4.8, 7.2]} value={val("headEasi")} prev={previousPoints(c, "headEasi")} missing={miss} onJump={jumper(miss)} />);
+  }
+  if (c.disease === "ad" && ms.includes("iga")) {
+    const miss: Miss[] = [{ key: "ad.iga", label: "IGA" }];
+    bars.push(<ScoreBar key="iga" testId="bar-iga" title="IGA（0〜4）" max={4} ticks={[0, 1, 2, 3, 4]} tickLabels={{ 0: "0 消失", 1: "1 ほぼ消失", 2: "2 軽症", 3: "3 中等症", 4: "4 重症" }} value={val("iga")} prev={previousPoints(c, "iga")} missing={miss} onJump={jumper(miss)} />);
+  }
+  if (c.disease === "pso") {
+    const miss = indexMissing("pasi", a.marks);
+    bars.push(<ScoreBar key="pasi" testId="bar-pasi" title="PASI（全身合計 0〜72点）" max={72} ticks={[0, 12, 24, 36, 48, 60, 72]} value={val("pasi")} prev={previousPoints(c, "pasi")} missing={miss} onJump={jumper(miss)} />);
+  }
+  const bsa = bsaNeed(c);
+  if (bsa && (c.disease === "pso" || ms.includes("bsa"))) {
+    const metric: MetricId = c.disease === "ad" ? "bsa" : "psoBsa";
+    const miss: Miss[] = [{ key: bsa.key, label: "BSA" }];
+    bars.push(<ScoreBar key="bsa" testId="bar-bsa" title="BSA（全身を100％とした割合・％）" unit="%" max={100} ticks={[0, 10, 25, 50, 75, 100]} value={val(metric)} prev={previousPoints(c, metric)} missing={miss} onJump={jumper(miss)} />);
+  }
+  if (!bars.length) return null;
+  return (
+    <Section title="採点結果（横棒で位置を確認）" sub="入力欄・部位スコア・合計・看護記録と同じ値です。評価が正しいかは、見本・所見の説明・計算の内訳を見て確かめてください（画面は正しさを判定しません）。">
+      <div className="space-y-3" data-testid="result-bars">
+        {bars}
+      </div>
+      {up && <PrevValues c={c} up={up} />}
+    </Section>
+  );
+}
+
+/** 前回の値（カルテから写す・任意）。横棒と記録に評価日とともに出す */
+function PrevValues({ c, up }: { c: CaseState; up: Up }) {
+  const prev = c.assessments.find((x) => x.tag === "経過評価");
+  const ms = metricsFor(c).filter((m) => ["easi", "headEasi", "iga", "bsa", "pasi", "psoBsa"].includes(m));
+  const setPrev = (fn: (a: Assessment) => Assessment) =>
+    up((s) => {
+      const has = s.assessments.find((x) => x.tag === "経過評価");
+      if (has) return { ...s, assessments: s.assessments.map((x) => (x.id === has.id ? fn(x) : x)) };
+      return { ...s, assessments: [...s.assessments, fn(newAssessment("経過評価"))] };
+    });
+  return (
+    <details className="rounded-lg bg-slate-50 p-2" data-testid="prev-values">
+      <summary className="cursor-pointer text-sm font-bold text-slate-800">前回の値を登録する（カルテから写す・任意）</summary>
+      <div className="mt-2 flex flex-wrap items-end gap-3">
+        <TextField label="前回の評価日" type="date" value={prev?.date ?? ""} onChange={(v) => setPrev((x) => ({ ...x, date: v }))} testId="prev-date" />
+        {ms.map((m) => (
+          <NumberField
+            key={m}
+            label={METRIC_LABEL[m]}
+            unit={METRIC_UNIT[m]}
+            min={0}
+            step={0.05}
+            width="w-24"
+            testId={`prev-${m}`}
+            value={prev?.manual?.[m] ?? null}
+            onChange={(n) =>
+              setPrev((x) => {
+                const manual = { ...(x.manual ?? {}) };
+                if (n === null) delete manual[m];
+                else manual[m] = n;
+                return { ...x, manual };
+              })
+            }
+          />
+        ))}
+      </div>
+      <p className="mt-1 text-xs text-slate-600">入れた値は横棒に「前回」として評価日とともに出し、看護記録にも載せます。空欄は表示しません。</p>
+    </details>
+  );
+}
+
+/** 部位を切り替えたあと、その部位の見出しと最初の入力欄が見える位置へ移動する */
+function focusRegion(prefix: string, region: RegionId, key: string) {
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      const head = document.querySelector<HTMLElement>(`[data-region-head="${prefix}-${region}"]`);
+      const el = document.querySelector<HTMLElement>(`[data-field="${key}"]`);
+      head?.scrollIntoView({ block: "start" });
+      if (!el) return;
+      const target = el.querySelector<HTMLElement>("input:not([disabled]), button[data-value]:not([disabled])");
+      target?.focus({ preventScroll: true });
+      el.classList.add("ring-4", "ring-amber-300");
+      setTimeout(() => el.classList.remove("ring-4", "ring-amber-300"), 1600);
+      // 入力欄が画面下の固定ボタンに隠れるときは、見える位置まで動かす
+      const bar = document.querySelector<HTMLElement>("[data-testid=guide]");
+      const r = el.getBoundingClientRect();
+      const limit = window.innerHeight - (bar?.offsetHeight ?? 0) - 8;
+      if (r.top + Math.min(r.height, 120) > limit) el.scrollIntoView({ block: "center" });
+    }),
   );
 }
 
@@ -275,26 +448,22 @@ function ScoreStep({ c, up, go }: { c: CaseState; up: Up; go: (i: number) => voi
     }));
   const setA = (patch: Partial<typeof a>) => up((s) => ({ ...s, assessments: s.assessments.map((x) => (x.tag === "今回" ? { ...x, ...patch } : x)) }));
   const jump = (t: Task) => {
-    if (t.region) setRegion(t.region);
-    focusField(t.key);
+    if (t.region) {
+      setRegion(t.region);
+      focusRegion(t.index ?? "easi", t.region, t.key);
+    } else focusField(t.key);
   };
   if (!c.disease) return <p className="rounded-lg bg-amber-50 p-3">先に「1. 疾患・薬剤を選ぶ」で疾患を選んでください。</p>;
-  const p = nurseProgress(c);
   return (
     <div className="space-y-4">
-      <Guide c={c} onJump={jump} />
       <div className="flex flex-wrap items-end gap-3 rounded-lg bg-slate-50 p-3">
         <TextField label="評価日" type="date" value={a.date} onChange={(v) => setA({ date: v })} testId="eval-date" />
         <TextField label="評価者（職種など）" value={a.evaluator ?? ""} onChange={(v) => setA({ evaluator: v })} placeholder="例：看護師" />
         <p className="text-xs text-slate-600">入力はこのPCのブラウザ内に自動保存されます（外部には送りません）。</p>
       </div>
-      <ScoreSheet disease={c.disease} metrics={metricsFor(c)} marks={a.marks} setMark={setMark} age={c.age} plannedStart={c.plan.plannedStart} region={region} setRegion={setRegion} />
-      <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 p-3 ${p.complete ? "border-emerald-500 bg-emerald-50" : "border-slate-200 bg-white"}`}>
-        <p className="text-sm font-bold">{p.complete ? "採点が完了しました。看護記録をコピーできます" : `まだ ${p.tasks.length} 項目が未評価です（未評価のままでも記録はコピーできます。0点にはなりません）`}</p>
-        <button type="button" className={btn.primary} onClick={() => go(2)} data-testid="to-record">
-          看護記録をコピーへ →
-        </button>
-      </div>
+      <ScoreSheet disease={c.disease} metrics={metricsFor(c)} marks={a.marks} setMark={setMark} age={c.age} plannedStart={c.plan.plannedStart} region={region} setRegion={setRegion} bsa={bsaNeed(c)} bsaConflict={bsaConflict(c)} />
+      <ResultBars c={c} up={up} onJump={jump} />
+      <BottomBar c={c} onJump={jump} toRecord={() => go(2)} />
     </div>
   );
 }
@@ -304,9 +473,9 @@ function RecordStep({ c, go }: { c: CaseState; go: (i: number) => void }) {
   const text = buildNurseRecord(c);
   return (
     <div className="space-y-3">
-      {!p.complete && (
+      {p.tasks.length > 0 && (
         <div className="space-y-2 rounded-xl border-2 border-amber-400 bg-amber-50 p-3 text-sm" data-testid="record-incomplete">
-          <p className="font-bold">未評価の項目が {p.tasks.length} 項目あります。全身合計は確定値として記録していません。</p>
+          <p className="font-bold">未評価の項目が {p.tasks.length} 項目あります（{p.tasks.slice(0, 4).map((t) => t.label).join("、")}{p.tasks.length > 4 ? " ほか" : ""}）。未評価がある合計は確定値として記録していません。</p>
           <button type="button" className={btn.secondary} onClick={() => go(1)}>
             採点に戻る
           </button>
@@ -317,7 +486,13 @@ function RecordStep({ c, go }: { c: CaseState; go: (i: number) => void }) {
           初回導入時のスコアが未入力です（摘要欄に記載する値）。「1. 疾患・薬剤を選ぶ」で、カルテ・紹介状から写してください。
         </p>
       )}
-      <CopyBox title="看護師の観察・評価記録" who="看護記録に貼り付けます" text={text} testId="out-nurse" />
+      {p.warnings.length > 0 && (
+        <p className="rounded-lg bg-rose-50 p-2 text-sm font-bold text-rose-900" data-testid="record-conflict">
+          ⚠ {p.warnings.join("、")}
+        </p>
+      )}
+      <CopyBox title="看護師の観察・評価記録" who="内容を確認してから、看護記録に貼り付けます" text={text} testId="out-nurse" />
+      <ResultBars c={c} onJump={() => go(1)} />
     </div>
   );
 }

@@ -28,7 +28,8 @@ import {
 } from "@/lib/bioscore/engine";
 import { TERM_BY_ID } from "@/data/bioscore/terms";
 import { approvedFor, type ImageTopic } from "@/data/bioscore/photos";
-import { REGION_SCOPE } from "@/lib/bioscore/nurse";
+import { REGION_SCOPE, BSA_CONFLICT_TEXT, regionState, type BsaNeed } from "@/lib/bioscore/nurse";
+import { BsaCounter } from "@/components/bioscore/BsaCounter";
 
 type SetMark = (key: string, v: Mark | undefined) => void;
 
@@ -39,6 +40,27 @@ const SIGN_INFO: Record<string, { term: string; label: string; topic: ImageTopic
   lichen: { term: "lichen", label: "苔癬化（皮膚の厚み・ごわごわ）", topic: "lichen" },
   induration: { term: "induration", label: "浸潤（厚み・硬さ）", topic: "induration" },
   scale: { term: "scale", label: "鱗屑（皮膚の粉・かさぶた状のはがれ）", topic: "scale" },
+};
+
+const DEG_EASI: Record<number, string> = { 0: "なし", 1: "軽度", 1.5: "軽度〜中等度", 2: "中等度", 2.5: "中等度〜高度", 3: "高度" };
+const DEG_PASI: Record<number, string> = { 0: "なし", 1: "軽度", 2: "中等度", 3: "高度", 4: "極めて高度" };
+
+/** 点数の選択肢に並べる「程度」と「短い判断の目安」 */
+function signHints(termId: string, values: number[], deg: Record<number, string>): Record<number, { deg: string; hint?: string }> {
+  const lv = TERM_BY_ID[termId]?.levels ?? [];
+  const txt = (n: number) => lv.find((l) => l.score === String(n))?.text;
+  return Object.fromEntries(
+    values.map((n) => [n, { deg: deg[n] ?? "", hint: Number.isInteger(n) ? txt(n) : `${Math.floor(n)}と${Math.ceil(n)}の間で迷うとき` }]),
+  );
+}
+
+/** IGA の程度と目安（validated IGA for AD〔vIGA-AD〕の定義を短くしたもの） */
+const IGA_HINTS: Record<number, { deg: string; hint: string }> = {
+  0: { deg: "消失", hint: "炎症の所見なし" },
+  1: { deg: "ほぼ消失", hint: "赤み・盛り上がりがかろうじて分かる" },
+  2: { deg: "軽症", hint: "赤み・盛り上がりは軽いが、はっきりある" },
+  3: { deg: "中等症", hint: "赤み・盛り上がりがはっきり分かる" },
+  4: { deg: "重症", hint: "赤み・盛り上がりが強い。じくじく・かさぶたのことも" },
 };
 
 /** 0〜3（PASIは0〜4）の参考画像を横並びに表示。選んだ点数と同じ点数の見本だけを枠で囲む */
@@ -70,7 +92,10 @@ export function ReferenceStrip({ topic, max, title, selected }: { topic: ImageTo
             data-selected={isSel(s.score) ? "true" : undefined}
             className={`rounded-lg border-2 p-0.5 text-left ${isSel(s.score) ? "border-teal-600 bg-teal-50" : "border-transparent"}`}
           >
-            <SkinIllustration f={s.f} label={`${s.label}${isSel(s.score) ? "（選択中）" : ""}`} className="[&_figcaption]:text-[10px]" />
+            <span className="relative block">
+              <span className="absolute left-1 top-1 z-10 rounded bg-white/85 px-1 text-[9px] font-bold text-slate-700">模式図</span>
+              <SkinIllustration f={s.f} label={`${s.label}${isSel(s.score) ? "（選択中）" : ""}`} className="[&_figcaption]:text-[10px]" />
+            </span>
           </button>
         ))}
       </div>
@@ -80,7 +105,10 @@ export function ReferenceStrip({ topic, max, title, selected }: { topic: ImageTo
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="zoom-samples">
             {samples.map((s, i) => (
               <div key={i} className={`space-y-1 rounded-lg border-2 p-1 ${isSel(s.score) ? "border-teal-600 bg-teal-50" : "border-transparent"}`} data-sample-score={s.score} data-selected={isSel(s.score) ? "true" : undefined}>
-                <SkinIllustration f={s.f} label={`${s.label}${isSel(s.score) ? "（選択中）" : ""}`} />
+                <span className="relative block">
+                  <span className="absolute left-1 top-1 z-10 rounded bg-white/85 px-1.5 text-[11px] font-bold text-slate-700">模式図</span>
+                  <SkinIllustration f={s.f} label={`${s.label}${isSel(s.score) ? "（選択中）" : ""}`} />
+                </span>
                 {termLevels?.find((l) => s.score !== undefined && l.score === String(s.score)) && <p className="text-xs text-slate-700">{termLevels.find((l) => l.score === String(s.score))!.text}</p>}
               </div>
             ))}
@@ -95,9 +123,10 @@ export function ReferenceStrip({ topic, max, title, selected }: { topic: ImageTo
               {approved.map((a) => (
                 <figure key={a.id} className="text-xs">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={a.path} alt={`${title} ${a.score}点（院内承認済み）`} className="rounded" />
+                  <img src={a.path} alt={`${title} ${a.score}点（参考写真）`} className="rounded" />
                   <figcaption>
-                    {a.score}点・承認 {a.approvedBy} {a.approvedDate}・評価日 {a.evalDate}
+                    <span className="mr-1 rounded bg-emerald-200 px-1 font-bold">参考写真</span>
+                    {title} {a.score}点・点数を決めた人 {a.approvedBy} {a.approvedDate}・評価日 {a.evalDate}
                   </figcaption>
                 </figure>
               ))}
@@ -128,19 +157,11 @@ function SignRow({ prefix, region, sign, marks, setMark, disabled }: { prefix: "
         <MarkPicker
           value={v}
           values={prefix === "easi" ? EASI_SEVERITY_VALUES : PASI_SEVERITY_VALUES}
+          hints={signHints(info.term, prefix === "easi" ? EASI_SEVERITY_VALUES : PASI_SEVERITY_VALUES, prefix === "easi" ? DEG_EASI : DEG_PASI)}
           onChange={(nv) => setMark(key, nv)}
           disabled={disabled}
           testId={`pick-${key}`}
         />
-        {t?.levels && (
-          <ul className="grid grid-cols-2 gap-x-3 text-xs text-slate-700 sm:grid-cols-4">
-            {t.levels.slice(0, max + 1).map((l) => (
-              <li key={l.score}>
-                <b>{l.score}</b>：{l.text}
-              </li>
-            ))}
-          </ul>
-        )}
         {t && t.touch.need !== "不要" && (
           <p className="rounded bg-amber-100 px-2 py-1 text-xs text-amber-900">
             ✋ 触診{t.touch.need}：{t.touch.text}
@@ -166,7 +187,7 @@ function AreaRow({ prefix, region, marks, setMark, disabled }: { prefix: "easi" 
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1 rounded-lg bg-white p-2">
-          <p className="text-sm font-bold">① 病変の割合（％）</p>
+          <p className="text-sm font-bold">① 部位内の病変の割合（単位：％）</p>
           <NumberField
             label=""
             unit="%"
@@ -185,7 +206,7 @@ function AreaRow({ prefix, region, marks, setMark, disabled }: { prefix: "easi" 
           </p>
         </div>
         <div className="space-y-1 rounded-lg bg-white p-2">
-          <p className="text-sm font-bold">② 面積スコア（％から自動換算・0〜6）</p>
+          <p className="text-sm font-bold">② 面積スコア（0〜6の点数・単位なし。①から自動換算）</p>
           <p className="text-2xl font-bold" data-testid={`areascore-${key}`}>
             {isNum(v) ? v : "未評価"}
           </p>
@@ -203,7 +224,7 @@ function AreaRow({ prefix, region, marks, setMark, disabled }: { prefix: "easi" 
         disabled={disabled}
         testId={`pick-${key}`}
       />
-      <p className="text-xs text-slate-600">0は「観察して病変がなかった」ことです。見ていないときは空欄（未評価）のままにします。</p>
+      <p className="text-xs text-slate-600">0は「観察して病変がなかった」ことです。見ていないときは空欄（未評価）のままにします。この％は{REGION_LABEL[region]}の中での割合で、全身のBSAとは別です（BSAはここから計算しません）。</p>
     </div>
   );
 }
@@ -237,7 +258,10 @@ export function IndexSheet({ prefix, marks, setMark, age, disabled, region: ctrl
                 >
                   <span className="mr-1 inline-block h-3 w-3 rounded" style={{ background: REGION_COLOR[r].fill }} />
                   {REGION_LABEL[r]}
-                  <span className="ml-1 text-xs font-normal">{rr.status === "done" ? `✔ ${fmt(rr.score!)}` : "未完了"}</span>
+                  <span className="ml-1 text-xs font-normal" data-testid={`region-state-${r}`}>
+                    {regionState(prefix, marks, r)}
+                    {rr.status === "done" ? ` ${fmt(rr.score!)}` : ""}
+                  </span>
                 </button>
               );
             })}
@@ -246,7 +270,7 @@ export function IndexSheet({ prefix, marks, setMark, age, disabled, region: ctrl
         </div>
       </div>
       <div className="space-y-2">
-        <h4 className="text-sm font-bold text-slate-900">
+        <h4 className="scroll-mt-4 text-sm font-bold text-slate-900" data-region-head={`${prefix}-${region}`}>
           {REGION_LABEL[region]}の採点（係数 ×{prefix === "easi" ? easiMultiplier(region, age) : PASI_MULTIPLIER[region]}）
         </h4>
         <AreaRow prefix={prefix} region={region} marks={marks} setMark={setMark} disabled={disabled} />
@@ -322,7 +346,7 @@ export function CalcTable({ prefix, marks, age }: { prefix: "easi" | "pasi"; mar
 const IGA_LABELS = ["0 消失", "1 ほぼ消失", "2 軽症", "3 中等症", "4 重症"];
 const PGA_LABELS = ["0 消失", "1 ほぼ消失", "2 軽症", "3 中等症", "4 重症"];
 
-function SingleItem({ k, title, term, values, labels, marks, setMark, disabled, note, topic }: { k: string; title: string; term?: string; values: number[]; labels?: string[]; marks: Marks; setMark: SetMark; disabled?: boolean; note?: string; topic?: ImageTopic }) {
+function SingleItem({ k, title, term, values, labels, hints, marks, setMark, disabled, note, topic }: { k: string; title: string; term?: string; values: number[]; labels?: string[]; hints?: Record<number, { deg: string; hint?: string }>; marks: Marks; setMark: SetMark; disabled?: boolean; note?: string; topic?: ImageTopic }) {
   return (
     <div className="grid gap-3 rounded-xl border border-slate-200 bg-white p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]" data-field={k}>
       <div className="space-y-2">
@@ -330,7 +354,7 @@ function SingleItem({ k, title, term, values, labels, marks, setMark, disabled, 
           <span className="text-base">{term ? <TermWord id={term}>{title}</TermWord> : <b>{title}</b>}</span>
           <MarkBadge v={marks[k]} />
         </div>
-        <MarkPicker value={marks[k]} values={values} onChange={(v) => setMark(k, v)} disabled={disabled} testId={`pick-${k}`} labels={labels ? Object.fromEntries(values.map((v, i) => [v, labels[i].replace(/^\d+ /, "")])) : undefined} />
+        <MarkPicker value={marks[k]} values={values} onChange={(v) => setMark(k, v)} disabled={disabled} testId={`pick-${k}`} hints={hints} labels={labels ? Object.fromEntries(values.map((v, i) => [v, labels[i].replace(/^\d+ /, "")])) : undefined} />
         {note && <p className="text-xs text-slate-600">{note}</p>}
         {term && <TermHelp id={term} />}
       </div>
@@ -352,6 +376,44 @@ function NumberItem({ k, title, term, unit, max, marks, setMark, disabled, child
       </div>
       {children}
       {term && <TermHelp id={term} />}
+    </div>
+  );
+}
+
+/** BSA：全身を100％とした割合。空欄＝未評価。必要な理由・手のひらで数える・矛盾の表示 */
+function BsaItem({ k, what, marks, setMark, disabled, need, conflict }: { k: string; what: string; marks: Marks; setMark: SetMark; disabled?: boolean; need?: BsaNeed | null; conflict?: boolean }) {
+  const v = marks[k];
+  return (
+    <div className={`space-y-2 rounded-xl border-2 bg-white p-3 ${conflict ? "border-rose-400" : "border-slate-200"}`} data-field={k}>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-base">
+          <TermWord id="bsa">BSA</TermWord>（全身を100％とした{what}の割合・単位：％）
+        </span>
+        <MarkBadge v={v} unit="%" />
+        {need && (
+          <span className={`rounded px-2 py-0.5 text-xs font-bold ${need.required ? "bg-amber-200 text-amber-900" : "bg-slate-100 text-slate-700"}`} data-testid="bsa-need">
+            {need.required ? "この記録では必須" : "任意"}
+          </span>
+        )}
+      </div>
+      {need && (
+        <p className="text-xs text-slate-700" data-testid="bsa-reason">
+          {need.reason}
+          {need.srcTitle && <span className="ml-1 text-slate-500">（出典：{need.srcTitle}）</span>}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <NumberField label="値" unit="%" min={0} max={100} value={isNum(v) ? v : null} onChange={(n) => setMark(k, n === null ? undefined : n)} disabled={disabled} testId={`num-${k}`} />
+        <span className="text-xs text-slate-600">空欄＝未評価。観察して病変がなかったときだけ 0 を入れます。</span>
+      </div>
+      {conflict && (
+        <p className="rounded-lg bg-rose-50 p-2 text-sm font-bold text-rose-900" data-testid="bsa-conflict">
+          ⚠ {BSA_CONFLICT_TEXT}
+        </p>
+      )}
+      <BsaCounter disabled={disabled} onUse={(n) => setMark(k, n)} />
+      <p className="text-xs text-slate-600">EASI（PASI）の部位内％・面積スコアとは基準が違います。EASIの合計や面積スコアからBSAを計算することはしません。</p>
+      <TermHelp id="bsa" />
     </div>
   );
 }
@@ -383,7 +445,7 @@ function ThreeDays({ prefix, title, term, max, unit, marks, setMark, disabled, d
 }
 
 /** 疾患・必要な指標に合わせた採点シート */
-export function ScoreSheet({ disease, metrics, marks, setMark, age, disabled, plannedStart, region, setRegion }: { disease: DiseaseId; metrics: MetricId[]; marks: Marks; setMark: SetMark; age: number | null; disabled?: boolean; plannedStart?: string; region?: RegionId; setRegion?: (r: RegionId) => void }) {
+export function ScoreSheet({ disease, metrics, marks, setMark, age, disabled, plannedStart, region, setRegion, bsa, bsaConflict }: { disease: DiseaseId; metrics: MetricId[]; marks: Marks; setMark: SetMark; age: number | null; disabled?: boolean; plannedStart?: string; region?: RegionId; setRegion?: (r: RegionId) => void; bsa?: BsaNeed | null; bsaConflict?: boolean }) {
   const has = (m: MetricId) => metrics.includes(m);
   const dates = plannedStart
     ? [-2, -1, 0].map((d) => {
@@ -395,7 +457,7 @@ export function ScoreSheet({ disease, metrics, marks, setMark, age, disabled, pl
   return (
     <div className="space-y-4">
       {disease === "ad" && (has("iga") || has("easi")) && (
-        <SingleItem k="ad.iga" title="IGA（全体の重症度）" term="iga" values={[0, 1, 2, 3, 4]} labels={IGA_LABELS} marks={marks} setMark={setMark} disabled={disabled} topic="iga" note="全身をひと目見た全体の印象で1つ選ぶ（いちばん悪い部位ではない）。" />
+        <SingleItem k="ad.iga" title="IGA（全体の重症度）" term="iga" values={[0, 1, 2, 3, 4]} labels={IGA_LABELS} hints={IGA_HINTS} marks={marks} setMark={setMark} disabled={disabled} topic="iga" note="全身をひと目見た全体の印象で1つ選ぶ（いちばん悪い部位ではない）。" />
       )}
       {disease === "ad" && has("easi") && (
         <div className="space-y-2">
@@ -405,11 +467,7 @@ export function ScoreSheet({ disease, metrics, marks, setMark, age, disabled, pl
           <IndexSheet prefix="easi" marks={marks} setMark={setMark} age={age} disabled={disabled} region={region} setRegion={setRegion} />
         </div>
       )}
-      {disease === "ad" && has("bsa") && (
-        <NumberItem k="ad.bsa" title="BSA（全身の体表面積に占める病変の割合）" term="bsa" unit="%" max={100} marks={marks} setMark={setMark} disabled={disabled}>
-          <p className="text-xs text-slate-600">全身を100%として数える（EASIの部位面積とは別）。患者さんの手のひら（指を含む）1枚＝約1%。</p>
-        </NumberItem>
-      )}
+      {disease === "ad" && has("bsa") && <BsaItem k="ad.bsa" what="病変" marks={marks} setMark={setMark} disabled={disabled} need={bsa} conflict={bsaConflict} />}
       {disease === "ad" && (has("nrsMin3d") || has("itchMin3d")) && (
         <div className="space-y-2">
           {has("nrsMin3d") && <ThreeDays prefix="nrs" title="そう痒NRS（0〜10）" term="nrs" max={10} marks={marks} setMark={setMark} disabled={disabled} dates={dates} />}
@@ -438,7 +496,7 @@ export function ScoreSheet({ disease, metrics, marks, setMark, age, disabled, pl
             </h4>
             <IndexSheet prefix="pasi" marks={marks} setMark={setMark} age={age} disabled={disabled} region={region} setRegion={setRegion} />
           </div>
-          <NumberItem k="pso.bsa" title="BSA（全身の体表面積に占める皮疹の割合）" term="bsa" unit="%" max={100} marks={marks} setMark={setMark} disabled={disabled} />
+          <BsaItem k="pso.bsa" what="皮疹" marks={marks} setMark={setMark} disabled={disabled} need={bsa} conflict={bsaConflict} />
           <SingleItem k="pso.pga" title="PGA（医師による全般評価）" values={[0, 1, 2, 3, 4]} labels={PGA_LABELS} marks={marks} setMark={setMark} disabled={disabled} note="段階の定義は院内で使う版に合わせる。判断できないときは空欄（未評価）のまま。" />
         </>
       )}
