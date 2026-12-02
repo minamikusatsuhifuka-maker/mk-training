@@ -41,7 +41,7 @@ function adCase(over: Partial<CaseState> = {}): CaseState {
     diagnosis: "アトピー性皮膚炎",
     age: 35,
     weight: 60,
-    plan: { drugId: "dupixent", spec: "300mgシリンジ", initialMg: 600, maintMg: 300, intervalWeeks: 2, plannedStart: "2026-12-10", route: "in" },
+    plan: { drugId: "dupixent", spec: "300mgペン", initialMg: 600, maintMg: 300, intervalWeeks: 2, plannedStart: "2026-12-10", route: "in" },
     prior: { topical: "ストロングステロイド外用", topicalWeeks: 30, oral: "", oralWeeks: null, shortReason: "", priorReq: "前治療要件ア（成人）" },
     doctorReq: "施設要件ア（皮膚科5年以上・成人小児）",
     facilityChecked: true,
@@ -464,7 +464,7 @@ test("採点の見直し：食い違いがなければ0件、IGAとEASI・面積
 
 test("看護記録：規格を載せる。スイッチの記録には※の注記を付けない", () => {
   const c = adCase();
-  assert.match(buildNurseRecord(c), /予定薬剤：デュピクセント（300mgシリンジ）/);
+  assert.match(buildNurseRecord(c), /予定薬剤：デュピクセント（300mgペン）/);
   c.plan.spec = "";
   assert.match(buildNurseRecord(c), /予定薬剤：デュピクセント　/);
   assert.match(buildNurseRecord(c), /※未評価の項目は0点/);
