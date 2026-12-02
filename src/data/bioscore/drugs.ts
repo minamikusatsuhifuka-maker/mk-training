@@ -231,13 +231,13 @@ export const DRUGS: DrugDef[] = [
         ageText: "生後6か月以上（小児は体重5kg以上）",
         ageStatus: "確認済",
         ageSrc: "dupiGL",
-        specs: ["300mgペン", "200mgペン"], // 院内で採用している規格（ペン型のみ・2026-12-03 院長の指示）
+        specs: ["300mgシリンジ", "300mgペン", "200mgシリンジ"],
         regimens: [
-          { label: "成人", minAge: 18, spec: "300mgペン", initialMg: 600, maintMg: 300, intervalWeeks: 2, text: "初回600mg、以後300mgを2週間隔", src: "dupiRece", status: "確認済" },
-          { label: "小児 5〜15kg未満", maxAgeEx: 18, minWeight: 5, maxWeightEx: 15, spec: "200mgペン", initialMg: 200, maintMg: 200, intervalWeeks: 4, text: "200mgを4週間隔", src: "dupiRece", status: "確認済" },
-          { label: "小児 15〜30kg未満", maxAgeEx: 18, minWeight: 15, maxWeightEx: 30, spec: "300mgペン", initialMg: 300, maintMg: 300, intervalWeeks: 4, text: "300mgを4週間隔", src: "dupiRece", status: "確認済" },
-          { label: "小児 30〜60kg未満", maxAgeEx: 18, minWeight: 30, maxWeightEx: 60, spec: "200mgペン", initialMg: 400, maintMg: 200, intervalWeeks: 2, text: "初回400mg、以後200mgを2週間隔", src: "dupiRece", status: "確認済" },
-          { label: "小児 60kg以上", maxAgeEx: 18, minWeight: 60, spec: "300mgペン", initialMg: 600, maintMg: 300, intervalWeeks: 2, text: "初回600mg、以後300mgを2週間隔", src: "dupiRece", status: "確認済" },
+          { label: "成人", minAge: 18, spec: "300mgシリンジ／ペン", initialMg: 600, maintMg: 300, intervalWeeks: 2, text: "初回600mg、以後300mgを2週間隔", src: "dupiRece", status: "確認済" },
+          { label: "小児 5〜15kg未満", maxAgeEx: 18, minWeight: 5, maxWeightEx: 15, spec: "200mgシリンジ", initialMg: 200, maintMg: 200, intervalWeeks: 4, text: "200mgを4週間隔", src: "dupiRece", status: "確認済" },
+          { label: "小児 15〜30kg未満", maxAgeEx: 18, minWeight: 15, maxWeightEx: 30, spec: "300mgシリンジ", initialMg: 300, maintMg: 300, intervalWeeks: 4, text: "300mgを4週間隔", src: "dupiRece", status: "確認済" },
+          { label: "小児 30〜60kg未満", maxAgeEx: 18, minWeight: 30, maxWeightEx: 60, spec: "200mgシリンジ", initialMg: 400, maintMg: 200, intervalWeeks: 2, text: "初回400mg、以後200mgを2週間隔", src: "dupiRece", status: "確認済" },
+          { label: "小児 60kg以上", maxAgeEx: 18, minWeight: 60, spec: "300mgシリンジ", initialMg: 600, maintMg: 300, intervalWeeks: 2, text: "初回600mg、以後300mgを2週間隔", src: "dupiRece", status: "確認済" },
         ],
         requiredMetrics: ["iga", "easi", "headEasi", "bsa"],
         criteria: ADT_CRITERIA,
@@ -280,7 +280,7 @@ export const DRUGS: DrugDef[] = [
         minAge: 18,
         ageText: "公式資料で未確認（成人として仮表示）",
         ageStatus: "公式資料確認",
-        specs: ["300mgペン"], // 院内で採用している規格（ペン型のみ・2026-12-03 院長の指示）
+        specs: ["300mgシリンジ", "300mgペン"],
         regimens: [{ label: "公式資料確認", spec: "300mg", initialMg: 600, maintMg: 300, intervalWeeks: 2, text: "結節性痒疹の用法・用量は公式資料で未確認", status: "公式資料確認" }],
         requiredMetrics: ["pnCount", "igaPnS", "nrs", "itch"],
         criteria: [],
