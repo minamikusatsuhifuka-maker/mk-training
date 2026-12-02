@@ -6,7 +6,7 @@ import { calcIndex, classifyEvent, compare, change, areaScoreFromPct, metricOf, 
 import { buildChecks, buildOutputs, emptyCase, newAssessment, newCourse, current, eventOf, type CaseState } from "@/lib/bioscore/case";
 import { indicationOf } from "@/data/bioscore/drugs";
 import { approvedFor, photoIssues, type TeachingImage } from "@/data/bioscore/photos";
-import { BSA_CONFLICT_TEXT, selfChecks, MANUAL_CHECKS, bsaNeed, buildNurseRecord, nextAction, nextStepText, nurseProgress, regionState, sanitizeCase } from "@/lib/bioscore/nurse";
+import { BSA_CONFLICT_TEXT, scoreReview, selfChecks, MANUAL_CHECKS, bsaNeed, buildNurseRecord, nextAction, nextStepText, nurseProgress, regionState, sanitizeCase } from "@/lib/bioscore/nurse";
 import { EASI_BANDS, bandOf } from "@/components/bioscore/ScoreBar";
 
 type T = { name: string; fn: () => void };
@@ -328,7 +328,7 @@ test("看護師：過去に「医師確認」で保存された項目は未評�
   assert.match(buildNurseRecord(s2), /紅斑未評価/);
 });
 
-test("看護師：バイオスイッチの記録に初回導入時のスコアと院内の目安を載せる", () => {
+test("看護師：バイオスイッチの記録に初回導入時のスコアを載せる（※の注記は付けない）", () => {
   const c = adCase({ entry: "switch" });
   const d = newCourse("dupixent");
   d.startDate = "2023-04-01";
@@ -342,7 +342,7 @@ test("看護師：バイオスイッチの記録に初回導入時のスコア�
   assert.match(rec, /1剤目：デュピクセント　初回導入日：2023-04-01/);
   assert.match(rec, /IGA 4・EASI 32・頭頸部EASI 3\.2・BSA（体表面積） 60%/);
   assert.match(rec, /今回（スイッチ時）のスコア/);
-  assert.match(rec, /EASI 3〜7 程度でよい/);
+  assert.doesNotMatch(rec, /※/); // スイッチの記録には※の注記を付けない（院内の指示）
   f.scoreUnknown = true;
   assert.match(buildNurseRecord(c), /スコア：不明/);
 });
@@ -439,6 +439,37 @@ test("自己確認：入力から分かる項目は自動で、看護師のチ�
   assert.match(items.find((x) => x.id === "regions")!.detail!, /下肢/);
   current(c).selfCheck = Object.fromEntries(MANUAL_CHECKS.map((x) => [x.id, true]));
   assert.match(buildNurseRecord(c), new RegExp(`${MANUAL_CHECKS.length}項目中${MANUAL_CHECKS.length}項目`));
+});
+
+test("採点の見直し：食い違いがなければ0件、IGAとEASI・面積と症状・BSAの食い違いを知らせる", () => {
+  const c = adCase();
+  let rv = scoreReview(c);
+  assert.equal(rv.ready, true);
+  assert.deepEqual(rv.items.map((x) => x.id), []);
+  assert.match(buildNurseRecord(c), /採点の見直し（入力どうしの食い違い）：なし/);
+  current(c).marks["ad.iga"] = 1; // EASI 18.75（中等症）なのに IGA 1
+  rv = scoreReview(c);
+  assert.ok(rv.items.some((x) => x.id === "iga-easi"));
+  current(c).marks["ad.iga"] = 3;
+  for (const s of ["erythema", "papule", "excoriation", "lichen"]) current(c).marks[`easi.head.${s}`] = 0;
+  rv = scoreReview(c);
+  assert.ok(rv.items.some((x) => x.id === "zero-head"));
+  assert.equal(selfChecks(c).find((x) => x.id === "review")!.ok, false);
+  const d = adCase();
+  current(d).marks["ad.bsa"] = 95;
+  assert.ok(scoreReview(d).items.some((x) => x.id === "bsa-area"));
+  delete current(d).marks["easi.lower.lichen"];
+  assert.equal(scoreReview(d).ready, false); // 採点が終わるまでは出さない
+});
+
+test("看護記録：規格を載せる。スイッチの記録には※の注記を付けない", () => {
+  const c = adCase();
+  assert.match(buildNurseRecord(c), /予定薬剤：デュピクセント（300mgシリンジ）/);
+  c.plan.spec = "";
+  assert.match(buildNurseRecord(c), /予定薬剤：デュピクセント　/);
+  assert.match(buildNurseRecord(c), /※未評価の項目は0点/);
+  const sw = adCase({ entry: "switch" });
+  assert.doesNotMatch(buildNurseRecord(sw), /※/);
 });
 
 // ------------------------------------------------------------------
