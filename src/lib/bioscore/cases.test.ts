@@ -387,6 +387,7 @@ test("BSA：皮疹ありで BSA 0% は矛盾として案内し、完了にしな
   assert.equal(n.text, BSA_CONFLICT_TEXT);
   assert.equal(typeof n.target === "object" && n.target.key, "ad.bsa");
   assert.match(buildNurseRecord(c), /要見直し：皮疹あり・BSA0％/);
+  assert.equal(nextStepText(p).headline, BSA_CONFLICT_TEXT); // 未入力がなく矛盾だけのときも案内が出る（画面が止まらない）
 });
 
 test("画面下の案内：部位ごとに「次は、両腕と手を評価する」など、入力不足は具体的に", () => {

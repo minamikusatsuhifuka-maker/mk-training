@@ -7,7 +7,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ALL_DRUGS, SWITCH_MEMO, eligibility, indicationOf } from "@/data/bioscore/drugs";
 import { METRIC_LABEL, METRIC_UNIT, REGION_IDS, REGION_LABEL, type Mark, type Marks, type MetricId, type RegionId } from "@/lib/bioscore/engine";
 import { current, firstAssessment, metricFor, metricsFor, newAssessment, newCourse, type Assessment, type CaseState, type Course } from "@/lib/bioscore/case";
-import { SIGN_NAME, bsaConflict, bsaNeed, buildNurseRecord, firstMetrics, firstState, nextAction, nurseProgress, previousPoints, regionState, type Task } from "@/lib/bioscore/nurse";
+import { SIGN_NAME, bsaConflict, bsaNeed, buildNurseRecord, firstMetrics, firstState, nextAction, nextStepText, nowDoing, nurseProgress, previousPoints, regionState, type Task } from "@/lib/bioscore/nurse";
 import { EASI_BANDS, EASI_BAND_SOURCE, ScoreBar } from "@/components/bioscore/ScoreBar";
 import { ScoreSheet } from "@/components/bioscore/ScoreSheet";
 import { CopyBox, FactLine, NumberField, Section, TextField, btn } from "@/components/bioscore/ui";
@@ -28,8 +28,9 @@ function focusField(key: string) {
     requestAnimationFrame(() => {
       const el = document.querySelector<HTMLElement>(`[data-field="${key}"]`);
       if (!el) return;
-      el.scrollIntoView({ block: "center" });
       const target = el.querySelector<HTMLElement>("input:not([disabled]), button[data-value]:not([disabled])");
+      // 入力欄そのものを画面の中央へ（説明の長い欄でも入力欄が見えるように）
+      (target ?? el).scrollIntoView({ block: "center" });
       target?.focus({ preventScroll: true });
       el.classList.add("ring-4", "ring-amber-300");
       setTimeout(() => el.classList.remove("ring-4", "ring-amber-300"), 1600);
@@ -212,8 +213,47 @@ function FirstScores({ c, up }: { c: CaseState; up: Up }) {
   );
 }
 
+/** 採点画面の上に出す案内（前の版と同じ：次にすること・未入力の一覧） */
+function TopGuide({ c, onJump, active }: { c: CaseState; onJump: (t: Task) => void; active: string | null }) {
+  const p = nurseProgress(c);
+  const n = nextStepText(p);
+  return (
+    <div className={`space-y-2 rounded-xl border-2 p-3 ${p.complete && !p.warnings.length ? "border-emerald-500 bg-emerald-50" : "border-amber-400 bg-amber-50"}`} data-testid="guide-top">
+      <p className="text-sm text-slate-800" data-testid="now-doing-top">
+        <span className="mr-1 rounded bg-sky-700 px-1.5 py-0.5 text-xs font-bold text-white">いま</span>
+        {nowDoing(active)}
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-base font-bold text-slate-900" data-testid="guide-top-text">
+          {p.complete ? "✅ " : "👉 次にすること："}
+          {p.warnings.length ? p.warnings.join("、") : n.headline}
+        </p>
+        {!p.complete && p.tasks[0] && n.button && (
+          <button type="button" className={btn.primary} onClick={() => onJump(p.tasks[0])} data-testid="guide-top-jump">
+            {n.button}
+          </button>
+        )}
+      </div>
+      {p.tasks.length > 0 && (
+        <div>
+          <p className="text-xs text-slate-700">まだ入っていない項目：{p.tasks.length}項目（押すとその欄へ移動）</p>
+          <ul className="mt-1 flex max-h-24 flex-wrap gap-1.5 overflow-y-auto" data-testid="guide-top-missing">
+            {p.tasks.map((t) => (
+              <li key={t.key}>
+                <button type="button" className={btn.small} onClick={() => onJump(t)}>
+                  {t.label} へ
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** 画面下に固定する「次にすること」と大きな操作ボタン。部位ごとの進み具合も常に出す */
-function BottomBar({ c, onJump, toRecord }: { c: CaseState; onJump: (t: Task) => void; toRecord: () => void }) {
+function BottomBar({ c, onJump, toRecord, active }: { c: CaseState; onJump: (t: Task) => void; toRecord: () => void; active: string | null }) {
   const p = nurseProgress(c);
   const n = nextAction(c);
   const m = current(c).marks;
@@ -222,6 +262,10 @@ function BottomBar({ c, onJump, toRecord }: { c: CaseState; onJump: (t: Task) =>
   return (
     <FixedBottom>
     <div className={`space-y-2 rounded-t-xl border-2 p-3 shadow-[0_-4px_12px_rgba(0,0,0,0.12)] ${tone}`} data-testid="guide">
+      <p className="rounded-lg bg-white/80 px-2 py-1 text-sm text-slate-800" data-testid="now-doing">
+        <span className="mr-1 rounded bg-sky-700 px-1.5 py-0.5 text-xs font-bold text-white">いま</span>
+        {nowDoing(active)}
+      </p>
       {p.index && (
         <ol className="flex flex-wrap gap-1.5 text-xs" aria-label="部位ごとの進み具合" data-testid="region-progress">
           {REGION_IDS.map((r) => {
@@ -435,6 +479,11 @@ function focusRegion(prefix: string, region: RegionId, key: string) {
 function ScoreStep({ c, up, go }: { c: CaseState; up: Up; go: (i: number) => void }) {
   const a = current(c);
   const [region, setRegion] = useState<RegionId>("head");
+  const [active, setActive] = useState<string | null>(null);
+  const track = (e: { target: EventTarget }) => {
+    const f = (e.target as HTMLElement).closest?.("[data-field]") as HTMLElement | null;
+    if (f?.dataset.field) setActive(f.dataset.field);
+  };
   const setMark = (key: string, v: Mark | undefined) =>
     up((s) => ({
       ...s,
@@ -448,6 +497,7 @@ function ScoreStep({ c, up, go }: { c: CaseState; up: Up; go: (i: number) => voi
     }));
   const setA = (patch: Partial<typeof a>) => up((s) => ({ ...s, assessments: s.assessments.map((x) => (x.tag === "今回" ? { ...x, ...patch } : x)) }));
   const jump = (t: Task) => {
+    setActive(t.key);
     if (t.region) {
       setRegion(t.region);
       focusRegion(t.index ?? "easi", t.region, t.key);
@@ -455,7 +505,8 @@ function ScoreStep({ c, up, go }: { c: CaseState; up: Up; go: (i: number) => voi
   };
   if (!c.disease) return <p className="rounded-lg bg-amber-50 p-3">先に「1. 疾患・薬剤を選ぶ」で疾患を選んでください。</p>;
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" onFocusCapture={track} onClickCapture={track}>
+      <TopGuide c={c} onJump={jump} active={active} />
       <div className="flex flex-wrap items-end gap-3 rounded-lg bg-slate-50 p-3">
         <TextField label="評価日" type="date" value={a.date} onChange={(v) => setA({ date: v })} testId="eval-date" />
         <TextField label="評価者（職種など）" value={a.evaluator ?? ""} onChange={(v) => setA({ evaluator: v })} placeholder="例：看護師" />
@@ -463,7 +514,7 @@ function ScoreStep({ c, up, go }: { c: CaseState; up: Up; go: (i: number) => voi
       </div>
       <ScoreSheet disease={c.disease} metrics={metricsFor(c)} marks={a.marks} setMark={setMark} age={c.age} plannedStart={c.plan.plannedStart} region={region} setRegion={setRegion} bsa={bsaNeed(c)} bsaConflict={bsaConflict(c)} />
       <ResultBars c={c} up={up} onJump={jump} />
-      <BottomBar c={c} onJump={jump} toRecord={() => go(2)} />
+      <BottomBar c={c} onJump={jump} toRecord={() => go(2)} active={active} />
     </div>
   );
 }
@@ -506,6 +557,12 @@ export function NurseFlow({ c, up, step, setStep }: { c: CaseState; up: Up; step
   return (
     <div className="space-y-4" data-testid={`nstep-${at}`}>
       <StepBar at={at} go={go} />
+      {at !== 1 && (
+        <p className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-slate-800" data-testid="now-step">
+          <span className="mr-1 rounded bg-sky-700 px-1.5 py-0.5 text-xs font-bold text-white">いま</span>
+          {at === 0 ? "患者さんの疾患と、予定の薬剤を選んでいます（採点する項目がここで決まります）" : "看護記録の内容を確認して、コピーします"}
+        </p>
+      )}
       {at === 0 && <SelectStep c={c} up={up} />}
       {at === 1 && <ScoreStep c={c} up={up} go={go} />}
       {at === 2 && <RecordStep c={c} go={go} />}

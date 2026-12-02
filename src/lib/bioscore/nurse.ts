@@ -234,10 +234,33 @@ export function previousPoints(c: CaseState, metric: MetricId): { value: number;
   return pts.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "")).slice(0, 2);
 }
 
+/** 部位のふだんの言い方 */
+export const REGION_PLAIN: Record<RegionId, string> = { head: "頭・顔・首", upper: "両腕と手", trunk: "胸・おなか・背中", lower: "お尻・両脚・足" };
+
+/** いま何をしているか（最後に触った入力欄から）。看護師が自分の行動を確かめられるように画面に出す */
+export function nowDoing(key: string | null): string {
+  if (!key) return "採点を始める前です。まず患者さんの全身を前と後ろから見ます";
+  const m = key.match(/^(easi|pasi)\.(head|upper|trunk|lower)\.(\w+)$/);
+  if (m) {
+    const r = m[2] as RegionId;
+    const where = `${REGION_LABEL[r]}（${REGION_PLAIN[r]}）`;
+    if (m[3] === "area" || m[3] === "areaPct") return `${where}の病変の広がり（面積）を見ています`;
+    return `${where}の${SIGN_NAME[m[3]] ?? m[3]}を観察して採点しています`;
+  }
+  if (key === "ad.iga") return "全身を見て、IGA（全体の重症度）を決めています";
+  if (key === "ad.bsa" || key === "pso.bsa") return "全身の病変の広がり（BSA）を数えています";
+  if (key === "pso.pga") return "PGA（全般評価）を決めています";
+  if (key === "pn.count") return "全身の痒疹結節の数を数えています";
+  if (/^(nrs|vas)\./.test(key)) return "かゆみの強さ（NRS・VAS）を患者さんに聞いています";
+  if (/^itch\./.test(key)) return "かゆみスコアを患者さんに聞いています";
+  return "入力しています";
+}
+
 /** 画面上部に出す「次にすること」 */
 export function nextStepText(p: Progress): { headline: string; button?: string } {
   if (p.complete) return { headline: "採点が完了しました。看護記録をコピーできます" };
   const t = p.tasks[0];
+  if (!t) return { headline: p.warnings.join("、") };
   if (t.region && p.index) {
     const name = p.index === "easi" ? "EASI" : "PASI";
     return {

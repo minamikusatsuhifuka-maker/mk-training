@@ -71,6 +71,7 @@ export function ReferenceStrip({ topic, max, title, selected }: { topic: ImageTo
   const termLevels = TERM_BY_ID[topic]?.levels;
   const isSel = (score?: number) => typeof selected === "number" && score !== undefined && score === selected;
   const noSample = typeof selected === "number" && !samples.some((s) => s.score === selected);
+  const levelOf = (score?: number) => (score === undefined ? undefined : (termLevels?.find((l) => l.score === String(score))?.text ?? (topic === "iga" ? IGA_HINTS[score]?.hint : undefined)));
   return (
     <div className="space-y-1" data-testid={`ref-${topic}`}>
       <div className="flex items-center justify-between gap-2">
@@ -96,6 +97,7 @@ export function ReferenceStrip({ topic, max, title, selected }: { topic: ImageTo
               <span className="absolute left-1 top-1 z-10 rounded bg-white/85 px-1 text-[9px] font-bold text-slate-700">模式図</span>
               <SkinIllustration f={s.f} label={`${s.label}${isSel(s.score) ? "（選択中）" : ""}`} className="[&_figcaption]:text-[10px]" />
             </span>
+            {levelOf(s.score) && <span className="block text-[10px] leading-snug text-slate-600">{levelOf(s.score)}</span>}
           </button>
         ))}
       </div>
@@ -162,6 +164,15 @@ function SignRow({ prefix, region, sign, marks, setMark, disabled }: { prefix: "
           disabled={disabled}
           testId={`pick-${key}`}
         />
+        {t?.levels && (
+          <ul className="grid grid-cols-2 gap-x-3 text-xs text-slate-700 sm:grid-cols-4" data-testid={`levels-${key}`}>
+            {t.levels.slice(0, max + 1).map((l) => (
+              <li key={l.score}>
+                <b>{l.score}</b>：{l.text}
+              </li>
+            ))}
+          </ul>
+        )}
         {t && t.touch.need !== "不要" && (
           <p className="rounded bg-amber-100 px-2 py-1 text-xs text-amber-900">
             ✋ 触診{t.touch.need}：{t.touch.text}
@@ -224,6 +235,7 @@ function AreaRow({ prefix, region, marks, setMark, disabled }: { prefix: "easi" 
         disabled={disabled}
         testId={`pick-${key}`}
       />
+      <ReferenceStrip topic="area" max={6} title="面積スコア（その部位の中で病変が占める割合）" selected={v} />
       <p className="text-xs text-slate-600">0は「観察して病変がなかった」ことです。見ていないときは空欄（未評価）のままにします。この％は{REGION_LABEL[region]}の中での割合で、全身のBSAとは別です（BSAはここから計算しません）。</p>
     </div>
   );
@@ -381,7 +393,7 @@ function NumberItem({ k, title, term, unit, max, marks, setMark, disabled, child
 }
 
 /** BSA：全身を100％とした割合。空欄＝未評価。必要な理由・手のひらで数える・矛盾の表示 */
-function BsaItem({ k, what, marks, setMark, disabled, need, conflict }: { k: string; what: string; marks: Marks; setMark: SetMark; disabled?: boolean; need?: BsaNeed | null; conflict?: boolean }) {
+function BsaItem({ k, what, marks, setMark, disabled, need, conflict, age }: { k: string; what: string; marks: Marks; setMark: SetMark; disabled?: boolean; need?: BsaNeed | null; conflict?: boolean; age: number | null }) {
   const v = marks[k];
   return (
     <div className={`space-y-2 rounded-xl border-2 bg-white p-3 ${conflict ? "border-rose-400" : "border-slate-200"}`} data-field={k}>
@@ -411,7 +423,7 @@ function BsaItem({ k, what, marks, setMark, disabled, need, conflict }: { k: str
           ⚠ {BSA_CONFLICT_TEXT}
         </p>
       )}
-      <BsaCounter disabled={disabled} onUse={(n) => setMark(k, n)} />
+      <BsaCounter disabled={disabled} age={age} onUse={(n) => setMark(k, n)} />
       <p className="text-xs text-slate-600">EASI（PASI）の部位内％・面積スコアとは基準が違います。EASIの合計や面積スコアからBSAを計算することはしません。</p>
       <TermHelp id="bsa" />
     </div>
@@ -467,7 +479,7 @@ export function ScoreSheet({ disease, metrics, marks, setMark, age, disabled, pl
           <IndexSheet prefix="easi" marks={marks} setMark={setMark} age={age} disabled={disabled} region={region} setRegion={setRegion} />
         </div>
       )}
-      {disease === "ad" && has("bsa") && <BsaItem k="ad.bsa" what="病変" marks={marks} setMark={setMark} disabled={disabled} need={bsa} conflict={bsaConflict} />}
+      {disease === "ad" && has("bsa") && <BsaItem k="ad.bsa" what="病変" marks={marks} setMark={setMark} disabled={disabled} need={bsa} conflict={bsaConflict} age={age} />}
       {disease === "ad" && (has("nrsMin3d") || has("itchMin3d")) && (
         <div className="space-y-2">
           {has("nrsMin3d") && <ThreeDays prefix="nrs" title="そう痒NRS（0〜10）" term="nrs" max={10} marks={marks} setMark={setMark} disabled={disabled} dates={dates} />}
@@ -496,7 +508,7 @@ export function ScoreSheet({ disease, metrics, marks, setMark, age, disabled, pl
             </h4>
             <IndexSheet prefix="pasi" marks={marks} setMark={setMark} age={age} disabled={disabled} region={region} setRegion={setRegion} />
           </div>
-          <BsaItem k="pso.bsa" what="皮疹" marks={marks} setMark={setMark} disabled={disabled} need={bsa} conflict={bsaConflict} />
+          <BsaItem k="pso.bsa" what="皮疹" marks={marks} setMark={setMark} disabled={disabled} need={bsa} conflict={bsaConflict} age={age} />
           <SingleItem k="pso.pga" title="PGA（医師による全般評価）" values={[0, 1, 2, 3, 4]} labels={PGA_LABELS} marks={marks} setMark={setMark} disabled={disabled} note="段階の定義は院内で使う版に合わせる。判断できないときは空欄（未評価）のまま。" />
         </>
       )}
