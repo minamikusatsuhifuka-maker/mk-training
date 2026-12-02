@@ -28,6 +28,7 @@ import {
 } from "@/lib/bioscore/engine";
 import { TERM_BY_ID } from "@/data/bioscore/terms";
 import { approvedFor, type ImageTopic } from "@/data/bioscore/photos";
+import { DECISION_RULES } from "@/data/bioscore/rules";
 import { REGION_SCOPE, BSA_CONFLICT_TEXT, regionState, type BsaNeed } from "@/lib/bioscore/nurse";
 import { BsaCounter } from "@/components/bioscore/BsaCounter";
 
@@ -101,6 +102,22 @@ export function ReferenceStrip({ topic, max, title, selected }: { topic: ImageTo
           </button>
         ))}
       </div>
+      {approved.length > 0 && (
+        <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(approved.length, 5)}, minmax(0, 1fr))` }} data-testid={`photos-${topic}`}>
+          {approved.map((a) => (
+            <figure key={a.id} className={`rounded-lg border-2 p-0.5 text-[10px] ${isSel(a.score) ? "border-teal-600 bg-teal-50" : "border-transparent"}`} data-sample-score={a.score} data-selected={isSel(a.score) ? "true" : undefined}>
+              <span className="relative block">
+                <span className="absolute left-1 top-1 z-10 rounded bg-emerald-200 px-1 text-[9px] font-bold text-emerald-900">参考写真</span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={a.path} alt={`${title} ${a.score}点（参考写真）`} className="aspect-[3/2] w-full rounded object-cover" />
+              </span>
+              <figcaption>
+                {title.replace(/（.*/, "")} {a.score}点{isSel(a.score) ? "（選択中）" : ""}・評価日 {a.evalDate}
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
       {noSample && <p className="text-[11px] text-slate-600">選んだ {String(selected)} 点にちょうど対応する見本はありません（中間点は前後の見本の間です）。</p>}
       {zoom && (
         <Zoom title={`見本：${title}`} onClose={() => setZoom(false)}>
@@ -164,6 +181,7 @@ function SignRow({ prefix, region, sign, marks, setMark, disabled }: { prefix: "
           disabled={disabled}
           testId={`pick-${key}`}
         />
+        <p className="text-xs text-violet-900" data-testid={`rule-hint-${key}`}>🧭 迷ったら：{DECISION_RULES.find((r) => r.id === "lower")?.rule}</p>
         {t?.levels && (
           <ul className="grid grid-cols-2 gap-x-3 text-xs text-slate-700 sm:grid-cols-4" data-testid={`levels-${key}`}>
             {t.levels.slice(0, max + 1).map((l) => (

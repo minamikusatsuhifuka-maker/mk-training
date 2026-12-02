@@ -311,6 +311,7 @@ export function Practice({ s, set }: { s: PracticeState; set: (f: (p: PracticeSt
             <li key={x}>{x}</li>
           ))}
         </ul>
+        <p className="mt-2 text-xs text-slate-600">登録の手順は docs/bioscore-photos.md にあります。写真は public/bioscore/photos/ に置き、src/data/bioscore/photos.ts の APPROVED_IMAGES に1件ずつ足します。項目が1つでも欠けている写真は画面に出ません。</p>
         <TermHelp id="easi" />
       </details>
     </div>

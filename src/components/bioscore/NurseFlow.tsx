@@ -3,12 +3,14 @@
 // バイオスコア：看護師が診察前にスコアをつけ、看護記録にコピーする流れ（3段階）
 // 1. 疾患・薬剤を選ぶ → 2. 観察して採点する → 3. 看護記録をコピー
 // 採点画面の下に「次にすること」と大きな操作ボタンを固定し、実際の入力状況に合わせて案内する。
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ALL_DRUGS, SWITCH_MEMO, eligibility, indicationOf } from "@/data/bioscore/drugs";
 import { METRIC_LABEL, METRIC_UNIT, REGION_IDS, REGION_LABEL, type Mark, type Marks, type MetricId, type RegionId } from "@/lib/bioscore/engine";
 import { current, firstAssessment, metricFor, metricsFor, newAssessment, newCourse, type Assessment, type CaseState, type Course } from "@/lib/bioscore/case";
-import { SIGN_NAME, bsaConflict, bsaNeed, buildNurseRecord, firstMetrics, firstState, nextAction, nextStepText, nowDoing, nurseProgress, previousPoints, regionState, type Task } from "@/lib/bioscore/nurse";
+import { MANUAL_CHECKS, SIGN_NAME, selfChecks, bsaConflict, bsaNeed, buildNurseRecord, firstMetrics, firstState, nextAction, nextStepText, nowDoing, nurseProgress, previousPoints, regionState, type Task } from "@/lib/bioscore/nurse";
 import { EASI_BANDS, EASI_BAND_SOURCE, ScoreBar } from "@/components/bioscore/ScoreBar";
+import { FirstGuide, firstGuideSeen } from "@/components/bioscore/FirstGuide";
+import { DECISION_RULES, RULES_NOTE } from "@/data/bioscore/rules";
 import { ScoreSheet } from "@/components/bioscore/ScoreSheet";
 import { CopyBox, FactLine, NumberField, Section, TextField, btn } from "@/components/bioscore/ui";
 import type { DiseaseId } from "@/lib/bioscore/engine";
@@ -210,6 +212,24 @@ function FirstScores({ c, up }: { c: CaseState; up: Up }) {
         {indicationOf(c.plan.drugId, c.disease) && <FactLine f={indicationOf(c.plan.drugId, c.disease)!.switchRule} />}
       </ul>
     </Section>
+  );
+}
+
+/** 迷ったときの決まり（院内の統一ルール。中身は data/bioscore/rules.ts） */
+export function DecisionRules({ compact }: { compact?: boolean }) {
+  return (
+    <div className="rounded-xl border-2 border-violet-300 bg-violet-50 p-3" data-testid="decision-rules">
+      <p className="text-sm font-bold text-violet-950">🧭 迷ったときの決まり（院内ルール）</p>
+      <ul className={`mt-1 grid gap-x-4 gap-y-1 ${compact ? "text-xs" : "text-sm"} md:grid-cols-2`}>
+        {DECISION_RULES.map((r) => (
+          <li key={r.id} className="text-slate-800" data-testid={`rule-${r.id}`}>
+            <b>{r.when}</b>：{r.rule}
+            {r.status === "案" && <span className="ml-1 rounded bg-violet-200 px-1 text-[10px] font-bold text-violet-900">案</span>}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1 text-[11px] text-slate-500">{RULES_NOTE}「案」は院内で決まるまでの仮の決まりです。</p>
+    </div>
   );
 }
 
@@ -507,6 +527,7 @@ function ScoreStep({ c, up, go }: { c: CaseState; up: Up; go: (i: number) => voi
   return (
     <div className="space-y-4" onFocusCapture={track} onClickCapture={track}>
       <TopGuide c={c} onJump={jump} active={active} />
+      <DecisionRules />
       <div className="flex flex-wrap items-end gap-3 rounded-lg bg-slate-50 p-3">
         <TextField label="評価日" type="date" value={a.date} onChange={(v) => setA({ date: v })} testId="eval-date" />
         <TextField label="評価者（職種など）" value={a.evaluator ?? ""} onChange={(v) => setA({ evaluator: v })} placeholder="例：看護師" />
@@ -519,7 +540,46 @@ function ScoreStep({ c, up, go }: { c: CaseState; up: Up; go: (i: number) => voi
   );
 }
 
-function RecordStep({ c, go }: { c: CaseState; go: (i: number) => void }) {
+/** 採点後の「自分で確認するチェックリスト」。入力から分かる項目は自動、それ以外は看護師がチェックする */
+function SelfCheck({ c, up, go }: { c: CaseState; up: Up; go: (i: number) => void }) {
+  const items = selfChecks(c);
+  const auto = items.filter((x) => x.auto);
+  const manual = items.filter((x) => !x.auto);
+  const toggle = (id: string, v: boolean) =>
+    up((s) => ({ ...s, assessments: s.assessments.map((x) => (x.tag === "今回" ? { ...x, selfCheck: { ...(x.selfCheck ?? {}), [id]: v } } : x)) }));
+  const done = items.filter((x) => x.ok).length;
+  return (
+    <Section title={`自分で確認するチェックリスト（${items.length}項目中 ${done}項目OK）`} sub="上は入力から画面が確かめる項目、下は自分で振り返ってチェックする項目です。チェックはこのPCにだけ保存され、看護記録に件数が載ります。">
+      <ul className="space-y-1" data-testid="selfcheck-auto">
+        {auto.map((x) => (
+          <li key={x.id} className="flex flex-wrap items-center gap-2 text-sm" data-testid={`sc-${x.id}`} data-ok={x.ok}>
+            <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold text-white ${x.ok ? "bg-emerald-600" : "bg-amber-500"}`}>{x.ok ? "✓" : "!"}</span>
+            <span>{x.text}</span>
+            {x.detail && <span className="text-xs text-amber-900">（{x.detail}）</span>}
+            {!x.ok && x.jump && (
+              <button type="button" className={btn.small} onClick={() => go(1)}>
+                採点に戻って直す
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <ul className="space-y-1 rounded-lg bg-slate-50 p-2" data-testid="selfcheck-manual">
+        {manual.map((x) => (
+          <li key={x.id}>
+            <label className="inline-flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-0.5 h-4 w-4" checked={x.ok} onChange={(e) => toggle(x.id, e.target.checked)} data-testid={`sc-${x.id}`} />
+              {x.text}
+            </label>
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-slate-600">チェックがそろわなくても記録はコピーできます。残った項目は記録に「未チェック」として載ります（{MANUAL_CHECKS.length}項目）。</p>
+    </Section>
+  );
+}
+
+function RecordStep({ c, up, go }: { c: CaseState; up: Up; go: (i: number) => void }) {
   const p = nurseProgress(c);
   const text = buildNurseRecord(c);
   return (
@@ -542,6 +602,7 @@ function RecordStep({ c, go }: { c: CaseState; go: (i: number) => void }) {
           ⚠ {p.warnings.join("、")}
         </p>
       )}
+      <SelfCheck c={c} up={up} go={go} />
       <CopyBox title="看護師の観察・評価記録" who="内容を確認してから、看護記録に貼り付けます" text={text} testId="out-nurse" />
       <ResultBars c={c} onJump={() => go(1)} />
     </div>
@@ -549,6 +610,12 @@ function RecordStep({ c, go }: { c: CaseState; go: (i: number) => void }) {
 }
 
 export function NurseFlow({ c, up, step, setStep }: { c: CaseState; up: Up; step: number; setStep: (n: number) => void }) {
+  const [guideOpen, setGuideOpen] = useState(false);
+  useEffect(() => {
+    // 初めてのときだけ自動で開く（見たかどうかはこのPCのブラウザ内に記録）
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (!firstGuideSeen()) setGuideOpen(true);
+  }, []);
   const at = Math.max(0, Math.min(step, STEPS.length - 1));
   const go = (i: number) => {
     setStep(Math.max(0, Math.min(STEPS.length - 1, i)));
@@ -556,7 +623,13 @@ export function NurseFlow({ c, up, step, setStep }: { c: CaseState; up: Up; step
   };
   return (
     <div className="space-y-4" data-testid={`nstep-${at}`}>
-      <StepBar at={at} go={go} />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <StepBar at={at} go={go} />
+        <button type="button" className={btn.small} onClick={() => setGuideOpen(true)} data-testid="open-first-guide">
+          📖 はじめてガイド
+        </button>
+      </div>
+      <FirstGuide open={guideOpen} onClose={() => setGuideOpen(false)} />
       {at !== 1 && (
         <p className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-slate-800" data-testid="now-step">
           <span className="mr-1 rounded bg-sky-700 px-1.5 py-0.5 text-xs font-bold text-white">いま</span>
@@ -565,7 +638,7 @@ export function NurseFlow({ c, up, step, setStep }: { c: CaseState; up: Up; step
       )}
       {at === 0 && <SelectStep c={c} up={up} />}
       {at === 1 && <ScoreStep c={c} up={up} go={go} />}
-      {at === 2 && <RecordStep c={c} go={go} />}
+      {at === 2 && <RecordStep c={c} up={up} go={go} />}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
         {at > 0 ? (
           <button type="button" className={btn.secondary} onClick={() => go(at - 1)}>

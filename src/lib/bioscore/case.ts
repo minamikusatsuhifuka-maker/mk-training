@@ -34,6 +34,8 @@ export type Assessment = {
   scoreUnknown?: boolean;
   finalized?: boolean;
   evaluator?: string;
+  /** 採点後の「自分で確認するチェックリスト」で、看護師が自分でチェックした項目 */
+  selfCheck?: Record<string, boolean>;
 };
 
 export type Course = {

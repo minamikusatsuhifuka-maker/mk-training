@@ -3,6 +3,8 @@
 // - 院内承認済み写真は、院内で点数を決め、出典・使用許可・評価日がそろったものだけを登録する。
 // - 患者写真は外部AIや開発環境に送らない。登録は院内PCで、個人が分からない形に加工してから行う。
 // 現在は院内承認済み写真の登録はなく、すべて模式図。
+// 追加の手順は docs/bioscore-photos.md。写真ファイルは public/bioscore/photos/ に置き、下の APPROVED_IMAGES に1件ずつ足す。
+// 項目が欠けている写真は画面に出さない（photoIssues で確かめる）。
 
 export type ImageTopic = "erythema" | "papule" | "excoriation" | "lichen" | "induration" | "scale" | "area" | "nodule" | "iga";
 
@@ -41,6 +43,26 @@ export const REGISTRATION_RULES = [
   "院内PCで登録し、外部AI・開発環境・外部サービスに送らないこと",
 ];
 
-export function approvedFor(topic: ImageTopic, score?: number): TeachingImage[] {
-  return APPROVED_IMAGES.filter((i) => i.kind === "院内承認済み写真" && i.topic === topic && (score === undefined || i.score === score));
+/** 置き場所（院内ポータルの中だけ。外部URLは使わない） */
+export const PHOTO_DIR = "/bioscore/photos/";
+
+/** 登録に足りないところ（空なら表示してよい） */
+export function photoIssues(i: TeachingImage): string[] {
+  const out: string[] = [];
+  if (i.kind !== "院内承認済み写真") out.push("種類が「院内承認済み写真」ではない");
+  if (!i.path.startsWith(PHOTO_DIR) || /^https?:/i.test(i.path)) out.push(`置き場所が ${PHOTO_DIR} の中ではない`);
+  if (!i.source.trim()) out.push("出典がない");
+  if (!i.permission.trim()) out.push("教材として使う許可がない");
+  if (!i.approvedBy.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(i.approvedDate)) out.push("点数を決めた人・日付がない");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(i.evalDate)) out.push("評価日がない");
+  if (!i.deidentified) out.push("個人が分からない加工が済んでいない");
+  if (!Number.isFinite(i.score)) out.push("点数がない");
+  return out;
+}
+
+/** 画面に出す写真（項目がそろったものだけ・点数の順） */
+export function approvedFor(topic: ImageTopic, score?: number, list: TeachingImage[] = APPROVED_IMAGES): TeachingImage[] {
+  return list
+    .filter((i) => i.topic === topic && photoIssues(i).length === 0 && (score === undefined || i.score === score))
+    .sort((a, b) => a.score - b.score);
 }

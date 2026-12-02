@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { calcIndex, classifyEvent, compare, change, areaScoreFromPct, metricOf, type Marks } from "@/lib/bioscore/engine";
 import { buildChecks, buildOutputs, emptyCase, newAssessment, newCourse, current, eventOf, type CaseState } from "@/lib/bioscore/case";
 import { indicationOf } from "@/data/bioscore/drugs";
-import { BSA_CONFLICT_TEXT, bsaNeed, buildNurseRecord, nextAction, nextStepText, nurseProgress, regionState, sanitizeCase } from "@/lib/bioscore/nurse";
+import { approvedFor, photoIssues, type TeachingImage } from "@/data/bioscore/photos";
+import { BSA_CONFLICT_TEXT, selfChecks, MANUAL_CHECKS, bsaNeed, buildNurseRecord, nextAction, nextStepText, nurseProgress, regionState, sanitizeCase } from "@/lib/bioscore/nurse";
 import { EASI_BANDS, bandOf } from "@/components/bioscore/ScoreBar";
 
 type T = { name: string; fn: () => void };
@@ -409,6 +410,35 @@ test("画面下の案内：部位ごとに「次は、両腕と手を評価す�
   assert.equal(nextAction(c).button, "次は、下肢を評価する");
   for (const k of ["erythema", "papule", "excoriation", "lichen", "area"]) m[`easi.lower.${k}`] = 1;
   assert.equal(nextAction(c).button, "看護記録を確認してコピー");
+});
+
+test("症例写真：項目がそろった写真だけを点数の順に出す（外部URL・未加工・許可なしは出さない）", () => {
+  const base: TeachingImage = { id: "x", kind: "院内承認済み写真", topic: "erythema", score: 2, path: "/bioscore/photos/x.jpg", source: "院内撮影", permission: "同意あり", approvedBy: "担当", approvedDate: "2027-01-12", evalDate: "2027-01-10", deidentified: true };
+  assert.deepEqual(photoIssues(base), []);
+  const list: TeachingImage[] = [
+    { ...base, id: "b", score: 3 },
+    base,
+    { ...base, id: "url", path: "https://example.com/a.jpg" },
+    { ...base, id: "raw", deidentified: false },
+    { ...base, id: "noperm", permission: "" },
+  ];
+  assert.deepEqual(approvedFor("erythema", undefined, list).map((x) => x.id), ["x", "b"]);
+  assert.ok(photoIssues(list[2]).some((t) => t.includes("置き場所")));
+  assert.deepEqual(approvedFor("erythema"), []); // いまは登録なし（すべて模式図）
+});
+
+test("自己確認：入力から分かる項目は自動で、看護師のチェックは記録に件数が載る", () => {
+  const c = adCase();
+  current(c).date = "2026-12-10";
+  let items = selfChecks(c);
+  assert.ok(items.filter((x) => x.auto).every((x) => x.ok));
+  assert.match(buildNurseRecord(c), new RegExp(`自己確認（看護師がチェック）：${MANUAL_CHECKS.length}項目中0項目`));
+  delete current(c).marks["easi.lower.lichen"];
+  items = selfChecks(c);
+  assert.equal(items.find((x) => x.id === "regions")!.ok, false);
+  assert.match(items.find((x) => x.id === "regions")!.detail!, /下肢/);
+  current(c).selfCheck = Object.fromEntries(MANUAL_CHECKS.map((x) => [x.id, true]));
+  assert.match(buildNurseRecord(c), new RegExp(`${MANUAL_CHECKS.length}項目中${MANUAL_CHECKS.length}項目`));
 });
 
 // ------------------------------------------------------------------

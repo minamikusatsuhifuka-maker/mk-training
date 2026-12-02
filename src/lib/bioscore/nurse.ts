@@ -256,6 +256,44 @@ export function nowDoing(key: string | null): string {
   return "入力しています";
 }
 
+// ------------------------------------------------------------------
+// 採点後の「自分で確認するチェックリスト」
+// 画面が入力から分かる項目（自動）と、看護師にしか分からない項目（自分でチェック）に分ける。
+// ------------------------------------------------------------------
+export type SelfCheckItem = { id: string; text: string; auto: boolean; ok: boolean; detail?: string; jump?: string };
+
+export const MANUAL_CHECKS: { id: string; text: string }[] = [
+  { id: "both", text: "体の前と後ろの両方を見た" },
+  { id: "hidden", text: "服で隠れた部位（お尻・陰部・足の裏など）も、同意を得て見た（見ていない部位は未評価にした）" },
+  { id: "light", text: "明るいところで、赤みの色を見た" },
+  { id: "touch", text: "盛り上がり・厚みは、触って確かめた" },
+  { id: "rules", text: "迷ったところは「迷ったときの決まり」に沿って決めた" },
+];
+
+export function selfChecks(c: CaseState): SelfCheckItem[] {
+  const a = current(c);
+  const m = a.marks;
+  const p = nurseProgress(c);
+  const ms = metricsFor(c);
+  const items: SelfCheckItem[] = [];
+  items.push({ id: "date", text: "評価日を入れた", auto: true, ok: !!a.date, jump: "eval-date" });
+  if (c.disease === "ad" && ms.includes("iga")) items.push({ id: "iga", text: "IGA（全体の重症度）を選んだ", auto: true, ok: isNum(m["ad.iga"]), jump: "ad.iga" });
+  if (p.index) {
+    const states = REGION_IDS.map((r) => [r, regionState(p.index!, m, r)] as const);
+    const left = states.filter(([, s]) => s !== "完了").map(([r]) => REGION_LABEL[r]);
+    items.push({ id: "regions", text: `${p.index === "easi" ? "EASI" : "PASI"}の4部位すべてを見て入力した`, auto: true, ok: left.length === 0, detail: left.length ? `未完了：${left.join("・")}` : undefined, jump: p.tasks.find((t) => t.region)?.key });
+  }
+  const bsa = bsaNeed(c);
+  if (bsa && (c.disease === "pso" || ms.includes("bsa"))) {
+    const entered = isNum(m[bsa.key]);
+    items.push({ id: "bsa", text: `BSAを入れた${bsa.required ? "（この記録では必須）" : "（任意）"}`, auto: true, ok: entered || !bsa.required, detail: entered ? undefined : "BSA未評価", jump: bsa.key });
+    if (entered) items.push({ id: "bsaConflict", text: "皮疹ありの入力とBSA 0％が食い違っていない", auto: true, ok: !bsaConflict(c), jump: bsa.key });
+  }
+  items.push({ id: "unrated", text: "未評価の項目が残っていない（残すときは理由が分かるようにする）", auto: true, ok: p.tasks.length === 0, detail: p.tasks.length ? `残り${p.tasks.length}項目` : undefined, jump: p.tasks[0]?.key });
+  for (const x of MANUAL_CHECKS) items.push({ id: x.id, text: x.text, auto: false, ok: !!a.selfCheck?.[x.id] });
+  return items;
+}
+
 /** 画面上部に出す「次にすること」 */
 export function nextStepText(p: Progress): { headline: string; button?: string } {
   if (p.complete) return { headline: "採点が完了しました。看護記録をコピーできます" };
@@ -371,6 +409,8 @@ export function buildNurseRecord(c: CaseState): string {
   if (prevLines.length) lines.push(...prevLines);
   if (p.warnings.length) lines.push(`要見直し：${p.warnings.join("、")}`);
   lines.push(p.tasks.length === 0 ? "未評価の項目：なし" : `未評価の項目：${p.tasks.map((t) => t.label).join("、")}`);
+  const manual = MANUAL_CHECKS.filter((x) => a.selfCheck?.[x.id]);
+  lines.push(`自己確認（看護師がチェック）：${MANUAL_CHECKS.length}項目中${manual.length}項目${manual.length < MANUAL_CHECKS.length ? `（未チェック：${MANUAL_CHECKS.filter((x) => !a.selfCheck?.[x.id]).map((x) => x.text.replace(/（.*）/, "")).join("、")}）` : ""}`);
   if (c.entry === "switch") lines.push(`※${SWITCH_MEMO.text.replace(/^院内の運用：/, "院内の目安：")}`);
   lines.push("※未評価の項目は0点として計算していない（0は観察して所見がなかったもの）");
   return lines.join("\n");
