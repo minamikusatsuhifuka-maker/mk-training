@@ -1,4 +1,5 @@
 "use client";
+import { GrowthPath, type PathTarget } from "@/components/GrowthPath";
 import { LifePyramid } from "@/components/LifePyramid";
 import { YearReviewCard } from "@/components/YearReviewCard";
 import { isYearReviewSeason } from "@/lib/year-review";
@@ -298,6 +299,15 @@ export function MyGrowthRecord() {
     },
   };
 
+  // 第25便: ホームの「今年のふりかえり 書く ›」（/my-growth#year-review）から来たら「面談とふりかえり」を開く
+  useEffect(() => {
+    if (typeof window === "undefined" || window.location.hash !== "#year-review") return;
+    const t = setTimeout(() => setTab("one_on_one"), 0);
+    return () => clearTimeout(t);
+    // 開いたときに一度だけ（ハッシュが残っていても、そのあとのタブ移動は自由）
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   if (hidden) {
     return (
       <div className="flex flex-col items-center justify-center py-24 px-4 text-center gap-3">
@@ -324,11 +334,31 @@ export function MyGrowthRecord() {
   }
 
   // 220 §3: 院長が見る画面と同じ並び。本人には「基本情報」は無い
-  const baseTabs = visibleGrowthTabs({ basic: false, admin: false }); // 道しるべ・現在地・アンケート・フィードバックは束ねた先のタブ内（第3便）
+  // 第25便: 本人の画面はタブ3つ（目標／学び／面談とふりかえり）。概要は「成長の道のり」と「今やること」と重なるのでやめた
+  const baseTabs = visibleGrowthTabs({ basic: false, admin: false, overview: false }).map((t) =>
+    t.key === "goals"
+      ? { ...t, label: "🎯 目標" }
+      : t.key === "learning"
+        ? { ...t, label: "📚 学び" }
+        : t.key === "one_on_one"
+          ? { ...t, label: unseenCount > 0 ? `🤝 面談とふりかえり（新着 ${unseenCount}）` : "🤝 面談とふりかえり" }
+          : t
+  ); // 道しるべ・現在地・アンケート・フィードバックは束ねた先のタブ内（第3便）
   const tabs = baseTabs.map((t) =>
     t.key === "feedback" && unseenCount > 0 ? { ...t, label: `${t.label}（新着 ${unseenCount}）` } : t
   );
   const tab: GrowthTabKey = resolveGrowthTab(rememberedTab, tabs);
+  // 第25便: 道のり・ピラミッドから、タブを開いてその場所まで動かす（ホームの「書く ›」= #year-review も）
+  const goTo = (t: PathTarget) => {
+    setTab(t.tab);
+    if (!t.anchor) return;
+    const sel = t.anchor;
+    setTimeout(() => {
+      const el = document.querySelector(sel);
+      if (el instanceof HTMLDetailsElement) el.open = true;
+      el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 120);
+  };
   const purposeGoal = goals.find((g) => g.level === "purpose");
   const monthlyGoal = goals.find((g) => g.level === "monthly");
 
@@ -337,9 +367,15 @@ export function MyGrowthRecord() {
       {/* 227 §1: 「3つだけです」は実際のタブ（7つ）と合っていないので消した。
           すぐ下のタブの帯が、見られるものの一覧になっている。
           227 §2: 担当の幹部も見られる（220の決まり）ので「院長と担当の方」に直した */}
-      <p className="text-[11px] text-gray-600 leading-relaxed">
-        自分の学びと目標は自分で書き、院長と担当の方も見ることができます。ほかのスタッフの記録は見られません。
-      </p>
+      <details className="text-[11px] text-gray-600">
+        <summary className="cursor-pointer select-none">だれが見られる？</summary>
+        <p className="mt-1 leading-relaxed">
+          自分の学びと目標は自分で書き、院長と担当の方も見ることができます。ほかのスタッフの記録は見られません。
+        </p>
+      </details>
+
+      {/* 第25便: 入口「成長の道のり」（次にやる1つだけを光らせる。5つそろったら1行にたたむ） */}
+      {loaded && <GrowthPath goals={goals} records={records} today={mySchedules?.today || today} onGo={goTo} />}
 
       {/* スタッフ個人シート §3: 最初に見る3つ（197 B-2 の「次回1on1」もここに含めた） */}
       {loaded && (
@@ -375,8 +411,6 @@ export function MyGrowthRecord() {
         />
       )}
 
-      {/* 第22便⑥: 今年のふりかえりと来年に向けて（12〜1月は開いた状態で、上に出す） */}
-      {loaded && <YearReviewCard mode="self" defaultOpen={isYearReviewSeason(mySchedules?.today || today)} />}
 
       <GrowthTabsBar tabs={tabs} current={tab} onChange={setTab} label="私の個人シートの表示切替" />
       {/* 195: 印刷用の表示（自分の記録だけ） */}
@@ -515,7 +549,16 @@ export function MyGrowthRecord() {
       ) : tab === "goals" ? (
         <div className="space-y-2" data-tab-panel="goals">
         {/* 第24便: 人生ピラミッド（目的・価値観の土台から今日の行動まで）＋当院の理念と重ねる */}
-        <LifePyramid goals={goals} mode="self" />
+        <LifePyramid goals={goals} mode="self" onPick={(lv) => goTo({ tab: "goals", anchor: `[data-goal-level="${lv}"]` })} />
+        {/* 第25便: 「自分を知る」— 院長の土台の5つの基本的欲求サーベイ（登録・修正はプロフィール画面） */}
+        <Link
+          href="/profile#needs-survey"
+          className="flex items-center justify-between rounded-xl border border-teal-200 bg-teal-50/50 p-3 hover:bg-teal-50"
+          data-survey-entry
+        >
+          <span className="text-sm text-gray-900">自分を知る：5つの基本的欲求サーベイ</span>
+          <span className="text-xs text-teal-800 underline underline-offset-2">登録・修正する →</span>
+        </Link>
         {michiOk && <MichiHalfGoalsList />}
         <GoalsStaged
           mode="owner"
@@ -536,6 +579,8 @@ export function MyGrowthRecord() {
       ) : (
         // 🤝 1on1・面談（1on1の約束・事前アンケート・フィードバック — 第3便で束ねた）
         <div className="space-y-2" data-tab-panel="one_on_one">
+        {/* 第25便: 今年のふりかえりはこのタブの一番上（12〜1月は開いた状態） */}
+        <YearReviewCard mode="self" defaultOpen={isYearReviewSeason(mySchedules?.today || today)} />
         {michiOk && <MichiBrief onOpen={() => setTab("goals")} />}
         {/* 266 §4: 年間計画の今週のひとこと（自分の分・最近4週間） */}
         <WeeklyReflections />

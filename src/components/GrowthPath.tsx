@@ -1,0 +1,163 @@
+"use client";
+
+// 第25便: 私の個人シートの入口「成長の道のり」（案B）
+// 人生ピラミッドの順番（目的 → 1年 → ふりかえり → 今月 → 学びと分かち合い）で、
+// 「次にやる1つ」だけを光らせる。5つそろったら1行にたたみ、タブ（目標／学び／面談とふりかえり）が主役になる。
+// 中身は院長が作った土台（目標の段・ふりかえりの問い・学びの記録）をそのまま使う。ここは入口だけ。
+import { useEffect, useState } from "react";
+import type { Goal, LearningRecord } from "@/lib/staff-growth";
+import { answeredCount, isYearReviewSeason, yearReviewQuestions, type YearReview } from "@/lib/year-review";
+
+export type PathTarget = { tab: "goals" | "learning" | "one_on_one"; anchor?: string };
+
+type Step = { key: string; title: string; hint: string; done: boolean; doneText: string; action: string; target: PathTarget };
+
+export function GrowthPath({
+  goals,
+  records,
+  today,
+  onGo,
+}: {
+  goals: Goal[];
+  records: LearningRecord[];
+  today: string;
+  onGo: (t: PathTarget) => void;
+}) {
+  const [review, setReview] = useState<{ done: number; total: number } | null>(null);
+  const season = isYearReviewSeason(today);
+
+  useEffect(() => {
+    if (!season) return;
+    let alive = true;
+    fetch("/api/growth/year-review", { cache: "no-store", credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { review: YearReview | null; year: number } | null) => {
+        if (!alive || !j) return;
+        setReview({ done: answeredCount(j.review), total: yearReviewQuestions(j.year).length });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [season]);
+
+  const has = (lv: Goal["level"]) => goals.some((g) => g.level === lv);
+  const steps: Step[] = [
+    {
+      key: "purpose",
+      title: "目的・価値観を書く",
+      hint: "何のために働くのか。人生ピラミッドの土台です",
+      done: has("purpose"),
+      doneText: "できています",
+      action: "書く",
+      target: { tab: "goals", anchor: '[data-goal-level="purpose"]' },
+    },
+    {
+      key: "annual",
+      title: "1年の目標を決める",
+      hint: "目的に向かって、この1年で何をできるようになるか",
+      done: has("annual"),
+      doneText: "できています",
+      action: "決める",
+      target: { tab: "goals", anchor: '[data-goal-level="annual"]' },
+    },
+    {
+      key: "review",
+      title: "今年をふりかえる",
+      hint: "12〜1月に書きます。評価には使いません",
+      // ふりかえりの時期（12〜1月）だけ数える。時期の外は、できている扱い
+      done: !season || (review !== null && review.done >= review.total),
+      doneText: season ? "できています" : "12〜1月に書きます",
+      action: review && review.done > 0 ? `続きを書く（${review.done}/${review.total}）` : "書く",
+      target: { tab: "one_on_one", anchor: "#year-review" },
+    },
+    {
+      key: "monthly",
+      title: "今月の行動を決める",
+      hint: "1年の目標を、今月の行動まで小さくします",
+      done: has("monthly"),
+      doneText: "できています",
+      action: "決める",
+      target: { tab: "goals", anchor: '[data-goal-level="monthly"]' },
+    },
+    {
+      key: "learn",
+      title: "学んで、分かち合う",
+      hint: "学ぶ → 実践 → 分かち合う。分かち合う場は自分で選べます",
+      done: records.length > 0,
+      doneText: "できています",
+      action: "学びを記録する",
+      target: { tab: "learning" },
+    },
+  ];
+  const doneCount = steps.filter((s) => s.done).length;
+  const next = steps.find((s) => !s.done);
+  const [open, setOpen] = useState(false);
+
+  if (!next && !open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="w-full rounded-xl border border-teal-200 bg-teal-50/60 px-3 py-2 text-left text-xs text-teal-900 hover:bg-teal-50"
+      >
+        成長の道のり 5/5 できています（見る）
+      </button>
+    );
+  }
+
+  return (
+    <section className="rounded-xl border border-teal-200 bg-white p-3" data-growth-path aria-label="成長の道のり">
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="text-sm font-bold text-gray-900">成長の道のり</h2>
+        <span className="text-xs text-gray-500">{doneCount}/5</span>
+      </div>
+      <ol className="space-y-0">
+        {steps.map((s, i) => {
+          const isNext = next?.key === s.key;
+          return (
+            <li key={s.key} className="flex gap-3">
+              <div className="flex flex-col items-center">
+                <span
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-medium ${
+                    s.done
+                      ? "bg-teal-600 text-white"
+                      : isNext
+                        ? "bg-amber-500 text-white"
+                        : "border-2 border-gray-300 text-gray-400"
+                  }`}
+                  aria-hidden="true"
+                >
+                  {s.done ? "✓" : i + 1}
+                </span>
+                {i < steps.length - 1 && <span className="w-px flex-1 bg-gray-200" aria-hidden="true" />}
+              </div>
+              <div className={`min-w-0 flex-1 ${i < steps.length - 1 ? "pb-3" : ""}`}>
+                <p className={`text-sm font-medium ${s.done || isNext ? "text-gray-900" : "text-gray-500"}`}>{s.title}</p>
+                {s.done ? (
+                  <p className="text-xs text-teal-700">{s.doneText}</p>
+                ) : isNext ? (
+                  <>
+                    <p className="text-xs text-gray-600">{s.hint}</p>
+                    <button
+                      type="button"
+                      onClick={() => onGo(s.target)}
+                      className="mt-1.5 min-h-[36px] rounded-full bg-amber-500 px-4 text-xs font-medium text-white hover:bg-amber-600"
+                    >
+                      {s.action}
+                    </button>
+                  </>
+                ) : null}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {!next && (
+        <button type="button" onClick={() => setOpen(false)} className="mt-2 text-xs text-gray-500 underline underline-offset-2">
+          たたむ
+        </button>
+      )}
+    </section>
+  );
+}

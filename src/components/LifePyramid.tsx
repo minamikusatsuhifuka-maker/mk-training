@@ -21,7 +21,16 @@ function latest(goals: Goal[], level: GoalLevel): Goal | undefined {
     .sort((a, b) => (b.updatedAt || b.createdAt || "").localeCompare(a.updatedAt || a.createdAt || ""))[0];
 }
 
-export function LifePyramid({ goals, mode }: { goals: Goal[]; mode: "self" | "staff" }) {
+export function LifePyramid({
+  goals,
+  mode,
+  onPick,
+}: {
+  goals: Goal[];
+  mode: "self" | "staff";
+  /** 第25便: 段を押すと、その段の目標の欄へ（本人の画面） */
+  onPick?: (level: GoalLevel) => void;
+}) {
   const filled = LAYERS.filter((l) => latest(goals, l.level)).length;
   return (
     <details className="group rounded-xl border border-gray-200 bg-white" open={filled > 0 || undefined} data-life-pyramid>
@@ -34,21 +43,27 @@ export function LifePyramid({ goals, mode }: { goals: Goal[]; mode: "self" | "st
       <div className="space-y-3 border-t border-gray-100 px-3 pb-3 pt-2">
         <p className="text-[11px] leading-relaxed text-gray-600">
           いちばん下の「目的・価値観」が土台です。土台がはっきりするほど、上の目標と毎日の行動がぶれなくなります。
-          {mode === "self" ? "空いている段は、下の「目標」の欄で書けます。" : ""}
+          {mode === "self" ? "段を押すと、その段の目標を書けます。" : ""}
         </p>
         <div className="flex flex-col items-center gap-1" role="list" aria-label="人生ピラミッド">
           {LAYERS.map((l) => {
             const g = latest(goals, l.level);
-            return (
-              <div
-                key={l.level}
-                role="listitem"
-                className={`${l.width} rounded-md border px-2.5 py-1.5 text-center ${g ? l.tone : "border-dashed border-gray-200 bg-gray-50"}`}
-              >
+            const cls = `${l.width} rounded-md border px-2.5 py-1.5 text-center ${g ? l.tone : "border-dashed border-gray-200 bg-gray-50"}`;
+            const inner = (
+              <>
                 <p className="text-[10px] font-medium text-gray-500">{l.label}</p>
                 <p className={`text-xs leading-snug ${g ? "text-gray-900" : "text-gray-400"}`}>
-                  {g ? g.title : "まだ書いていません"}
+                  {g ? g.title : onPick ? "まだ書いていません　書く ›" : "まだ書いていません"}
                 </p>
+              </>
+            );
+            return onPick ? (
+              <button key={l.level} type="button" role="listitem" onClick={() => onPick(l.level)} className={`${cls} hover:ring-2 hover:ring-teal-200`}>
+                {inner}
+              </button>
+            ) : (
+              <div key={l.level} role="listitem" className={cls}>
+                {inner}
               </div>
             );
           })}
