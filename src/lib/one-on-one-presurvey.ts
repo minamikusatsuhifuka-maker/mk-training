@@ -178,6 +178,25 @@ const WHEN_HINT = "「何を・いつまでに」を入れると、次の1on1で
 export const DEFAULT_PRESURVEY_QUESTIONS: PresurveyQuestion[] = [
   // ── 第1部　働く目的と目標 ──
   {
+    // 第24便: 人生ピラミッドの土台（価値観）。当院の理念と重ねるための入口
+    id: "p1_values",
+    part: 1,
+    text: "あなたが人生で大切にしている価値観は何ですか？（3つまで）",
+    required: false,
+    kind: "text",
+    choices: [],
+    followUpLabel: "",
+    note: "",
+    hint: "例：家族との時間・人の役に立つこと・成長し続けること",
+    bookHint:
+      "自分という存在を自分がどのように解釈しているか(自己概念)。それにより選択の質や人生の可能性が大きく変わります。",
+    bookSource: "スタッフへの約束",
+    role: "人生ピラミッドの土台（価値観）を言葉にする",
+    slot: "w",
+    prefill: "previous",
+    karteLevel: "",
+  },
+  {
     id: "p1_purpose",
     part: 1,
     text: "あなたは何のために、誰のために働いていますか？",
@@ -194,6 +213,30 @@ export const DEFAULT_PRESURVEY_QUESTIONS: PresurveyQuestion[] = [
     slot: "w",
     prefill: "karte",
     karteLevel: "purpose",
+  },
+  {
+    // 第24便: 個人の願望と、当院の理念の重なり（共感）
+    id: "p1_credo",
+    part: 1,
+    text: "当院の理念の中で、あなたの価値観や目的と重なるところはどこですか？",
+    required: false,
+    kind: "choice_text",
+    choices: [
+      "感謝・誠実・分かち愛",
+      "変化を楽しむ最高のチーム医療",
+      "患者さんの人生好転",
+      "四方よしの信頼関係",
+    ],
+    followUpLabel: "重なると感じる理由を教えてください（一言でも構いません）",
+    note: "",
+    hint: "",
+    bookHint:
+      "自分の目的と、クリニックの理念が重なり合う部分を大切に育てていきましょう。",
+    bookSource: "フィロソフィー③",
+    role: "個人の願望と組織の理念を重ねる（共感）",
+    slot: "w",
+    prefill: "previous",
+    karteLevel: "",
   },
   {
     id: "p1_growth",
@@ -309,6 +352,33 @@ export const DEFAULT_PRESURVEY_QUESTIONS: PresurveyQuestion[] = [
   },
 
   // ── 第2部　今回の1on1（197の問い・文言・必須をそのまま） ──
+  {
+    // 第24便: 理念・フィロソフィーの体現（承認の材料）
+    id: "p2_embody",
+    part: 2,
+    text: "前回から今日までに、フィロソフィーを体現できた場面はありますか？",
+    required: false,
+    kind: "choice_text",
+    choices: [
+      "変化を楽しむ",
+      "分かち愛",
+      "ぶれない柔軟性",
+      "選択と集中",
+      "Win–Win",
+      "最高のチーム医療",
+      "責任",
+    ],
+    followUpLabel: "その場面を教えてください",
+    note: "",
+    hint: "小さな場面で大丈夫です。",
+    bookHint:
+      "スタッフ一人ひとりが7つのフィロソフィーを体現することを通じて、南草津皮フ科らしい文化がつくられます。",
+    bookSource: "フィロソフィー",
+    role: "理念の体現を承認する（最初の話題・承認の材料）",
+    slot: "top",
+    prefill: "blank",
+    karteLevel: "",
+  },
   {
     id: "q1",
     part: 2,
@@ -480,6 +550,13 @@ export function genPresurveyQuestionId(): string {
   return `pq_${rnd}`;
 }
 
+/** 第24便: 後から足した既定の問いと、保存済みの設定のどこに入れるか */
+const ADDED_LATER: { id: string; anchor: string; before: boolean }[] = [
+  { id: "p1_values", anchor: "p1_purpose", before: true },
+  { id: "p1_credo", anchor: "p1_purpose", before: false },
+  { id: "p2_embody", anchor: "q1", before: true },
+];
+
 /** 既定の定義（カルテ連動の決まりを取り出す元） */
 const DEFAULT_BY_ID = new Map(DEFAULT_PRESURVEY_QUESTIONS.map((q) => [q.id, q]));
 
@@ -533,6 +610,17 @@ export function normalizePresurveyQuestions(raw: unknown): PresurveyQuestion[] {
     }
   }
   if (out.length === 0) return defaultPresurveyQuestions();
+  // 第24便: 後から足した既定の問い（人生ピラミッドの土台・理念との重なり・体現）は、
+  //   保存済みの設定にも一度だけ入れる。使わないときは院長が「非表示」にする（非表示は保存されるので戻らない）
+  for (const add of ADDED_LATER) {
+    if (out.some((q) => q.id === add.id)) continue;
+    const def = DEFAULT_BY_ID.get(add.id);
+    if (!def) continue;
+    const at = out.findIndex((q) => q.id === add.anchor);
+    const copy = { ...def, choices: [...def.choices] };
+    if (at < 0) out.push(copy);
+    else out.splice(add.before ? at : at + 1, 0, copy);
+  }
   // 連動する5問が消えていたら足し戻す（削除できない）
   const have = new Set(out.map((q) => q.id));
   const missing = DEFAULT_PRESURVEY_QUESTIONS.filter(

@@ -8,6 +8,7 @@
 // 家族構成はここに出さない（APIも返さない）。
 
 import { YearReviewCard } from "@/components/YearReviewCard";
+import { LifePyramid } from "@/components/LifePyramid";
 import { NeedsOverviewLink } from "@/components/admin/needs-overview/NeedsOverviewLink";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -555,6 +556,9 @@ export function StaffGrowthDetail({ userId }: { userId: string }) {
         {isProspect ? (
           <p className="text-[11px] text-gray-500" data-prospect-note>{PROSPECT_NOTE}</p>
         ) : goalsState ? (
+          <>
+          {/* 第24便: 人生ピラミッド（本人の目標を図で。面談で土台と理念の重なりを話す材料） */}
+          <LifePyramid goals={goalsState.goals} mode="staff" />
           <GoalsStaged
             mode="supporter"
             goals={goalsState.goals}
@@ -576,6 +580,7 @@ export function StaffGrowthDetail({ userId }: { userId: string }) {
               }
             }}
           />
+          </>
         ) : (
           <p className="text-[11px] text-gray-500">目標を読み込めませんでした。</p>
         )}

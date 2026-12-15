@@ -1,4 +1,5 @@
 "use client";
+import { LifePyramid } from "@/components/LifePyramid";
 import { YearReviewCard } from "@/components/YearReviewCard";
 import { isYearReviewSeason } from "@/lib/year-review";
 import Link from "next/link";
@@ -513,6 +514,8 @@ export function MyGrowthRecord() {
         </section>
       ) : tab === "goals" ? (
         <div className="space-y-2" data-tab-panel="goals">
+        {/* 第24便: 人生ピラミッド（目的・価値観の土台から今日の行動まで）＋当院の理念と重ねる */}
+        <LifePyramid goals={goals} mode="self" />
         {michiOk && <MichiHalfGoalsList />}
         <GoalsStaged
           mode="owner"
