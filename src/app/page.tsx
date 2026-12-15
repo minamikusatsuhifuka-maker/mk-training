@@ -20,6 +20,8 @@ import {
 import CharacterNotification from "@/components/CharacterNotification";
 import { loadTasks, taskCounts, assigneesOf } from "@/lib/staff-tasks";
 import { resolveTaskActor } from "@/lib/task-actor";
+import { HomeLauncher } from "@/components/home/HomeLauncher";
+import { FirstTimeGuide } from "@/components/home/FirstTimeGuide";
 import { getCurrentActorName, monthlyTopContributors } from "@/lib/news-log";
 import { ThankyouFormModal } from "@/components/ThankyouFormModal";
 import { useFeatureFlags } from "@/lib/use-feature-flags";
@@ -1044,9 +1046,13 @@ export default function PortalHome() {
         </div>
         <div className="relative flex items-center gap-3">
           <span className="text-xs text-gray-600">{todayStr}</span>
-          <div className="w-8 h-8 rounded-full bg-teal-50 flex items-center justify-center text-xs font-medium text-teal-700">
-            あ
-          </div>
+          {/* 第21便: 意味のない「あ」の丸をやめ、使い方ガイドへの入口に */}
+          <Link
+            href="/guide"
+            className="inline-flex min-h-[32px] items-center rounded-full border border-teal-200 bg-teal-50 px-2.5 text-xs font-medium text-teal-800 hover:bg-teal-100"
+          >
+            ❓ 使い方
+          </Link>
         </div>
       </header>
 
@@ -1115,6 +1121,10 @@ export default function PortalHome() {
           <DeputyHomeEntry />
         </div>
       </section>
+
+      {/* 第21便: はじめての3ステップ（閉じたら出ない）／🔎 探す・⭐ よく使う */}
+      <FirstTimeGuide />
+      <HomeLauncher />
 
       {/* ②〜⑦ 管理画面「ポータル管理→レイアウト」で設定した順・表示設定で描画 */}
       {sectionOrder.map((key) => (

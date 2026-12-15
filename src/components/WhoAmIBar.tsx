@@ -52,13 +52,34 @@ export function WhoAmIBar({ where, dark = false }: { where: "staff" | "admin"; d
     : "border-gray-300 bg-white text-gray-800";
   return (
     <div className="flex flex-wrap items-center justify-end gap-2" data-whoami>
-      <span
+      {/* 第21便: 使い方ガイド（スタッフ画面） */}
+      {where === "staff" && (
+        <Link
+          href="/guide"
+          className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs min-h-[32px] ${chip} hover:bg-gray-50`}
+          title="よくある質問・使い方"
+        >
+          ❓ 使い方
+        </Link>
+      )}
+      {where === "staff" ? (
+        <Link
+          href="/profile"
+          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs min-h-[32px] hover:bg-gray-50 ${chip}`}
+          title="いまログインしているアカウント（押すとマイプロフィール）"
+        >
+          👤 {name}
+          {role && <span className="opacity-75">・{ROLE_LABEL[role]}</span>}
+        </Link>
+      ) : (
+        <span
         className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs ${chip}`}
         title="いまこの画面を開いている（ログインしている）アカウント"
       >
         👤 {name}
         {role && <span className="opacity-75">・{ROLE_LABEL[role]}</span>}
-      </span>
+        </span>
+      )}
       {where === "staff" && canAdmin && (
         <Link
           href="/admin"
