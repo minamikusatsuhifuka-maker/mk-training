@@ -137,6 +137,7 @@ export default function PublishAdminPage() {
         </p>
         <ul className="mt-2 space-y-0.5 text-xs text-slate-600">
           <li>・<b>準備中</b>：スタッフのメニュー・ホームの検索・よく使うに出ません。</li>
+          <li>・例：1on1（1on1ノート・事前アンケート・日程調整）は準備中のままにして、「私の個人シート」だけ公開する。スタッフは個人シートで目標や「今年のふりかえり」を書けて、1on1の画面はまだ見えません。</li>
           <li>・院長と検証用アカウントには「準備中」の印つきで出ます。スタッフと同じ見え方は、左のメニューの下「表示の設定」→「スタッフと同じ見え方にする」で確かめられます。</li>
           <li>・ここに無い機能（メールの知らせ・季節の装飾など）は <Link href="/admin/portal" className="text-teal-700 underline">ポータル管理 →「⚙ 機能」</Link> にあります。</li>
         </ul>

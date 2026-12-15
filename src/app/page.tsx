@@ -1030,7 +1030,7 @@ export default function PortalHome() {
       <CharacterNotification news={news} onOpenNews={setSelectedNews} />
 
       {/* ① ヘッダーバー（並び替え対象外・常に先頭固定） */}
-      <header className="relative overflow-hidden flex items-center justify-between px-4 py-3 border-b border-gray-100 sticky top-0 bg-white z-10">
+      <header className="relative overflow-hidden flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-white">
         {/* 146-D: 季節の装飾。文字に重ならないようヘッダー帯の背面だけに置く */}
         {featureFlags.seasonal_skin && (
           <div
@@ -1058,13 +1058,6 @@ export default function PortalHome() {
         </div>
         <div className="relative flex items-center gap-3">
           <span className="text-xs text-gray-600">{todayStr}</span>
-          {/* 第21便: 意味のない「あ」の丸をやめ、使い方ガイドへの入口に */}
-          <Link
-            href="/guide"
-            className="inline-flex min-h-[32px] items-center rounded-full border border-teal-200 bg-teal-50 px-2.5 text-xs font-medium text-teal-800 hover:bg-teal-100"
-          >
-            ❓ 使い方
-          </Link>
         </div>
       </header>
 

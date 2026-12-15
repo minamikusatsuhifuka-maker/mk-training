@@ -12,10 +12,25 @@ export type YearReviewQuestion = {
   example: string;
   /** 10点満点の点数欄を付ける */
   score?: true;
+  /** 選ぶ欄（フィロソフィー7つなど）。選んだ値は answers[`${id}_pick`] に入る */
+  choices?: string[];
+  /** コーポレートデザインブックの一文（問いの土台） */
+  book?: string;
 };
 
+/** コーポレートデザインブック「フィロソフィー」7つの行動規範（P.14〜16） */
+export const PHILOSOPHY_7 = [
+  "変化を楽しむ",
+  "分かち愛",
+  "ぶれない柔軟性",
+  "選択と集中",
+  "Win–Win",
+  "最高のチーム医療",
+  "責任",
+];
+
 export const YEAR_REVIEW_INTRO =
-  "評価には使いません。1年をふりかえり、来年の自分を思い描くための時間です。書いた内容は、本人・院長・担当の方だけが見られます。";
+  "評価には使いません。コーポレートデザインブックを土台に、1年をふりかえり、来年の自分を思い描くための時間です。書いた内容は、本人・院長・担当の方だけが見られます。";
 
 export function yearReviewQuestions(year: number): YearReviewQuestion[] {
   return [
@@ -24,14 +39,25 @@ export function yearReviewQuestions(year: number): YearReviewQuestion[] {
       part: 1,
       text: `${year}年、いちばんうれしかったこと・できるようになったこと`,
       hint: "小さなことで大丈夫です。できたことを先に書きましょう。",
-      example: "例：新しい機械の説明を、一人で患者さんにできるようになった",
+      example: "例：シミ治療の説明を、一人で患者さんにできるようになった。「よく分かった」と言っていただけた",
+      book: "あなたが日々積み重ねてきた学びと誠実な姿勢が、患者さんに「ここに来てよかった」と感じていただける瞬間をつくっています（患者さんへの約束）",
     },
     {
       id: "r2",
       part: 1,
       text: "ありがとうを伝えたい人と、その出来事",
       hint: "院内の人でも、家族や友人でも。",
-      example: "例：忙しい日に〇〇さんが受付を手伝ってくれて助かった",
+      example: "例：忙しい日に〇〇さんが受付を手伝ってくれて、患者さんをお待たせせずにすんだ",
+      book: "感謝・誠実・分かち愛（クリニック理念）",
+    },
+    {
+      id: "r5",
+      part: 1,
+      text: "フィロソフィー7つのうち、今年いちばん体現できたもの",
+      hint: "1つ選んで、そう思う場面を書きましょう。",
+      example: "例：分かち愛。うまくいった説明のコツを、その日のうちに仲間に伝えた",
+      choices: PHILOSOPHY_7,
+      book: "スタッフ一人ひとりが7つのフィロソフィーを体現することを通じて、南草津皮フ科らしい文化がつくられます（フィロソフィー）",
     },
     {
       id: "r3",
@@ -39,6 +65,7 @@ export function yearReviewQuestions(year: number): YearReviewQuestion[] {
       text: "うまくいかなかったことと、そこから学んだこと",
       hint: "責めるためではなく、次に活かすために。",
       example: "例：予約の確認を忘れたことがあった → 前日に一覧で確かめるようにした",
+      book: "事実は一つ、解釈は無数（スタッフへの約束）",
     },
     {
       id: "r4",
@@ -54,27 +81,38 @@ export function yearReviewQuestions(year: number): YearReviewQuestion[] {
       text: `1年後（${year + 1}年12月）、どんな自分になっていたい？`,
       hint: "仕事・暮らし・人とのつながり。周りからどんな言葉をかけられていたいかも想像してみましょう。",
       example: "例：新人さんに安心して頼られる先輩になっている。「〇〇さんに聞けば大丈夫」と言われたい",
+      book: "“才、徳、美”を備えた、明るくポジティブなリーダー（人材育成方針）",
+    },
+    {
+      id: "n5",
+      part: 2,
+      text: `フィロソフィー7つのうち、${year + 1}年に伸ばしたいもの`,
+      hint: "1つ選んで、そのためにする行動を書きましょう。",
+      example: "例：変化を楽しむ。新しい機器の勉強会に、自分から手をあげる",
+      choices: PHILOSOPHY_7,
     },
     {
       id: "n2",
       part: 2,
       text: `そのための${year + 1}年の目標（何を・いつまでに）`,
-      hint: "「何を・いつまでに」を入れると、1on1でふりかえりやすくなります。",
-      example: "例：6月までに〇〇の資格を取る／3月までに受付の手順書を1つ作る",
+      hint: "「何を・いつまでに」を入れると、面談でふりかえりやすくなります。",
+      example: "例：6月までに日本化粧品検定2級に合格する／3月までに受付の手順書を1つ作る",
+      book: "目標・目的なきところに成長無し（スタッフへの約束）",
     },
     {
       id: "n3",
       part: 2,
       text: "最初の1か月でやる、小さな一歩",
       hint: "明日からでもできる大きさに。",
-      example: "例：毎週金曜に15分、資格の問題集を解く",
+      example: "例：毎週金曜に15分、検定の問題集を解く",
     },
     {
       id: "n4",
       part: 2,
       text: "院長・先輩に手伝ってほしいこと",
-      hint: "遠慮せずに。1on1で一緒に考えます。",
-      example: "例：〇〇の研修に参加したい／月1回、練習を見てほしい",
+      hint: "遠慮せずに。一緒に考えます。",
+      example: "例：〇〇の研修に参加したい／月1回、説明の練習を見てほしい",
+      book: "当院は目標・目的を定める機会を提供しサポートします（スタッフへの約束）",
     },
   ];
 }
@@ -119,11 +157,15 @@ export function isYearReviewSeason(ymd: string): boolean {
 const MAX = 1500;
 
 export function normalizeAnswers(raw: unknown, year: number): Record<string, string> {
-  const ids = new Set(yearReviewQuestions(year).map((q) => q.id));
+  const qs = yearReviewQuestions(year);
+  const ids = new Set(qs.map((q) => q.id));
+  const picks = new Map(qs.filter((q) => q.choices).map((q) => [`${q.id}_pick`, q.choices as string[]]));
   const out: Record<string, string> = {};
   if (raw && typeof raw === "object") {
     for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-      if (ids.has(k) && typeof v === "string" && v.trim()) out[k] = v.trim().slice(0, MAX);
+      if (typeof v !== "string" || !v.trim()) continue;
+      if (ids.has(k)) out[k] = v.trim().slice(0, MAX);
+      else if (picks.get(k)?.includes(v)) out[k] = v;
     }
   }
   return out;
@@ -156,5 +198,11 @@ export function normalizeYearReview(id: string, raw: unknown): YearReview | null
 /** 書けた問いの数（点数の問いは点数か文のどちらかがあれば書けた扱い） */
 export function answeredCount(r: Pick<YearReview, "answers" | "score" | "year"> | null): number {
   if (!r) return 0;
-  return yearReviewQuestions(r.year).filter((q) => (q.score ? r.score !== null || !!r.answers[q.id] : !!r.answers[q.id])).length;
+  return yearReviewQuestions(r.year).filter((q) =>
+    q.score
+      ? r.score !== null || !!r.answers[q.id]
+      : q.choices
+        ? !!r.answers[`${q.id}_pick`] || !!r.answers[q.id]
+        : !!r.answers[q.id]
+  ).length;
 }

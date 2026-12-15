@@ -33,7 +33,7 @@ export function YearReviewHomeEntry() {
           {state.year}年のふりかえりと、{state.year + 1}年に向けて
         </p>
         <p className="text-xs text-gray-600">
-          年末の1on1の前に書いておきましょう（{state.done}/{state.total}）
+          年内に書いておきましょう（{state.done}/{state.total}）
         </p>
       </div>
       <span className="shrink-0 rounded-full bg-amber-600 px-3 py-1 text-xs text-white">書く ›</span>

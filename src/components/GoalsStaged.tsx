@@ -5,6 +5,7 @@
 // - mode="supporter": 院長・担当幹部。閲覧＋「機会・支援」の記入・コメント・合意（年間・半期）だけ。目標の内容は触れない
 // 下書きは176-補の仕組み（sessionStorage）。判定はサーバー（/api/growth/goals, /goals/support）でも強制される。
 
+import { GOAL_EXAMPLES } from "@/lib/goal-examples";
 import { useMemo, useState } from "react";
 // 220 §2-4/§2-5: 入力欄はふだん隠し、長い文はたたむ
 import { OpenOnDemand } from "@/components/GrowthTabsBar";
@@ -360,9 +361,19 @@ function GoalEditor({
   return (
     <div className="rounded-lg border border-teal-200 bg-teal-50/40 p-2 space-y-2" data-goal-editor>
       <p className="text-[11px] font-medium text-gray-800">{goalLevelLabel(level)}{dirty ? "（下書きあり）" : ""}</p>
+      {/* 第23便: コーポレートデザインブックに沿った記入例（押すと開く） */}
+      <details className="rounded-md border border-amber-200 bg-amber-50/60 px-2 py-1.5">
+        <summary className="cursor-pointer select-none text-[11px] text-amber-900">💡 記入例を見る</summary>
+        <div className="mt-1 space-y-0.5 text-[11px] text-gray-700">
+          <p>📕 {GOAL_EXAMPLES[level].book}</p>
+          <p><b>目標：</b>{GOAL_EXAMPLES[level].title}</p>
+          <p><b>なぜ：</b>{GOAL_EXAMPLES[level].why}</p>
+          <p><b>達成した状態：</b>{GOAL_EXAMPLES[level].achieved}</p>
+        </div>
+      </details>
       <label className="block">
         <span className="text-[11px] text-gray-700">目標（必須）</span>
-        <input value={values.title} onChange={(e) => set("title", e.target.value)} className={inputClass} aria-label="目標" />
+        <input value={values.title} onChange={(e) => set("title", e.target.value)} className={inputClass} aria-label="目標" placeholder={`例：${GOAL_EXAMPLES[level].title}`} />
       </label>
       {candidates.length > 0 && (
         <label className="block">
@@ -379,7 +390,7 @@ function GoalEditor({
       )}
       <label className="block">
         <span className="text-[11px] text-gray-700">目的とのつながり（なぜこの目標か）</span>
-        <textarea value={values.why} onChange={(e) => set("why", e.target.value)} rows={2} className={areaClass} />
+        <textarea value={values.why} onChange={(e) => set("why", e.target.value)} rows={2} className={areaClass} placeholder={`例：${GOAL_EXAMPLES[level].why}`} />
       </label>
       <div>
         <span className="text-[11px] text-gray-700">伸ばしたい7つの実</span>
@@ -403,7 +414,7 @@ function GoalEditor({
       </div>
       <label className="block">
         <span className="text-[11px] text-gray-700">達成した状態（事実で分かる形）</span>
-        <textarea value={values.achievedState} onChange={(e) => set("achievedState", e.target.value)} rows={2} className={areaClass} placeholder="例: 初診の問診を1人で10件担当できた" />
+        <textarea value={values.achievedState} onChange={(e) => set("achievedState", e.target.value)} rows={2} className={areaClass} placeholder={`例：${GOAL_EXAMPLES[level].achieved}`} />
       </label>
       <label className="block">
         <span className="text-[11px] text-gray-700">期限</span>

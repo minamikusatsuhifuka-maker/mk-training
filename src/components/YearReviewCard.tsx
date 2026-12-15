@@ -81,7 +81,7 @@ export function YearReviewCard({ mode, userId, defaultOpen = false }: { mode: "s
       if (!r.ok || !j?.review) throw new Error(j?.error || "保存できませんでした");
       setData({ ...data, review: j.review });
       setEditing(false);
-      flash("✅ 保存しました。1on1で一緒にふりかえります");
+      flash("✅ 保存しました。面談のときに一緒にふりかえります");
     } catch (e) {
       setErr(e instanceof Error ? e.message : "保存できませんでした");
     } finally {
@@ -163,9 +163,34 @@ export function YearReviewCard({ mode, userId, defaultOpen = false }: { mode: "s
               .map((q) => (
                 <div key={q.id} className="rounded-lg border border-gray-100 bg-white p-2.5">
                   <p className="text-sm font-medium text-gray-900">{q.text}</p>
+                  {q.book && (
+                    <p className="mt-0.5 text-[11px] text-amber-800">📕 {q.book}</p>
+                  )}
                   {editing ? (
                     <>
                       <p className="mt-0.5 text-[11px] text-gray-500">{q.hint}</p>
+                      {q.choices && (
+                        <div className="mt-1.5 flex flex-wrap gap-1" role="radiogroup" aria-label="選ぶ">
+                          {q.choices.map((c) => {
+                            const key = `${q.id}_pick`;
+                            const on = answers[key] === c;
+                            return (
+                              <button
+                                key={c}
+                                type="button"
+                                role="radio"
+                                aria-checked={on}
+                                onClick={() => setAnswers((a) => ({ ...a, [key]: on ? "" : c }))}
+                                className={`min-h-[32px] rounded-full border px-2.5 text-xs ${
+                                  on ? "border-amber-500 bg-amber-500 text-white" : "border-gray-200 bg-white text-gray-700 hover:bg-amber-50"
+                                }`}
+                              >
+                                {c}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                       {q.score && (
                         <div className="mt-1.5 flex flex-wrap gap-1" role="radiogroup" aria-label="点数">
                           {Array.from({ length: 11 }, (_, n) => (
@@ -197,7 +222,16 @@ export function YearReviewCard({ mode, userId, defaultOpen = false }: { mode: "s
                       {q.score && review?.score !== null && review?.score !== undefined && (
                         <span className="mr-1 font-semibold text-amber-800">{review.score}点</span>
                       )}
-                      {review?.answers[q.id] || <span className="text-gray-400">（まだ書いていません）</span>}
+                      {q.choices && review?.answers[`${q.id}_pick`] && (
+                        <span className="mr-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
+                          {review.answers[`${q.id}_pick`]}
+                        </span>
+                      )}
+                      {review?.answers[q.id] ||
+                        (!(q.choices && review?.answers[`${q.id}_pick`]) &&
+                          !(q.score && review?.score !== null && review?.score !== undefined) && (
+                            <span className="text-gray-400">（まだ書いていません）</span>
+                          ))}
                     </p>
                   )}
                 </div>
