@@ -50,6 +50,8 @@ const ADMIN_ONLY_KEYS = new Set<string>([
   "portal_gantt",
   // 172: 価値観キーワードの一覧（読みは全員・書きは下の SERVER_WRITE_ONLY_KEYS でさらに制限）
   "value_keywords_config",
+  // 第20便: みんなのタスクの上に出す「あわせて使う場所」のリンク（タスクカテゴリ管理を任された人も書ける）
+  "task_related_links",
 ]);
 
 // 前方一致で管理者のみ書き込み可（研修コンテンツ・院内資料の原本）

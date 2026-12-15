@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { TaskRelatedLinksEditor } from "@/components/tasks/TaskRelatedLinksEditor";
 import {
   DEFAULT_TASK_CATEGORIES,
   loadTaskCategories,
@@ -102,10 +103,10 @@ export default function TaskCategoriesAdminPage() {
     <div className="max-w-2xl mx-auto space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-800">
-          🏷️ タスクカテゴリ管理
+          🏷️ タスクの設定（分類・リンク）
         </h1>
         <p className="text-sm text-slate-600 mt-1">
-          「みんなのタスク」のカテゴリ選択肢を編集します。使用中のカテゴリは非表示にすると選択肢から消えますが、既存タスクの表示は維持されます。
+          「みんなのタスク」の分類（カテゴリ）と、上に出す「あわせて使う場所」のリンクを決めます。
         </p>
       </div>
 
@@ -121,6 +122,10 @@ export default function TaskCategoriesAdminPage() {
       )}
 
       <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+        <h2 className="text-base font-bold text-slate-800">🏷️ 分類（カテゴリ）</h2>
+        <p className="text-xs text-slate-600 -mt-2">
+          使用中のカテゴリは非表示にすると選択肢から消えますが、既存タスクの表示は維持されます。
+        </p>
         {!loaded ? (
           <p className="text-sm text-slate-500">読み込み中...</p>
         ) : (
@@ -201,6 +206,8 @@ export default function TaskCategoriesAdminPage() {
           </>
         )}
       </div>
+
+      <TaskRelatedLinksEditor />
     </div>
   );
 }

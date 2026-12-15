@@ -2,6 +2,7 @@
 
 import {
   Fragment,
+  Suspense,
   useEffect,
   useMemo,
   useRef,
@@ -9,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import NavPageHeader from "@/components/NavPageHeader";
 import { FileImport } from "@/components/tasks/FileImport";
 import { loadPortalItems } from "@/lib/portal-store";
@@ -73,6 +75,13 @@ import {
   cleanTaskRoles,
   roleOf,
   TASK_ROLE_STYLE,
+  TASK_ORIGINS,
+  normalizeTaskOrigin,
+  taskOriginMeta,
+  safeTaskLink,
+  loadTaskRelatedLinks,
+  type TaskOrigin,
+  type TaskRelatedLink,
   type TaskMemberRole,
   type ArchivedTask,
   type TaskCategoryDef,
@@ -93,6 +102,15 @@ const STATUS_SELECT_CLASS: Record<TaskStatus, string> = {
 };
 
 export default function TasksPage() {
+  // useSearchParams（?mine=1）のため Suspense で包む
+  return (
+    <Suspense fallback={null}>
+      <TasksPageInner />
+    </Suspense>
+  );
+}
+
+function TasksPageInner() {
   const [tasks, setTasks] = useState<StaffTask[]>([]);
   const [members, setMembers] = useState<string[]>([]);
   // 2026-08-07: 無効化されたアカウントの名前（担当者候補から外す。過去タスクの表示名は残す）
@@ -104,6 +122,13 @@ export default function TasksPage() {
   const [filterAssignee, setFilterAssignee] = useState<string>("");
   const [filterCategory, setFilterCategory] = useState<string>("");
   const [hideDone, setHideDone] = useState(false);
+  // 第20便: 自分の担当だけ／決まった場所／あわせて使う場所
+  const searchParams = useSearchParams();
+  const [actorName, setActorName] = useState("");
+  const [mineOnly, setMineOnly] = useState(false);
+  const [relatedLinks, setRelatedLinks] = useState<TaskRelatedLink[]>([]);
+  const [origin, setOrigin] = useState<TaskOrigin>("portal");
+  const [originLink, setOriginLink] = useState("");
   // カテゴリ定義（管理画面 /admin/task-categories で編集）
   const [categories, setCategories] = useState<TaskCategoryDef[]>([]);
   // 件数サマリーから切り替える期限フィルタ
@@ -140,6 +165,7 @@ export default function TasksPage() {
     resolveTaskActor()
       .then((n) => {
         actorRef.current = n;
+        if (n && n !== "匿名") setActorName(n);
       })
       .catch(() => {});
   }, []);
@@ -209,6 +235,32 @@ export default function TasksPage() {
       .finally(() => setLoaded(true));
   }, []);
 
+  // 第20便: あわせて使う場所のリンク・「自分の担当だけ」の前回の選択（?mine=1 で開いたら自分の担当だけ）
+  useEffect(() => {
+    loadTaskRelatedLinks().then(setRelatedLinks).catch(() => {});
+    const t = setTimeout(() => {
+      let on = searchParams.get("mine") === "1";
+      if (!on) {
+        try {
+          on = localStorage.getItem("tasks_mine_only") === "1";
+        } catch {
+          /* ignore */
+        }
+      }
+      setMineOnly(on);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [searchParams]);
+
+  const changeMineOnly = (on: boolean) => {
+    setMineOnly(on);
+    try {
+      localStorage.setItem("tasks_mine_only", on ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+  };
+
   // 列数設定の読み込み＋画面幅の追従（SSRハイドレーション安全：mount後のみ）
   useEffect(() => {
     try {
@@ -277,13 +329,15 @@ export default function TasksPage() {
   // 担当者・カテゴリフィルタのみ適用した母集団（件数サマリーの集計用＝完了を隠すの影響を受けない）
   // 担当者は assigneesOf に含まれれば一致（チームタスク対応・指示書53）
   const assigneeFilteredTasks = useMemo(() => {
+    const mine = mineOnly && actorName ? actorName : "";
     return tasks.filter((t) => {
+      if (mine && !assigneesOf(t).includes(mine)) return false;
       if (filterAssignee && !assigneesOf(t).includes(filterAssignee))
         return false;
       if (filterCategory && (t.category ?? "") !== filterCategory) return false;
       return true;
     });
-  }, [tasks, filterAssignee, filterCategory]);
+  }, [tasks, filterAssignee, filterCategory, mineOnly, actorName]);
 
   // 件数サマリー（常に実数）
   const counts = useMemo(
@@ -369,6 +423,8 @@ export default function TasksPage() {
       due: localInputToIso(dueLocal),
       status,
       note: note.trim() || undefined,
+      origin: normalizeTaskOrigin(origin),
+      link: origin === "portal" ? undefined : safeTaskLink(originLink),
       createdBy: actorRef.current,
       createdAt: nowIso,
       updatedAt: nowIso,
@@ -396,6 +452,8 @@ export default function TasksPage() {
     setDueConfirmed(false);
     setStatus("todo");
     setNote("");
+    setOrigin("portal");
+    setOriginLink("");
     setSaving(false);
   };
 
@@ -750,6 +808,13 @@ export default function TasksPage() {
               placeholder="補足（任意）"
             />
           </div>
+          <OriginFields
+            idPrefix="t"
+            origin={origin}
+            link={originLink}
+            onOrigin={setOrigin}
+            onLink={setOriginLink}
+          />
         </div>
         <div className="flex justify-end">
           <Button onClick={handleAdd} disabled={saving || !title.trim()}>
@@ -824,6 +889,21 @@ export default function TasksPage() {
           {tabBtn("team", "👥 チームタスク")}
         </div>
         <div className="flex flex-wrap items-center gap-3">
+          {actorName && (
+            <button
+              type="button"
+              onClick={() => changeMineOnly(!mineOnly)}
+              aria-pressed={mineOnly}
+              className={`h-9 rounded-md border px-3 text-sm font-medium transition-colors ${
+                mineOnly
+                  ? "border-teal bg-teal text-teal-foreground"
+                  : "border-border bg-card text-foreground/80 hover:bg-accent"
+              }`}
+              title={`担当者に「${actorName}」が入っているタスクだけを表示します`}
+            >
+              🙋 {mineOnly ? "自分の担当だけ表示中" : "自分の担当だけ"}
+            </button>
+          )}
           <select
             value={filterAssignee}
             onChange={(e) => setFilterAssignee(e.target.value)}
@@ -986,6 +1066,9 @@ export default function TasksPage() {
       {/* 263: 📊 ガントチャートの計画の中で、自分が担当者になっているタスク（見られない人には何も出さない） */}
       <GanttMyTasks />
 
+      {/* 第20便: このページの使い方（ほかのツールとの分け方）と、あわせて使う場所 */}
+      <TasksGuide links={relatedLinks} />
+
       {/* セクション（管理画面「ポータル管理→レイアウト」の設定順に描画） */}
       {sectionOrder.map((key) => (
         <Fragment key={key}>{sectionNodes[key]}</Fragment>
@@ -1098,6 +1181,26 @@ function TaskCard({
           <span className="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 whitespace-nowrap">
             {categoryLabel}
           </span>
+        )}
+
+        {/* 第20便: どこで決まったか・元のやり取りを開く */}
+        {task.origin && task.origin !== "portal" && (
+          <span
+            className="text-[11px] px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 whitespace-nowrap"
+            title="このタスクが決まった場所"
+          >
+            {taskOriginMeta(task.origin).icon} {taskOriginMeta(task.origin).label}
+          </span>
+        )}
+        {task.link && (
+          <a
+            href={task.link}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[11px] px-1.5 py-0.5 rounded border border-indigo-200 text-indigo-700 hover:bg-indigo-50 whitespace-nowrap"
+          >
+            🔗 元を開く
+          </a>
         )}
 
         <span
@@ -1313,6 +1416,8 @@ function EditDialog({
   const dueInputRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<TaskStatus>(task.status);
   const [note, setNote] = useState(task.note ?? "");
+  const [origin, setOrigin] = useState<TaskOrigin>(task.origin ?? "portal");
+  const [originLink, setOriginLink] = useState(task.link ?? "");
 
   const toggle = (name: string) => {
     const n = name.trim();
@@ -1379,6 +1484,8 @@ function EditDialog({
       due: localInputToIso(dueLocal),
       status,
       note: note.trim() || undefined,
+      origin: normalizeTaskOrigin(origin),
+      link: origin === "portal" ? undefined : safeTaskLink(originLink),
     });
   };
 
@@ -1579,6 +1686,13 @@ function EditDialog({
               rows={3}
             />
           </div>
+          <OriginFields
+            idPrefix="e"
+            origin={origin}
+            link={originLink}
+            onOrigin={setOrigin}
+            onLink={setOriginLink}
+          />
           {/* 登録者・登録日時（指示書56。既存タスクは登録者未記録=「—」） */}
           <p className="text-[11px] text-muted-foreground">
             登録: {task.createdBy || "—"} ・{" "}
@@ -1601,5 +1715,106 @@ function EditDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+// ─── 第20便: どこで決まったか（追加・編集の共通欄） ───
+function OriginFields({
+  idPrefix,
+  origin,
+  link,
+  onOrigin,
+  onLink,
+}: {
+  idPrefix: string;
+  origin: TaskOrigin;
+  link: string;
+  onOrigin: (v: TaskOrigin) => void;
+  onLink: (v: string) => void;
+}) {
+  const linkBad = origin !== "portal" && link.trim() !== "" && !safeTaskLink(link);
+  return (
+    <>
+      <div className="space-y-1">
+        <Label htmlFor={`${idPrefix}-origin`}>どこで決まった？</Label>
+        <select
+          id={`${idPrefix}-origin`}
+          value={origin}
+          onChange={(e) => onOrigin(e.target.value as TaskOrigin)}
+          className="w-full h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+        >
+          {TASK_ORIGINS.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.icon} {o.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      {origin !== "portal" && (
+        <div className="space-y-1">
+          <Label htmlFor={`${idPrefix}-link`}>元のやり取りのリンク（任意）</Label>
+          <Input
+            id={`${idPrefix}-link`}
+            value={link}
+            onChange={(e) => onLink(e.target.value)}
+            placeholder="例：チャットワークのメッセージのリンク"
+            inputMode="url"
+          />
+          {linkBad ? (
+            <p className="text-[11px] text-red-600">
+              https:// から始まるリンクを貼ってください（このままでは保存されません）
+            </p>
+          ) : (
+            <p className="text-[11px] text-muted-foreground">
+              チャットワークはメッセージの「…」→「リンクをコピー」で取れます
+            </p>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+// ─── 第20便: このページの使い方（ほかのツールとの分け方）＋あわせて使う場所 ───
+function TasksGuide({ links }: { links: TaskRelatedLink[] }) {
+  return (
+    <div className="rounded-lg border border-teal-200 bg-teal-50/60 p-3 space-y-2">
+      <details className="group">
+        <summary className="cursor-pointer select-none text-sm font-semibold text-teal-900">
+          🧭 タスクはここに1つにまとめます（使い分けを見る）
+        </summary>
+        <ul className="mt-2 space-y-1 text-xs text-foreground/80 leading-relaxed">
+          <li>
+            <b>📋 みんなのタスク（ここ）</b>：「誰が・何を・いつまで」が決まったことは、すべてここに入れます。
+          </li>
+          <li>
+            <b>💬 チャットワーク</b>：連絡・相談はこれまでどおり。担当と期限が決まったら、その日のうちにここへ登録します（「どこで決まった？」で💬を選び、メッセージのリンクを貼ると元をすぐ開けます）。
+          </li>
+          <li>
+            <b>📊 スプレッドシート・院内アプリ</b>：表や専用の記録はそのまま使います。やることになった分だけ、ここへ登録します。
+          </li>
+          <li>
+            <b>🙋 自分の担当だけ</b>を押すと、自分のタスクだけになります（次に開いたときも覚えています）。
+          </li>
+        </ul>
+      </details>
+      {links.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-teal-900">🔗 あわせて使う場所：</span>
+          {links.map((l) => (
+            <a
+              key={l.id}
+              href={l.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={l.note ?? l.label}
+              className="text-xs px-2.5 py-1 rounded-full border border-teal-300 bg-white text-teal-800 hover:bg-teal-100"
+            >
+              {l.label} ↗
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

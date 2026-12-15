@@ -30,9 +30,78 @@ export type StaffTask = {
   note?: string;
   /** 登録した人（指示書56。identity由来・匿名なら"匿名"。既存タスクは未設定=「—」表示） */
   createdBy?: string;
+  /** 第20便: どこで決まったか（未設定=ポータルで直接）。あとでチャットワーク等とつなぐときの目印 */
+  origin?: TaskOrigin;
+  /** 第20便: 元のやり取り・資料へのリンク（http/https のみ） */
+  link?: string;
   createdAt: string;
   updatedAt: string;
 };
+
+// ─── 第20便: どこで決まったか（出どころ）と元のリンク ───
+// 「タスクの置き場所はここ1つ」にするための目印。今は手で選ぶだけ。
+// 今後チャットワーク・スプレッドシートと自動でつなぐときも、この値をそのまま使う。
+export type TaskOrigin = "portal" | "chatwork" | "sheet" | "meeting" | "other";
+
+export const TASK_ORIGINS: { id: TaskOrigin; icon: string; label: string }[] = [
+  { id: "portal", icon: "📋", label: "ここで直接" },
+  { id: "chatwork", icon: "💬", label: "チャットワーク" },
+  { id: "meeting", icon: "🗣", label: "朝礼・ミーティング" },
+  { id: "sheet", icon: "📊", label: "スプレッドシート" },
+  { id: "other", icon: "📎", label: "その他" },
+];
+
+export function normalizeTaskOrigin(v: unknown): TaskOrigin | undefined {
+  return TASK_ORIGINS.some((o) => o.id === v) && v !== "portal"
+    ? (v as TaskOrigin)
+    : undefined;
+}
+
+export function taskOriginMeta(v: TaskOrigin | undefined) {
+  return TASK_ORIGINS.find((o) => o.id === (v ?? "portal")) ?? TASK_ORIGINS[0];
+}
+
+/** http/https のリンクだけ通す（それ以外は保存しない） */
+export function safeTaskLink(v: unknown): string | undefined {
+  if (typeof v !== "string") return undefined;
+  const t = v.trim();
+  if (!t) return undefined;
+  try {
+    const u = new URL(t);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+// ─── 第20便: あわせて使う場所（みんなのタスクの上に出すリンク。書くのは管理者・任された人） ───
+export const TASK_RELATED_LINKS_KEY = "task_related_links";
+
+export type TaskRelatedLink = { id: string; label: string; url: string; note?: string };
+
+export function normalizeTaskRelatedLinks(raw: unknown): TaskRelatedLink[] {
+  if (!Array.isArray(raw)) return [];
+  const out: TaskRelatedLink[] = [];
+  for (const x of raw) {
+    if (!x || typeof x !== "object") continue;
+    const o = x as Record<string, unknown>;
+    const label = typeof o.label === "string" ? o.label.trim().slice(0, 40) : "";
+    const url = safeTaskLink(o.url);
+    if (!label || !url) continue;
+    const note = typeof o.note === "string" && o.note.trim() ? o.note.trim().slice(0, 80) : undefined;
+    out.push({ id: typeof o.id === "string" && o.id ? o.id : `tl_${out.length}`, label, url, note });
+    if (out.length >= 12) break;
+  }
+  return out;
+}
+
+export async function loadTaskRelatedLinks(): Promise<TaskRelatedLink[]> {
+  return normalizeTaskRelatedLinks(await getContent<TaskRelatedLink>(TASK_RELATED_LINKS_KEY, []));
+}
+
+export async function saveTaskRelatedLinks(links: TaskRelatedLink[]): Promise<boolean> {
+  return saveContent<TaskRelatedLink>(TASK_RELATED_LINKS_KEY, normalizeTaskRelatedLinks(links));
+}
 
 // 担当者を常に配列で取り出す（旧データの単一 assignee と新データの assignees の両対応）
 export function assigneesOf(t: Pick<StaffTask, "assignee" | "assignees">): string[] {
@@ -347,6 +416,14 @@ export function buildTaskUpdateDetail(
   }
   if ((before.note ?? "") !== (after.note ?? "")) {
     parts.push("メモ変更");
+  }
+  if ((before.origin ?? "portal") !== (after.origin ?? "portal")) {
+    parts.push(
+      `決まった場所: ${taskOriginMeta(before.origin).label}→${taskOriginMeta(after.origin).label}`
+    );
+  }
+  if ((before.link ?? "") !== (after.link ?? "")) {
+    parts.push("元のリンク変更");
   }
   return parts.join(" / ");
 }

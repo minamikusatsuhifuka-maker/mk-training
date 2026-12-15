@@ -18,7 +18,8 @@ import {
   appendNewsLog,
 } from "@/lib/portal-store";
 import CharacterNotification from "@/components/CharacterNotification";
-import { loadTasks, taskCounts } from "@/lib/staff-tasks";
+import { loadTasks, taskCounts, assigneesOf } from "@/lib/staff-tasks";
+import { resolveTaskActor } from "@/lib/task-actor";
 import { getCurrentActorName, monthlyTopContributors } from "@/lib/news-log";
 import { ThankyouFormModal } from "@/components/ThankyouFormModal";
 import { useFeatureFlags } from "@/lib/use-feature-flags";
@@ -238,6 +239,10 @@ export default function PortalHome() {
   const [taskAlert, setTaskAlert] = useState<{
     overdue: number;
     today: number;
+    /** 第20便: 自分が担当の分 */
+    mineOverdue?: number;
+    mineToday?: number;
+    mineOpen?: number;
   } | null>(null);
 
   // モーダル状態
@@ -425,8 +430,24 @@ export default function PortalHome() {
   useEffect(() => {
     loadTasks()
       .then((tasks) => {
-        const c = taskCounts(tasks, new Date());
-        setTaskAlert({ overdue: c.overdue, today: c.today });
+        const now = new Date();
+        const c = taskCounts(tasks, now);
+        // 第20便: 自分の担当の分も数える（名前が分かるときだけ）
+        resolveTaskActor()
+          .then((me) => {
+            const mine =
+              me && me !== "匿名"
+                ? taskCounts(tasks.filter((t) => assigneesOf(t).includes(me)), now)
+                : null;
+            setTaskAlert({
+              overdue: c.overdue,
+              today: c.today,
+              mineOverdue: mine?.overdue ?? 0,
+              mineToday: mine?.today ?? 0,
+              mineOpen: mine?.open ?? 0,
+            });
+          })
+          .catch(() => setTaskAlert({ overdue: c.overdue, today: c.today }));
       })
       .catch(() => {});
   }, []);
@@ -1041,6 +1062,46 @@ export default function PortalHome() {
         <GanttAlerts compact />
         {/* 成功の原則：今週の一歩（本人だけ・期間中だけ） */}
         <WeeklyStepHomeCard />
+        {/* 第20便: みんなのタスク（自分の担当を先に。超過・今日・自分の担当が0なら出さない） */}
+        {taskAlert &&
+          ((taskAlert.mineOpen ?? 0) > 0 || taskAlert.overdue > 0 || taskAlert.today > 0) && (
+            <Link
+              href={(taskAlert.mineOpen ?? 0) > 0 ? "/tasks?mine=1" : "/tasks"}
+              className="mt-2 flex items-center gap-3 p-3 bg-white border border-gray-100 rounded-xl hover:bg-gray-50 active:bg-gray-100 transition-colors"
+            >
+              <span className="text-xl">📋</span>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-gray-900">みんなのタスク</p>
+                <p className="text-xs text-gray-600">
+                  {(taskAlert.mineOpen ?? 0) > 0
+                    ? `あなたの担当 ${taskAlert.mineOpen}件（押すと自分の分だけ開きます）`
+                    : "期限が近いタスクがあります"}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-end gap-1.5 flex-shrink-0">
+                {(taskAlert.mineOverdue ?? 0) > 0 && (
+                  <span className="text-xs px-2 py-1 rounded-full font-medium bg-red-50 text-red-700">
+                    自分 超過 {taskAlert.mineOverdue}件
+                  </span>
+                )}
+                {(taskAlert.mineToday ?? 0) > 0 && (
+                  <span className="text-xs px-2 py-1 rounded-full font-medium bg-yellow-50 text-yellow-700">
+                    自分 今日 {taskAlert.mineToday}件
+                  </span>
+                )}
+                {(taskAlert.mineOpen ?? 0) === 0 && taskAlert.overdue > 0 && (
+                  <span className="text-xs px-2 py-1 rounded-full font-medium bg-red-50 text-red-700">
+                    超過 {taskAlert.overdue}件
+                  </span>
+                )}
+                {(taskAlert.mineOpen ?? 0) === 0 && taskAlert.today > 0 && (
+                  <span className="text-xs px-2 py-1 rounded-full font-medium bg-yellow-50 text-yellow-700">
+                    今日 {taskAlert.today}件
+                  </span>
+                )}
+              </div>
+            </Link>
+          )}
         {/* スタッフ個人シート §1: 私の個人シートの入口（シートを開ける人だけ） */}
         <div className="mt-2 empty:hidden">
           <MySheetHomeCard />
@@ -1054,34 +1115,6 @@ export default function PortalHome() {
           <DeputyHomeEntry />
         </div>
       </section>
-
-      {/* タスク期限アラート（超過/今日が0なら非表示・並び替え対象外） */}
-      {taskAlert && (taskAlert.overdue > 0 || taskAlert.today > 0) && (
-        <section className="px-4 pt-4">
-          <Link
-            href="/tasks"
-            className="flex items-center gap-3 p-3 bg-white border border-gray-100 rounded-xl hover:bg-gray-50 active:bg-gray-100 transition-colors"
-          >
-            <span className="text-xl">📋</span>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-gray-900">みんなのタスク</p>
-              <p className="text-xs text-gray-600">未完了の期限を確認</p>
-            </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              {taskAlert.overdue > 0 && (
-                <span className="text-xs px-2 py-1 rounded-full font-medium bg-red-50 text-red-700">
-                  超過 {taskAlert.overdue}件
-                </span>
-              )}
-              {taskAlert.today > 0 && (
-                <span className="text-xs px-2 py-1 rounded-full font-medium bg-yellow-50 text-yellow-700">
-                  今日 {taskAlert.today}件
-                </span>
-              )}
-            </div>
-          </Link>
-        </section>
-      )}
 
       {/* ②〜⑦ 管理画面「ポータル管理→レイアウト」で設定した順・表示設定で描画 */}
       {sectionOrder.map((key) => (
