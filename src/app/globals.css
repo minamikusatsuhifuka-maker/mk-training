@@ -491,3 +491,7 @@ html, body {
 .seasonal-sway {
   animation: seasonalSway 4.5s ease-in-out infinite;
 }
+
+/* 第22便②: ホームの「今日やること」— 中の知らせが1つも出ていないときだけ「ありません」を出す */
+.today-empty { display: none; }
+.today-list:not(:has(> :not(:empty))) + .today-empty { display: block; }

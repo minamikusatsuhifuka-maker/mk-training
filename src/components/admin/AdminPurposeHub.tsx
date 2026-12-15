@@ -109,9 +109,10 @@ export const ADMIN_PURPOSE_CARDS: PurposeCard[] = [
   {
     icon: "📣",
     title: "スタッフに見せるものを作る",
-    desc: "ポータルトップのお知らせ・今日の一言、イベントの出欠、左メニューの並び。ここで保存した内容はスタッフ画面にそのまま出ます。",
+    desc: "ポータルトップのお知らせ・今日の一言、イベントの出欠、左メニューの並び、どの画面を公開するか（準備中にするか）。ここで保存した内容はスタッフ画面にそのまま出ます。",
     share: "staff",
     links: [
+      { label: "👁 スタッフへの公開（準備中）", href: "/admin/publish" },
       { label: "🏠 ポータル管理", href: "/admin/portal" },
       { label: "📣 イベントの出欠", href: "/admin/notice-attendance" },
       { label: "🧭 サイドバー構成", href: "/admin/nav" },

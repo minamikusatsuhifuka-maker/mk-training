@@ -12,6 +12,7 @@ import { useResolvedNav } from "@/lib/use-nav";
 import { filterNavForViewer, useGatedAccess } from "@/components/GatedNavLinks";
 import { useNavFavorites } from "@/lib/nav-favorites";
 import { FavoritesEditor } from "@/components/FavoritesEditor";
+import { useUiLook } from "@/lib/ui-mode";
 
 // よくある言い方 → 行き先（見えている項目にあるときだけ候補に出す。/profile・/guide は全員に出す）
 const SYNONYMS: { words: string[]; href: string; label: string }[] = [
@@ -35,13 +36,14 @@ function norm(s: string): string {
 
 function splitIcon(label: string): { icon: string; name: string } {
   const m = label.match(/^(\p{Extended_Pictographic}[️‍\p{Extended_Pictographic}]*)\s*(.*)$/u);
-  return m ? { icon: m[1], name: m[2] || label } : { icon: "📄", name: label };
+  return m ? { icon: m[1], name: m[2] || label } : { icon: "", name: label };
 }
 
 let roleCache = "";
 
 export function HomeLauncher() {
   const router = useRouter();
+  const [look] = useUiLook();
   const gatedAccess = useGatedAccess();
   const resolved = useResolvedNav();
   const items = useMemo(() => {
@@ -166,7 +168,7 @@ export function HomeLauncher() {
       <div>
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-xs font-semibold tracking-wider text-teal-800">
-            ⭐ よく使う
+            {look === "simple" ? "よく使う" : "⭐ よく使う"}
             {isDefault && (
               <span className="ml-1 font-normal text-gray-500">
                 （{role ? `${role}のおすすめ` : "おすすめ"}）
@@ -195,13 +197,15 @@ export function HomeLauncher() {
             {favs.map((f) => {
               const { icon, name } = splitIcon(f.label);
               const cls =
-                "flex min-h-[72px] flex-col items-center justify-center gap-1 rounded-xl border border-gray-100 bg-white p-2 text-center hover:border-teal-200 hover:bg-teal-50 active:bg-teal-100 transition-colors";
+                "flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-xl border border-gray-100 bg-white p-2 text-center hover:border-teal-200 hover:bg-teal-50 active:bg-teal-100 transition-colors";
               const inner = (
                 <>
-                  <span className="text-2xl leading-none" aria-hidden="true">
-                    {icon}
-                  </span>
-                  <span className="text-xs font-medium text-gray-800 leading-tight">{name}</span>
+                  {icon && (
+                    <span className="text-2xl leading-none" aria-hidden="true">
+                      {icon}
+                    </span>
+                  )}
+                  <span className={`${icon ? "text-xs" : "text-sm"} font-medium text-gray-800 leading-tight`}>{name}</span>
                 </>
               );
               return f.external ? (

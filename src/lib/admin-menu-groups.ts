@@ -45,7 +45,11 @@ export const DIRECTOR_ONLY_MENU_KEYS: readonly string[] = [NEEDS_OVERVIEW_MENU_K
  * 276: まだどのグループにも置かれていない項目を、はじめはこの項目のすぐ後ろに置く（院長がサイドバー構成で動かせる）。
  * 保存済みの振り分け（本番の院長の設定）に後から足した項目が「その他」に落ちないようにするため。
  */
-export const DEFAULT_PLACE_AFTER: Readonly<Record<string, string>> = { [NEEDS_OVERVIEW_MENU_KEY]: "x:staff-growth" };
+export const DEFAULT_PLACE_AFTER: Readonly<Record<string, string>> = {
+  [NEEDS_OVERVIEW_MENU_KEY]: "x:staff-growth",
+  // 第22便⑤: 「👁 スタッフへの公開」はサイドバー構成のすぐ前後に
+  publish: "nav",
+};
 
 export type AdminMenuGroup = { id: string; label: string; items: string[] };
 export type AdminMenuConfig = { groups: AdminMenuGroup[]; updatedAt?: string };
@@ -89,6 +93,7 @@ export const DEFAULT_ADMIN_MENU_GROUPS: readonly AdminMenuGroup[] = [
     items: [
       "portal",
       "nav",
+      "publish",
       "notice-attendance",
       "task-categories",
       "operations",

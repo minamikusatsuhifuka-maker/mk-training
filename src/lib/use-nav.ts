@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { PREPARING_KEY, normalizePreparing } from "@/lib/preparing";
+import { plainLabel, useStaffView, useUiLook } from "@/lib/ui-mode";
 import { getContentObject } from "@/lib/content-store";
 import {
   NAV_CONFIG_KEY,
@@ -47,16 +49,35 @@ export function useResolvedNav(): ResolvedCategory[] {
   const [categories, setCategories] = useState<ResolvedCategory[]>(() =>
     resolveNav(null, DEFAULT_FEATURE_FLAGS)
   );
+  const [look] = useUiLook();
+  const [staffView] = useStaffView();
 
   useEffect(() => {
     let active = true;
     Promise.all([
       getContentObject<NavConfig>(NAV_CONFIG_KEY).catch(() => null),
-      fetchViewerFlags().catch(() => ({ flags: DEFAULT_FEATURE_FLAGS, previewIds: [] as string[] })),
+      fetchViewerFlags().catch(() => ({ flags: DEFAULT_FEATURE_FLAGS, previewIds: [] as string[], preview: false })),
+      getContentObject<unknown>(PREPARING_KEY).catch(() => null),
     ])
-      .then(([cfg, viewer]) => {
+      .then(([cfg, viewer, prepRaw]) => {
+        if (!active) return;
         // 203: 院長・検証用アカウントには、準備中の項目もメニューに出す（印つき）
-        if (active) setCategories(resolveNav(cfg, viewer.flags, new Set(viewer.previewIds)));
+        const resolved = resolveNav(cfg, viewer.flags, new Set(viewer.previewIds));
+        // 第22便: 項目ごとの「準備中」。スタッフには出さない／院長・検証用には印つきで出す
+        const prep = new Set(normalizePreparing(prepRaw).items);
+        const canPreview = viewer.preview === true;
+        setCategories(
+          prep.size === 0
+            ? resolved
+            : resolved
+                .map((c) => ({
+                  ...c,
+                  items: c.items.flatMap((i) =>
+                    !prep.has(i.key) ? [i] : canPreview ? [{ ...i, preview: true as const }] : []
+                  ),
+                }))
+                .filter((c) => c.items.length > 0)
+        );
       })
       .catch(() => {
         /* フォールバック維持 */
@@ -66,5 +87,21 @@ export function useResolvedNav(): ResolvedCategory[] {
     };
   }, []);
 
-  return categories;
+  // 第22便: 「スタッフと同じ見え方」なら準備中を外す／「シンプル」なら先頭の絵文字を外す
+  return useMemo(() => {
+    let list = categories;
+    if (staffView) {
+      list = list
+        .map((c) => ({ ...c, items: c.items.filter((i) => !i.preview) }))
+        .filter((c) => c.items.length > 0);
+    }
+    if (look === "simple") {
+      list = list.map((c) => ({
+        ...c,
+        label: plainLabel(c.label),
+        items: c.items.map((i) => ({ ...i, label: plainLabel(i.label) })),
+      }));
+    }
+    return list;
+  }, [categories, look, staffView]);
 }

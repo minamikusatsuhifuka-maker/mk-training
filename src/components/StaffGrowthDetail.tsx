@@ -7,6 +7,7 @@
 // - 学びの記録は管理者がここから追加・編集できる（B-4）
 // 家族構成はここに出さない（APIも返さない）。
 
+import { YearReviewCard } from "@/components/YearReviewCard";
 import { NeedsOverviewLink } from "@/components/admin/needs-overview/NeedsOverviewLink";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -586,6 +587,8 @@ export function StaffGrowthDetail({ userId }: { userId: string }) {
       {/* 220 §2-2: 1on1（221の書き起こしの取り込みはこのタブに入る） */}
       {tab === "one_on_one" && (
         <div className="space-y-3" data-tab-panel="one_on_one">
+          {/* 第22便⑥: 本人が書いた「今年のふりかえりと来年に向けて」＋院長・担当からのひとこと */}
+          {!isProspect && <YearReviewCard mode="staff" userId={userId} defaultOpen />}
           {michiOk && !isProspect && <MichiBrief userId={userId} onOpen={() => setTab("goals")} />}
           {/* 第11便: 事務長代行との面談資料（院長と事務長代行だけ・見られない人には欄ごと出ない） */}
           <DeputyRecordsPanel userId={userId} kind="material" />

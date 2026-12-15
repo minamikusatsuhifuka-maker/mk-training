@@ -25,6 +25,7 @@ import { FavoritesNavSection } from "@/components/FavoritesNavSection";
 import { UserMenu } from "@/components/UserMenu";
 import { AdminAreaLink } from "@/components/AdminAreaLink";
 import { FontSwitcher } from "@/components/FontSwitcher";
+import { DisplaySettings, NavTabSwitch, ShowAllMenusLink, useNavTabValue } from "@/components/NavTabs";
 import { GatedNavLink, filterNavForViewer, useGatedAccess } from "@/components/GatedNavLinks";
 import type { ResolvedCategory } from "@/lib/nav";
 import { useSidebarAccordion } from "@/lib/sidebar-accordion";
@@ -90,10 +91,11 @@ export default function AppShellInner({
                 {/* 第13便: 常に広げず、押したときだけ開く */}
                 <details>
                   <summary className="cursor-pointer select-none px-2 py-1 text-xs text-muted-foreground hover:text-foreground">
-                    🔤 文字の大きさ・フォント
+                    表示の設定（文字の大きさ・シンプル表示）
                   </summary>
                   <div className="pt-1.5">
                     <FontSwitcher />
+                    <DisplaySettings />
                   </div>
                 </details>
               </div>
@@ -145,8 +147,13 @@ function DrawerNav({
   const { sections: mobileNavSections, bottom: gatedBottom } = filterNavForViewer(resolved, gatedAccess);
   // 166: カテゴリの開閉（デスクトップのサイドバーと同じ設定・記憶を共有）
   const { isOpen, toggle } = useSidebarAccordion(mobileNavSections, pathname);
+  const navTab = useNavTabValue();
   return (
     <nav className="px-3 py-4 space-y-4">
+      {/* 第22便: 「よく使う｜すべてのメニュー」を同じ高さのタブに */}
+      <NavTabSwitch large />
+      {navTab === "fav" ? (
+        <div>
       {/* 第14便: 自分で選べる「⭐ よく使う」 */}
       <FavoritesNavSection
         items={[...mobileNavSections.flatMap((x) => x.items), ...gatedBottom]}
@@ -155,9 +162,10 @@ function DrawerNav({
         variant="drawer"
         onNavigate={onNavigate}
       />
-      <p className="px-2 pt-2 border-t border-border text-[11px] font-semibold tracking-wider text-muted-foreground">
-        📂 すべてのメニュー
-      </p>
+          <ShowAllMenusLink />
+        </div>
+      ) : (
+        <>
       {mobileNavSections.map((section) => (
         <div key={section.id}>
           <button
@@ -218,6 +226,8 @@ function DrawerNav({
       {gatedBottom.map((g) => (
         <GatedNavLink key={g.key} item={g} badge={gatedAccess[g.key]?.badge} variant="drawer" onNavigate={onNavigate} />
       ))}
+        </>
+      )}
     </nav>
   );
 }

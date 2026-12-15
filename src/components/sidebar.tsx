@@ -10,6 +10,7 @@ import { useResolvedNav } from "@/lib/use-nav";
 import { UserMenu } from "@/components/UserMenu";
 import { FavoritesNavSection } from "@/components/FavoritesNavSection";
 import { FontSwitcher } from "@/components/FontSwitcher";
+import { DisplaySettings, NavTabSwitch, ShowAllMenusLink, useNavTabValue } from "@/components/NavTabs";
 import { GatedNavLink, filterNavForViewer, useGatedAccess } from "@/components/GatedNavLinks";
 import { useSidebarAccordion } from "@/lib/sidebar-accordion";
 /**
@@ -37,6 +38,7 @@ export function Sidebar() {
   const { sections: navSections, bottom: gatedBottom } = filterNavForViewer(useResolvedNav(), gatedAccess);
   // 166: カテゴリの開閉。既定の開閉は管理画面「サイドバー構成」の設定（未設定は全開＝従来どおり）
   const { isOpen, toggle } = useSidebarAccordion(navSections, pathname);
+  const navTab = useNavTabValue();
 
   return (
     <aside className="w-[13.75rem] shrink-0 border-r border-border bg-[var(--sidebar)] flex flex-col h-[100dvh] sticky top-0 overflow-hidden">
@@ -50,6 +52,10 @@ export function Sidebar() {
       {/* 第12便: min-h-0 が無いと項目が多いとき下の欄（ログイン・管理画面）が画面の外に押し出され、押せなくなる */}
       <ScrollArea className="flex-1 min-h-0 px-3 py-4">
         <nav className="space-y-5">
+          {/* 第22便: 「よく使う｜すべてのメニュー」を同じ高さのタブに（下に隠れて気付かれない問題を解消） */}
+          <NavTabSwitch />
+          {navTab === "fav" ? (
+            <div>
           {/* 第14便: 自分で選べる「⭐ よく使う」（院長のメニュー構成で見えている項目から） */}
           <FavoritesNavSection
             items={[...navSections.flatMap((x) => x.items), ...gatedBottom]}
@@ -57,9 +63,10 @@ export function Sidebar() {
             gatedAccess={gatedAccess}
             variant="sidebar"
           />
-          <p className="px-2 pt-1 border-t border-border text-[11px] font-semibold tracking-wider text-muted-foreground">
-            📂 すべてのメニュー
-          </p>
+              <ShowAllMenusLink />
+            </div>
+          ) : (
+            <>
           {navSections.map((section) => (
             <div key={section.id}>
               <button
@@ -131,6 +138,8 @@ export function Sidebar() {
           {gatedBottom.map((g) => (
             <GatedNavLink key={g.key} item={g} badge={gatedAccess[g.key]?.badge} variant="sidebar" />
           ))}
+            </>
+          )}
         </nav>
       </ScrollArea>
 
@@ -140,10 +149,11 @@ export function Sidebar() {
         {/* 第13便: 常に広げず、押したときだけ開く */}
         <details>
           <summary className="cursor-pointer select-none px-2 py-1 text-xs text-muted-foreground hover:text-foreground">
-            🔤 文字の大きさ・フォント
+            表示の設定（文字の大きさ・シンプル表示）
           </summary>
           <div className="pt-1.5">
             <FontSwitcher />
+            <DisplaySettings />
           </div>
         </details>
       </div>

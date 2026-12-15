@@ -52,6 +52,8 @@ const ADMIN_ONLY_KEYS = new Set<string>([
   "value_keywords_config",
   // 第20便: みんなのタスクの上に出す「あわせて使う場所」のリンク（タスクカテゴリ管理を任された人も書ける）
   "task_related_links",
+  // 第22便⑤: メニューの項目ごとの準備中（院長だけ・/admin/publish）
+  "portal_preparing",
 ]);
 
 // 前方一致で管理者のみ書き込み可（研修コンテンツ・院内資料の原本）

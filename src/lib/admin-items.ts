@@ -75,6 +75,15 @@ export const ADMIN_ITEMS: readonly AdminItem[] = [
       "portal_mascot_duty",
     ],
   },
+  // 第22便⑤: メニューの画面ごとの公開／準備中（機能スイッチを含むので院長のみ）
+  {
+    key: "publish",
+    label: "👁 スタッフへの公開",
+    href: "/admin/publish",
+    delegable: false,
+    reason: "どの画面をスタッフに見せるか（機能スイッチを含む＝機能設定）",
+    contentKeys: ["portal_preparing"],
+  },
   { key: "nav", label: "🧭 サイドバー構成", href: "/admin/nav", delegable: true, reason: "メニューの並びと表示名", contentKeys: ["portal_nav_config"] },
   { key: "knowledge-system", label: "🏛️ 組織知識ベース管理", href: "/admin/knowledge-system", delegable: true, reason: "研修コンテンツ", contentPrefixes: ["org_"] },
   { key: "ai-background", label: "🧭 背景情報・理念管理", href: "/admin/ai-background", delegable: false, reason: "AIに注入する背景情報（AI設定）" },

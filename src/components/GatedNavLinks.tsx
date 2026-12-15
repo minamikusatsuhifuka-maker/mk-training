@@ -10,6 +10,7 @@
 // 262: 管理画面「🧭 サイドバー構成」でグループへ移せるようにした。置き場所が変わっても、判定はここで同じものを使う。
 //   グループに置かれていないものは、今までどおり左のメニューのいちばん下に出る。
 
+import { lookLabel, useUiLook } from "@/lib/ui-mode";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -73,6 +74,7 @@ export function GatedNavLink({
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
+  const [look] = useUiLook();
   // 🌱 可能性ノートは、ひとりずつのページ（/staff-growth/<id>）を開いているときも光らせる（今までどおり）
   const isActive =
     pathname === item.href || (item.key === "/staff-growth" && pathname.startsWith(`${item.href}/`));
@@ -89,7 +91,7 @@ export function GatedNavLink({
       className={`${base} ${tone}`}
       data-gated-link={item.key}
     >
-      <span>{item.label}</span>
+      <span>{lookLabel(item.label, look)}</span>
       {!!badge && badge > 0 && (
         <span className="shrink-0 rounded-full bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 min-w-[18px] text-center">
           {badge}

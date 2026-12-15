@@ -21,6 +21,8 @@ import CharacterNotification from "@/components/CharacterNotification";
 import { loadTasks, taskCounts, assigneesOf } from "@/lib/staff-tasks";
 import { resolveTaskActor } from "@/lib/task-actor";
 import { HomeLauncher } from "@/components/home/HomeLauncher";
+import { YearReviewHomeEntry } from "@/components/YearReviewHomeEntry";
+import { useUiLook } from "@/lib/ui-mode";
 import { FirstTimeGuide } from "@/components/home/FirstTimeGuide";
 import { getCurrentActorName, monthlyTopContributors } from "@/lib/news-log";
 import { ThankyouFormModal } from "@/components/ThankyouFormModal";
@@ -202,7 +204,17 @@ function defaultNoticeLocal(days: number): string {
 // 166: 項目定義と表示設定（portal_quick_access）は lib/quick-access.ts が正本。
 // 未保存のあいだは従来の11項目・従来順のまま。
 
+// 第22便③: シンプル表示で、たたまずに出すホームの欄（それ以外は「院内のようす」の中）
+const HOME_PRIMARY_SECTIONS = new Set<HomeSectionKey>([
+  "today_word",
+  "monthly_slogan",
+  "news",
+  "doc_tasks_alert",
+  "anniversary",
+]);
+
 export default function PortalHome() {
+  const [look] = useUiLook();
   // データ
   const [news, setNews] = useState<NewsItem[]>(DEFAULT_NEWS);
   // キャラ選択肢（表示順は管理画面の character_order・失敗時は既定順のまま）
@@ -1056,10 +1068,16 @@ export default function PortalHome() {
         </div>
       </header>
 
-      {/* 197 C: 1on1の事前アンケートの未回答の知らせ（本人・2週間前/1週間前/締切日・回答すると消える） */}
-      <section className="px-4 pt-4 empty:hidden" data-home-today>
-        {/* 第19便: ここから下は「今日やること」（自分あての知らせ・次にすること）。開いた瞬間に何をするか分かるように */}
-        <p className="mb-1 text-xs font-semibold tracking-wider text-teal-800">☀️ 今日やること</p>
+      {/* 第22便④: このページの意図を一言で（上から読む順番） */}
+      <p className="px-4 pt-3 text-xs text-gray-600" data-home-intent>
+        毎日の入口です。上から「今日やること」→「探す・よく使う」→「院内の新着」の順に並んでいます。
+      </p>
+
+      {/* 第22便②: 今日やること＝ホームの主役。知らせが無い日は「ありません」と出す（:has で判定・globals.css） */}
+      <section className="px-4 pt-3" data-home-today>
+        <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-3">
+          <h2 className="text-sm font-semibold text-teal-900">{look === "simple" ? "今日やること" : "☀️ 今日やること"}</h2>
+          <div className="today-list">
         <ScheduleReminderBanner />
         <PresurveyAlertBanner />
         {/* 228: お知らせ・イベント（未読・出欠の締切前の未回答） */}
@@ -1116,9 +1134,14 @@ export default function PortalHome() {
         <div className="mt-2 empty:hidden">
           <SurveyHomeEntry />
         </div>
+        {/* 第22便⑥: 12〜1月だけ「今年のふりかえり」（書き終えたら消える） */}
+        <YearReviewHomeEntry />
         {/* 第11便: 事務長代行（指名された人）の入口 */}
         <div className="mt-2 empty:hidden">
           <DeputyHomeEntry />
+        </div>
+          </div>
+          <p className="today-empty mt-1 text-sm text-gray-600">今日のあなたあての知らせはありません。</p>
         </div>
       </section>
 
@@ -1126,10 +1149,35 @@ export default function PortalHome() {
       <FirstTimeGuide />
       <HomeLauncher />
 
-      {/* ②〜⑦ 管理画面「ポータル管理→レイアウト」で設定した順・表示設定で描画 */}
-      {sectionOrder.map((key) => (
-        <Fragment key={key}>{sectionNodes[key]}</Fragment>
-      ))}
+      {/* ②〜⑦ 管理画面「ポータル管理→レイアウト」で設定した順・表示設定で描画
+          第22便③: シンプル表示では、毎日見るもの（一言・今月の目標・新着・知らせ）だけを出し、
+          ほかは「院内のようす」にたたむ（中身と順番は管理画面の設定のまま） */}
+      {look === "simple" ? (
+        <>
+          {sectionOrder
+            .filter((key) => HOME_PRIMARY_SECTIONS.has(key))
+            .map((key) => (
+              <Fragment key={key}>{sectionNodes[key]}</Fragment>
+            ))}
+          {sectionOrder.some((key) => !HOME_PRIMARY_SECTIONS.has(key)) && (
+            <details className="group mx-4 my-4 rounded-xl border border-gray-200 bg-white">
+              <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium text-gray-800">
+                <span>院内のようす（ありがとう・気づき・目標・資料の新着など）</span>
+                <span className="text-gray-400 transition-transform group-open:rotate-90">›</span>
+              </summary>
+              <div className="border-t border-gray-100">
+                {sectionOrder
+                  .filter((key) => !HOME_PRIMARY_SECTIONS.has(key))
+                  .map((key) => (
+                    <Fragment key={key}>{sectionNodes[key]}</Fragment>
+                  ))}
+              </div>
+            </details>
+          )}
+        </>
+      ) : (
+        sectionOrder.map((key) => <Fragment key={key}>{sectionNodes[key]}</Fragment>)
+      )}
 
       {/* ニュース詳細モーダル（画面中央配置） */}
       {selectedNews && (

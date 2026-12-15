@@ -1,4 +1,6 @@
 "use client";
+import { YearReviewCard } from "@/components/YearReviewCard";
+import { isYearReviewSeason } from "@/lib/year-review";
 import Link from "next/link";
 import { RwdepcInfo } from "@/components/RwdepcInfo";
 // 220 §3: 「可能性ノート」と同じタブの並びにそろえる
@@ -371,6 +373,9 @@ export function MyGrowthRecord() {
           }}
         />
       )}
+
+      {/* 第22便⑥: 今年のふりかえりと来年に向けて（12〜1月は開いた状態で、上に出す） */}
+      {loaded && <YearReviewCard mode="self" defaultOpen={isYearReviewSeason(mySchedules?.today || today)} />}
 
       <GrowthTabsBar tabs={tabs} current={tab} onChange={setTab} label="私の個人シートの表示切替" />
       {/* 195: 印刷用の表示（自分の記録だけ） */}
