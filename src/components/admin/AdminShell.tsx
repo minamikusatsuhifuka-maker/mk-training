@@ -315,6 +315,23 @@ export function AdminShell({
         <main className="flex-1 p-3 md:p-6 overflow-y-auto">
           {/* 速度: 押した瞬間にスケルトンへ切り替える（中身は消さずに隠す） */}
           {navPending && <RouteSkeleton />}
+          {/* 第18便: いまどこにいて、何をするページか（管理画面のどのグループの、どの項目か） */}
+          {(() => {
+            const all = menu.groups.flatMap((g) => g.items.map((i) => ({ ...i, group: g.label })));
+            const here = all
+              .filter((i) => i.href !== "/admin" && (pathname === i.href || pathname.startsWith(`${i.href}/`)))
+              .sort((a, b) => b.href.length - a.href.length)[0];
+            if (!here) return null;
+            return (
+              <nav className="mb-3 text-xs text-slate-500" aria-label="いまの場所" data-admin-breadcrumb>
+                <Link href="/admin" className="hover:text-slate-800 underline underline-offset-2">管理画面</Link>
+                <span className="mx-1.5">›</span>
+                <span>{here.group}</span>
+                <span className="mx-1.5">›</span>
+                <span className="font-medium text-slate-800">{here.label}</span>
+              </nav>
+            );
+          })()}
           <div style={{ display: navPending ? "none" : "contents" }}>{children}</div>
         </main>
       </div>

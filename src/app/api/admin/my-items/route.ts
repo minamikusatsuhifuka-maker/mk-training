@@ -6,6 +6,7 @@
 import { NextResponse } from "next/server";
 import { requireLogin } from "@/lib/require-login";
 import { isAdminUser } from "@/lib/admin-role";
+import { isDirectorUser } from "@/lib/people-training-server";
 import {
   isActiveAccountId,
   loadDelegatedItems,
@@ -22,6 +23,8 @@ export async function GET() {
   if (isAdminUser(user)) {
     return NextResponse.json({
       isAdmin: true,
+      // 第18便: 院長だけの項目を、管理画面の外枠（管理用ページを管理画面の枠で出すとき）でも出すため
+      isDirector: isDirectorUser(user),
       items: ADMIN_ITEMS.map((i) => i.key),
       karteAssignments: 0,
     });
