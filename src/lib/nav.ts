@@ -610,35 +610,25 @@ export function gatedKeysOutsideGroups(resolved: ResolvedCategory[]): GatedItem[
 // 適用しても、表示名の上書き・外部リンク・項目の非表示設定は今のまま引き継ぐ。
 // 適用は管理画面「🧭 サイドバー構成」のボタン＝押すのは院長（ここでは定義だけ）。
 
+// 第19便: 「毎日使う → ときどき → 調べる」の順に。1on1と成長の道しるべはそれぞれ1つの分類にまとめる
+//（ページそのものは消さない・院長が「おすすめの配置に整える」を押して保存したときだけ反映）
 export const RECOMMENDED_CATEGORIES: { id: string; label: string }[] = [
-  { id: "home", label: "🏠 ホーム・お知らせ" },
-  { id: "daily", label: "📋 きょうの仕事（共有・報告）" },
-  { id: "growth", label: "🌱 成長・1on1（自分のシート）" },
-  { id: "learn", label: "📚 まなび・研修" },
-  { id: "medical", label: "🩺 医療の知識（調べる）" },
-  { id: "beauty", label: "✨ 美容の知識（調べる）" },
-  { id: "clinic", label: "🧭 理念・当院の計画" },
+  { id: "home", label: "☀️ 毎日使う" },
+  { id: "daily", label: "🗓 ときどき使う（共有・報告）" },
+  { id: "growth", label: "🤝 1on1" },
+  { id: "michi", label: "🧭 成長の道しるべ" },
+  { id: "learn", label: "📚 研修・マニュアル" },
+  { id: "medical", label: "🔎 調べる（医療・美容）" },
+  { id: "clinic", label: "🏛 理念・当院の計画" },
   { id: "manage", label: "🛠 スタッフ運営（院長・任された人）" },
 ];
 
 /** 項目キー → おすすめのカテゴリ（並びはこの配列の順）。マスターと任された人の項目を全部置く */
 export const RECOMMENDED_PLACEMENT: Record<string, string[]> = {
-  home: ["/", "/notices", "/members", "/calendar", "/news-history", "ai-incho"],
-  daily: ["/tasks", "/operations", "/chorei", "/hiyari-report", "/kizuki", "/thanks", "/events"],
-  growth: [
-    "/my-growth",
-    "/onboarding",
-    "/one-on-one",
-    "/one-on-one/presurvey",
-    "/one-on-one/booking",
-    "/one-on-one/calendar",
-    "/self-review",
-    "/growth-actions",
-    "/achievement",
-    "/michishirube",
-    "/growth-builder",
-    "/expert",
-  ],
+  home: ["/", "/tasks", "/operations", "/chorei", "/notices", "/my-growth", "/calendar"],
+  daily: ["/hiyari-report", "/kizuki", "/thanks", "/events", "/members", "/news-history", "ai-incho"],
+  growth: ["/one-on-one", "/one-on-one/presurvey", "/one-on-one/booking", "/one-on-one/calendar", "/self-review"],
+  michi: ["/onboarding", "/michishirube", "/growth-actions", "/achievement", "/growth-builder", "/expert"],
   learn: [
     "/library",
     "library-manual",
@@ -664,8 +654,10 @@ export const RECOMMENDED_PLACEMENT: Record<string, string[]> = {
     "/bioscore",
     "/age-restrictions",
     "/medical-fees",
+    "/cosmetic",
+    "/skincare",
+    "/counseling",
   ],
-  beauty: ["/cosmetic", "/skincare", "/counseling"],
   clinic: ["/philosophy", "/quotes", "/corporate-book", "/hr", "/goals", "/gantt", "/ayumi"],
   manage: [
     "/staff-growth",

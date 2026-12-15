@@ -20,6 +20,13 @@ export const DEFAULT_FAVORITES: Record<FavScope, string[]> = {
   admin: ["staff-members", "x:staff-growth", "one-on-one-slots", "presurvey-answers", "portal", "nav"],
 };
 
+/** 第19便: 職種ごとのおすすめ（スタッフ画面）。職種はマイプロフィール／個人シートの職種（profile.role）
+ *  当院の職種は「看護師」「マルチタスク医療事務」の2つ。それ以外・未設定は上の staff を使う */
+export const DEFAULT_FAVORITES_BY_ROLE: Record<string, string[]> = {
+  看護師: ["/my-growth", "/tasks", "/operations", "/chorei", "/drugs", "/contraindications", "/biologics", "/notices"],
+  マルチタスク医療事務: ["/my-growth", "/tasks", "/operations", "/chorei", "/reception", "/clerk", "/medical-fees", "/notices"],
+};
+
 export const MAX_FAVORITES = 10;
 const TYPE = "nav_favorites";
 const lsKey = (s: FavScope) => `mk-nav-fav-${s}`;
@@ -41,7 +48,7 @@ function writeLocal(scope: FavScope, keys: string[] | null) {
   }
 }
 
-export function useNavFavorites(scope: FavScope) {
+export function useNavFavorites(scope: FavScope, role = "") {
   /** null = まだ自分で選んでいない（おすすめを出す） */
   const [mine, setMine] = useState<string[] | null>(null);
 
@@ -74,5 +81,6 @@ export function useNavFavorites(scope: FavScope) {
     [scope]
   );
 
-  return { keys: mine ?? DEFAULT_FAVORITES[scope], isDefault: mine === null, save };
+  const fallback = (scope === "staff" && DEFAULT_FAVORITES_BY_ROLE[role]) || DEFAULT_FAVORITES[scope];
+  return { keys: mine ?? fallback, isDefault: mine === null, save };
 }

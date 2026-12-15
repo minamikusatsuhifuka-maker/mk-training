@@ -11,6 +11,7 @@ import { AuthProvider } from "@/components/AuthProvider";
 import { AppShell } from "@/components/AppShell";
 import PageAccessGate from "@/components/PageAccessGate";
 import { NewVersionBanner } from "@/components/NewVersionBanner";
+import { UsageTracker } from "@/components/UsageTracker";
 import { TerminalIdleLogout } from "@/components/TerminalIdleLogout";
 import { FetchCacheInstaller } from "@/components/FetchCacheInstaller";
 import { FontRestore } from "@/components/FontRestore";
@@ -115,6 +116,8 @@ export default function RootLayout({
           <TerminalIdleLogout />
           {/* 第17便: 本番の版が変わったら「🔄 新しい版があります」を出す（開いたままの画面が古いままにならないように） */}
           <NewVersionBanner />
+          {/* 第19便: 画面ごとの開かれた回数（個人は特定しない）— メニュー整理の判断材料 */}
+          <UsageTracker />
           {/* PageAccessGate: 既存ページの公開スイッチ（指示書124・OFF時のみ準備中） */}
           <AppShell>
             <PageAccessGate>{children}</PageAccessGate>

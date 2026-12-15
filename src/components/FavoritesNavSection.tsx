@@ -2,12 +2,14 @@
 
 // 第14便: スタッフ画面の左メニュー（PC・スマホ）上部の「⭐ よく使う」
 // 院長のメニュー構成で**この人に見えている項目だけ**から選ぶ（隠された項目は出ない）。
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { ResolvedItem } from "@/lib/nav";
 import { GatedNavLink, type GatedAccess } from "@/components/GatedNavLinks";
 import { useNavFavorites } from "@/lib/nav-favorites";
 import { FavoritesEditor } from "@/components/FavoritesEditor";
+
+let roleCache = "";
 
 export function FavoritesNavSection({
   items,
@@ -23,7 +25,24 @@ export function FavoritesNavSection({
   variant: "sidebar" | "drawer";
   onNavigate?: () => void;
 }) {
-  const { keys, isDefault, save } = useNavFavorites("staff");
+  // 第19便: 職種ごとのおすすめ（看護師／マルチタスク医療事務）。職種は本人のプロフィールから
+  const [role, setRole] = useState(roleCache);
+  useEffect(() => {
+    if (roleCache) return;
+    let alive = true;
+    fetch("/api/profile", { cache: "no-store", credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { profile?: { role?: string } } | null) => {
+        const r = j?.profile?.role ?? "";
+        roleCache = r;
+        if (alive && r) setRole(r);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const { keys, isDefault, save } = useNavFavorites("staff", role);
   const [editing, setEditing] = useState(false);
   const favs = keys.map((k) => items.find((i) => i.key === k)).filter((i): i is ResolvedItem => !!i);
 
@@ -31,7 +50,10 @@ export function FavoritesNavSection({
     <div data-nav-favorites>
       <div className="flex items-center justify-between px-2 mb-1.5">
         <span className="text-[11px] font-semibold tracking-wider text-teal">
-          ⭐ よく使う{isDefault && <span className="ml-1 font-normal text-muted-foreground">（おすすめ）</span>}
+          ⭐ よく使う
+          {isDefault && (
+            <span className="ml-1 font-normal text-muted-foreground">（{role ? `${role}のおすすめ` : "おすすめ"}）</span>
+          )}
         </span>
         <button
           type="button"

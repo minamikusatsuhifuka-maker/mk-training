@@ -43,6 +43,10 @@ export type RosterMemberView = {
   joinedOn?: string;
   /** 第5便：在籍区分（スタッフ連絡先から）。産休・育休/休職は在籍のまま・無効化とは別 */
   employment?: "active" | "maternity" | "leave" | "left";
+  /** 第19便: そろっているか一覧用（管理者・任された人）。中身は返さない */
+  hasContact?: boolean;
+  hasRole?: boolean;
+  qualCount?: number;
   /** 第6便：サーベイの入力様式の状態（管理者だけ）。
    *  「答えたか・結果画像・詳細15項目の入力数・公開範囲の統一状況」の**状態だけ**で、
    *  点数・画像・注力・現況は返さない（見える範囲はこれまでどおり本人の公開設定で決まる） */
@@ -185,6 +189,7 @@ export async function GET() {
             m.joinedOn = c.joinedOn;
             m.employment = c.employment;
           }
+          m.hasContact = !!c;
         }
       } catch {
         // 連絡先テーブル未作成などでも名簿は出す
@@ -199,14 +204,33 @@ export async function GET() {
       try {
         const rows = await serverGetContentRowsByPrefix("staff_profile:");
         const surveyByUser = new Map<string, NeedsSurvey | null>();
+        const roleByUser = new Map<string, string>();
         for (const row of rows) {
-          const p = row.data as { userId?: unknown; needsSurvey?: NeedsSurvey } | null;
-          if (p && typeof p.userId === "string") surveyByUser.set(p.userId, p.needsSurvey ?? null);
+          const p = row.data as { userId?: unknown; needsSurvey?: NeedsSurvey; role?: unknown } | null;
+          if (p && typeof p.userId === "string") {
+            surveyByUser.set(p.userId, p.needsSurvey ?? null);
+            roleByUser.set(p.userId, typeof p.role === "string" ? p.role : "");
+          }
+        }
+        // 第19便: 資格の件数（管理者だけ・中身は返さない）
+        const qualCount = new Map<string, number>();
+        if (isAdmin) {
+          try {
+            const { data: q } = await adminClient.from("clinic_hiring_docs").select("data").eq("record_type", "qual");
+            for (const r of q ?? []) {
+              const uid = (r.data as { userId?: unknown } | null)?.userId;
+              if (typeof uid === "string") qualCount.set(uid, (qualCount.get(uid) ?? 0) + 1);
+            }
+          } catch {
+            /* 件数が取れなくても続ける */
+          }
         }
         const uidByName = new Map(matches.map((m) => [m.name, m.userId] as const));
         for (const m of members) {
           const uid = uidByName.get(m.name);
           if (!uid || !surveyByUser.has(uid)) continue; // アカウント未連携・プロフィール未登録は出さない（推測しない）
+          m.hasRole = !!roleByUser.get(uid);
+          if (isAdmin) m.qualCount = qualCount.get(uid) ?? 0;
           const s = surveyByUser.get(uid);
           const details = s?.details ?? {};
           const comp = surveyCompletion(s ?? null);

@@ -50,6 +50,10 @@ type RosterView = {
     todo: string[];
     pdf: boolean;
   };
+  /** 第19便: そろっているか一覧用 */
+  hasContact?: boolean;
+  hasRole?: boolean;
+  qualCount?: number;
 };
 
 type RosterPayload = {
@@ -73,6 +77,8 @@ export default function StaffMembersAdminPage() {
   const [noAccess, setNoAccess] = useState(false);
   /** 第9便: サーベイの入力状態で絞り込む */
   const [surveyFilter, setSurveyFilter] = useState<SurveyFilter>("all");
+  /** 第19便: 名簿／そろっているか一覧 の切り替え */
+  const [viewMode, setViewMode] = useState<"list" | "check">("list");
 
   const reloadRoster = useCallback(() => {
     // 404（名簿の管理だけを任された人など）のときはリンク・状態を出さない（従来どおり）
@@ -343,12 +349,34 @@ export default function StaffMembersAdminPage() {
         ) : (
           <>
           {showSurvey && (
+            <div className="flex flex-wrap gap-1.5" data-view-toggle>
+              <button
+                type="button"
+                onClick={() => setViewMode("list")}
+                className={`rounded-full border px-3 py-1.5 text-xs min-h-[36px] ${viewMode === "list" ? "border-slate-800 bg-slate-800 text-white" : "border-slate-300 bg-white text-slate-700"}`}
+              >
+                👥 名簿（追加・変更）
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("check")}
+                className={`rounded-full border px-3 py-1.5 text-xs min-h-[36px] ${viewMode === "check" ? "border-slate-800 bg-slate-800 text-white" : "border-slate-300 bg-white text-slate-700"}`}
+              >
+                📋 そろっているか一覧
+              </button>
+            </div>
+          )}
+          {showSurvey && viewMode === "check" && (
+            <CompletenessTable members={members} roster={roster} pendingDocs={pendingDocs} realAdmin={realAdmin} />
+          )}
+          {showSurvey && viewMode === "list" && (
             <SurveyFilterBar
               value={surveyFilter}
               onChange={setSurveyFilter}
               counts={surveyCounts(members.map((m) => roster.get(m)))}
             />
           )}
+          {viewMode === "list" && (
           <ul className="space-y-1.5">
             {members.filter((m) => !showSurvey || matchSurveyFilter(roster.get(m), surveyFilter)).map((m) => (
               <li
@@ -417,6 +445,7 @@ export default function StaffMembersAdminPage() {
               </li>
             ))}
           </ul>
+          )}
           </>
         )}
 
@@ -653,6 +682,81 @@ function SurveyFilterBar({
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** 第19便: スタッフ×（職種・サーベイ・連絡先・入職日・書類・資格）がそろっているか — 1画面で確認 */
+function CompletenessTable({
+  members,
+  roster,
+  pendingDocs,
+  realAdmin,
+}: {
+  members: string[];
+  roster: Map<string, RosterView>;
+  pendingDocs: Record<string, number>;
+  realAdmin: boolean;
+}) {
+  const cell = (ok: boolean | undefined, okText = "✅", ngText = "⬜") =>
+    ok === undefined ? <span className="text-slate-400">—</span> : ok ? okText : <span className="text-amber-700">{ngText}</span>;
+  return (
+    <div className="overflow-x-auto" data-completeness>
+      <table className="w-full min-w-[560px] text-xs">
+        <thead>
+          <tr className="border-b border-slate-200 text-left text-slate-500">
+            <th className="py-1.5 pr-2 font-medium">氏名</th>
+            <th className="px-1 font-medium">職種</th>
+            <th className="px-1 font-medium">サーベイ</th>
+            <th className="px-1 font-medium">連絡先</th>
+            <th className="px-1 font-medium">入職日</th>
+            {realAdmin && <th className="px-1 font-medium">書類</th>}
+            {realAdmin && <th className="px-1 font-medium">資格</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {members.map((m) => {
+            const v = roster.get(m);
+            const linked = !!v?.survey;
+            return (
+              <tr key={m} className="border-b border-slate-100">
+                <td className="py-1.5 pr-2">
+                  {v?.userId ? (
+                    <Link href={`/staff-growth/${v.userId}`} className="text-teal-800 underline underline-offset-2">
+                      {formatPersonName(m)}
+                    </Link>
+                  ) : (
+                    formatPersonName(m)
+                  )}
+                </td>
+                <td className="px-1">{linked ? cell(v?.hasRole) : <span className="text-slate-400">未連携</span>}</td>
+                <td className="px-1">
+                  {v?.survey ? (
+                    v.survey.state === "done" ? "✅" : v.survey.state === "partial" ? <span className="text-amber-700">🟡</span> : <span className="text-amber-700">⬜</span>
+                  ) : (
+                    <span className="text-slate-400">—</span>
+                  )}
+                </td>
+                <td className="px-1">{cell(v?.hasContact)}</td>
+                <td className="px-1">{v?.joinedOn ? v.joinedOn.replaceAll("-", "/") : <span className="text-amber-700">⬜</span>}</td>
+                {realAdmin && (
+                  <td className="px-1">
+                    {v?.userId && (pendingDocs[v.userId] ?? 0) > 0 ? (
+                      <span className="text-amber-700">未提出 {pendingDocs[v.userId]}</span>
+                    ) : (
+                      "✅"
+                    )}
+                  </td>
+                )}
+                {realAdmin && <td className="px-1">{linked ? (v?.qualCount ? `${v.qualCount}件` : <span className="text-amber-700">⬜</span>) : "—"}</td>}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="mt-1.5 text-[11px] text-slate-500">
+        ✅ そろっている／⬜ まだ／🟡 一部だけ。名前を押すと個人シートが開きます（直すのはシートの「👤 基本情報」から）。
+      </p>
     </div>
   );
 }

@@ -14,6 +14,7 @@ import { PriorityFocusMini } from "@/components/admin/PriorityFocusMini";
 import { CronStatusCard } from "@/components/admin/CronStatusCard";
 // 第8便: 入口「やりたいことから選ぶ」（目的別・共有範囲の色分き）
 import { AdminPurposeHub, ADMIN_PURPOSE_CARDS } from "@/components/admin/AdminPurposeHub";
+import { UsageCard } from "@/components/admin/UsageCard";
 
 const stats = [
   { label: "疾患", count: diseases.length, unit: "件", href: "/admin/diseases" },
@@ -31,6 +32,9 @@ export function AdminFullDashboard() {
       </div>
 
       <AdminPurposeHub cards={ADMIN_PURPOSE_CARDS} />
+
+      {/* 第19便: どの画面がよく使われているか（個人は特定しない） */}
+      <UsageCard />
 
       <PriorityFocusMini />
 

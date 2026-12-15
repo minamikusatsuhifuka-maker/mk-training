@@ -1030,7 +1030,9 @@ export default function PortalHome() {
       </header>
 
       {/* 197 C: 1on1の事前アンケートの未回答の知らせ（本人・2週間前/1週間前/締切日・回答すると消える） */}
-      <section className="px-4 pt-4 empty:hidden">
+      <section className="px-4 pt-4 empty:hidden" data-home-today>
+        {/* 第19便: ここから下は「今日やること」（自分あての知らせ・次にすること）。開いた瞬間に何をするか分かるように */}
+        <p className="mb-1 text-xs font-semibold tracking-wider text-teal-800">☀️ 今日やること</p>
         <ScheduleReminderBanner />
         <PresurveyAlertBanner />
         {/* 228: お知らせ・イベント（未読・出欠の締切前の未回答） */}
