@@ -73,6 +73,7 @@ import {
   radarValuesOf,
   surveyPdfUrl,
   surveyPictureUrl,
+  surveyCompletion,
 } from "@/lib/needs-survey";
 import { NeedsRadarChart } from "@/components/NeedsRadarChart";
 import {
@@ -784,6 +785,24 @@ export default function MembersPage() {
                       相互理解のための共有です（評価・優劣付けには使いません）
                     </p>
                   </div>
+                )}
+
+              {/* 第31便: 自分のカードで、サーベイの修正が残っているあいだは知らせる */}
+              {selected.userId === myUserId &&
+                surveyCompletion(selected.needsSurvey ?? null).state === "partial" && (
+                  <Link
+                    href="/profile#needs-survey"
+                    className="block rounded-xl border-2 border-amber-300 bg-amber-50 p-3 hover:bg-amber-100/60"
+                    data-member-survey-fix
+                  >
+                    <p className="text-sm font-bold text-amber-950">🧭 あなたのサーベイは、修正が必要です</p>
+                    <ul className="mt-1 space-y-0.5 text-xs text-amber-900">
+                      {surveyCompletion(selected.needsSurvey ?? null).todo.map((t) => (
+                        <li key={t}>・{t}</li>
+                      ))}
+                    </ul>
+                    <span className="mt-1.5 inline-block rounded-full bg-amber-600 px-3 py-1 text-xs font-medium text-white">修正する →</span>
+                  </Link>
                 )}
 
               {/* 第28便: 自分のカードで、サーベイがまだ出ていないとき — 入れたくなる入口 */}

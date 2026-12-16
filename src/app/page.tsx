@@ -1071,6 +1071,10 @@ export default function PortalHome() {
         <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-3">
           <h2 className="text-sm font-semibold text-teal-900">{look === "simple" ? "今日やること" : "☀️ 今日やること"}</h2>
           <div className="today-list">
+        {/* 第9便→第31便: サーベイ。修正が必要な人には、直し終わるまでいちばん上に出す */}
+        <div className="mt-2 empty:hidden">
+          <SurveyHomeEntry />
+        </div>
         <ScheduleReminderBanner />
         <PresurveyAlertBanner />
         {/* 228: お知らせ・イベント（未読・出欠の締切前の未回答） */}
@@ -1122,10 +1126,6 @@ export default function PortalHome() {
         {/* スタッフ個人シート §1: 私の個人シートの入口（シートを開ける人だけ） */}
         <div className="mt-2 empty:hidden">
           <MySheetHomeCard />
-        </div>
-        {/* 第9便: 5つの基本的欲求サーベイの入口（マイプロフィールのサーベイ欄へ直接移動） */}
-        <div className="mt-2 empty:hidden">
-          <SurveyHomeEntry />
         </div>
         {/* 第22便⑥: 12〜1月だけ「今年のふりかえり」（書き終えたら消える） */}
         <YearReviewHomeEntry />

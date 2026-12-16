@@ -1,4 +1,5 @@
 "use client";
+import { surveyCompletion, type NeedsSurvey } from "@/lib/needs-survey";
 import { KIZUKI_PREFILL_KEY, shareTemplate } from "@/lib/kizuki";
 import { useRouter } from "next/navigation";
 import { SheetHero } from "@/components/SheetHero";
@@ -319,13 +320,19 @@ export function MyGrowthRecord() {
   const [sheetTheme, setSheetTheme] = useSheetTheme();
   const [myName, setMyName] = useState("");
   const [reviewCore, setReviewCore] = useState<number | null>(null);
+  // 第31便: サーベイの修正が残っているか（残っている間はキャラクターが最初に知らせる）
+  const [surveyFixLeft, setSurveyFixLeft] = useState(0);
   useEffect(() => {
     let alive = true;
     fetch("/api/profile", { cache: "no-store", credentials: "same-origin" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j: { profile?: { name?: string; displayName?: string } } | null) => {
+      .then((j: { profile?: { name?: string; displayName?: string; needsSurvey?: NeedsSurvey } } | null) => {
         const n = j?.profile?.displayName || j?.profile?.name || "";
         if (alive && n) setMyName(n.split(/[\s　]/)[0]);
+        if (alive && j?.profile) {
+          const sc = surveyCompletion(j.profile.needsSurvey ?? null);
+          setSurveyFixLeft(sc.state === "partial" ? sc.todo.length : 0);
+        }
       })
       .catch(() => {});
     fetch("/api/growth/year-review", { cache: "no-store", credentials: "same-origin" })
@@ -422,7 +429,9 @@ export function MyGrowthRecord() {
   const reviewLeft = reviewCore === null ? null : coreTotal - reviewCore;
   const heroHappy = (reviewLeft !== null && reviewLeft <= 0) || records.length > 0;
   const heroMessage =
-    intro && reviewLeft !== null && reviewLeft > 0
+    surveyFixLeft > 0
+      ? `サーベイの修正が、あと${surveyFixLeft}つあるよ。マイプロフィールで直せるよ`
+      : intro && reviewLeft !== null && reviewLeft > 0
       ? reviewLeft === coreTotal
         ? `今年のふりかえり、まずは${coreTotal}問だけ書いてみよう`
         : `ふりかえり、あと${reviewLeft}問！短くて大丈夫だよ`
