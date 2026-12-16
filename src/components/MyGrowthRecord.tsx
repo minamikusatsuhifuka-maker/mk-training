@@ -1,4 +1,6 @@
 "use client";
+import { GROWTH_INTRO_KEY, isGrowthIntro } from "@/lib/growth-intro";
+import { getContentObject } from "@/lib/content-store";
 import { GrowthPath, type PathTarget } from "@/components/GrowthPath";
 import { LifePyramid } from "@/components/LifePyramid";
 import { YearReviewCard } from "@/components/YearReviewCard";
@@ -299,6 +301,14 @@ export function MyGrowthRecord() {
     },
   };
 
+  // 第26便: 導入期（院長が「👁 スタッフへの公開」で切り替え。値が無いときは導入期）
+  const [intro, setIntro] = useState(true);
+  useEffect(() => {
+    getContentObject<unknown>(GROWTH_INTRO_KEY)
+      .then((v) => setIntro(isGrowthIntro(v)))
+      .catch(() => {});
+  }, []);
+
   // 第25便: ホームの「今年のふりかえり 書く ›」（/my-growth#year-review）から来たら「面談とふりかえり」を開く
   useEffect(() => {
     if (typeof window === "undefined" || window.location.hash !== "#year-review") return;
@@ -375,10 +385,14 @@ export function MyGrowthRecord() {
       </details>
 
       {/* 第25便: 入口「成長の道のり」（次にやる1つだけを光らせる。5つそろったら1行にたたむ） */}
-      {loaded && <GrowthPath goals={goals} records={records} today={mySchedules?.today || today} onGo={goTo} />}
+      {loaded && <GrowthPath goals={goals} records={records} today={mySchedules?.today || today} onGo={goTo} intro={intro} />}
 
-      {/* スタッフ個人シート §3: 最初に見る3つ（197 B-2 の「次回1on1」もここに含めた） */}
-      {loaded && (
+      {/* 第26便: 導入期は、ふりかえりをいちばん上に（タブの中には出さない） */}
+      {loaded && intro && <YearReviewCard mode="self" defaultOpen />}
+
+      {/* スタッフ個人シート §3: 最初に見る3つ（197 B-2 の「次回1on1」もここに含めた）
+          第26便: 導入期は出さない（はじめての年は、ふりかえりだけに集中する） */}
+      {loaded && !intro && (
         <StaffSheetTop
           mode="self"
           today={mySchedules?.today || today}
@@ -580,7 +594,7 @@ export function MyGrowthRecord() {
         // 🤝 1on1・面談（1on1の約束・事前アンケート・フィードバック — 第3便で束ねた）
         <div className="space-y-2" data-tab-panel="one_on_one">
         {/* 第25便: 今年のふりかえりはこのタブの一番上（12〜1月は開いた状態） */}
-        <YearReviewCard mode="self" defaultOpen={isYearReviewSeason(mySchedules?.today || today)} />
+        {!intro && <YearReviewCard mode="self" defaultOpen={isYearReviewSeason(mySchedules?.today || today)} />}
         {michiOk && <MichiBrief onOpen={() => setTab("goals")} />}
         {/* 266 §4: 年間計画の今週のひとこと（自分の分・最近4週間） */}
         <WeeklyReflections />

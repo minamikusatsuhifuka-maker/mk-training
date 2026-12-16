@@ -206,3 +206,12 @@ export function answeredCount(r: Pick<YearReview, "answers" | "score" | "year"> 
         : !!r.answers[q.id]
   ).length;
 }
+
+// 第26便: 導入期（はじめての記入）は、まずこの3問だけ。ほかは任意
+export const YEAR_REVIEW_CORE_IDS = ["r1", "n1", "n2"];
+
+/** まずの3問のうち、書けた数 */
+export function coreAnsweredCount(r: Pick<YearReview, "answers"> | null): number {
+  if (!r) return 0;
+  return YEAR_REVIEW_CORE_IDS.filter((id) => !!r.answers[id]).length;
+}

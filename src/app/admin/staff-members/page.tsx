@@ -29,6 +29,8 @@ import {
 import { canonicalRosterName, formatPersonName } from "@/lib/staff-sheet";
 
 type RosterView = {
+  /** 第26便: 今年のふりかえり（院長だけ・書けた数） */
+  yearReview?: { core: number; coreTotal: number; comment: boolean };
   name: string;
   link: "open" | "unlinked" | "ambiguous" | "none";
   userId?: string;
@@ -512,6 +514,22 @@ function RosterName({
       {view?.survey ? (
         <SurveyStateChip state={view.survey.state} />
       ) : null}
+      {/* 第26便: 今年のふりかえり（まず3問）の書けた数・院長のひとこと */}
+      {view?.yearReview && (
+        <span
+          className={`rounded-full px-2 py-0.5 text-[11px] whitespace-nowrap ${
+            view.yearReview.core >= view.yearReview.coreTotal
+              ? "bg-emerald-50 text-emerald-800"
+              : view.yearReview.core > 0
+                ? "bg-amber-50 text-amber-900"
+                : "bg-gray-100 text-gray-600"
+          }`}
+          title="今年のふりかえり（まず3問）。個人シートの「🤝 面談」タブで読めます"
+        >
+          ふりかえり {view.yearReview.core >= view.yearReview.coreTotal ? "✓" : `${view.yearReview.core}/${view.yearReview.coreTotal}`}
+          {view.yearReview.comment ? "・ひとこと済" : ""}
+        </span>
+      )}
       {pendingDocs > 0 && (
         <span
           className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] text-amber-900 whitespace-nowrap"

@@ -54,6 +54,8 @@ const ADMIN_ONLY_KEYS = new Set<string>([
   "task_related_links",
   // 第22便⑤: メニューの項目ごとの準備中（院長だけ・/admin/publish）
   "portal_preparing",
+  // 第26便: 個人シートの導入期（院長だけ・/admin/publish）
+  "growth_intro_mode",
 ]);
 
 // 前方一致で管理者のみ書き込み可（研修コンテンツ・院内資料の原本）

@@ -11,6 +11,13 @@
 //   1on1 の概要は出さない（個人シートの閲覧権限は今までどおり canViewStaff）。
 // - 回答の本文は返さない（「答えたか」だけ）。
 
+import {
+  YEAR_REVIEW_CORE_IDS,
+  YEAR_REVIEW_TYPE,
+  coreAnsweredCount,
+  normalizeYearReview,
+  reviewYearOf,
+} from "@/lib/year-review";
 import { NextResponse } from "next/server";
 import { authorizeGrowth, canViewStaff } from "@/lib/staff-growth-server";
 import { getSessionUser } from "@/lib/staff-profiles-server";
@@ -47,6 +54,8 @@ export type RosterMemberView = {
   hasContact?: boolean;
   hasRole?: boolean;
   qualCount?: number;
+  /** 第26便: 今年のふりかえり（院長だけ・書けた数だけ。中身は返さない） */
+  yearReview?: { core: number; coreTotal: number; comment: boolean };
   /** 第6便：サーベイの入力様式の状態（管理者だけ）。
    *  「答えたか・結果画像・詳細15項目の入力数・公開範囲の統一状況」の**状態だけ**で、
    *  点数・画像・注力・現況は返さない（見える範囲はこれまでどおり本人の公開設定で決まる） */
@@ -225,12 +234,34 @@ export async function GET() {
             /* 件数が取れなくても続ける */
           }
         }
+        // 第26便: 今年のふりかえりの書けた数（院長だけ・中身は返さない）
+        const reviewByUser = new Map<string, { core: number; comment: boolean }>();
+        if (isAdmin) {
+          try {
+            const year = reviewYearOf(jstTodayYmd());
+            const { data: yr } = await adminClient
+              .from("clinic_staff_growth")
+              .select("id, data")
+              .eq("record_type", YEAR_REVIEW_TYPE)
+              .like("id", `yr_%_${year}`);
+            for (const r of yr ?? []) {
+              const rv = normalizeYearReview(String(r.id), r.data);
+              if (rv && rv.year === year) reviewByUser.set(rv.userId, { core: coreAnsweredCount(rv), comment: !!rv.comment });
+            }
+          } catch {
+            /* 取れなくても続ける */
+          }
+        }
         const uidByName = new Map(matches.map((m) => [m.name, m.userId] as const));
         for (const m of members) {
           const uid = uidByName.get(m.name);
           if (!uid || !surveyByUser.has(uid)) continue; // アカウント未連携・プロフィール未登録は出さない（推測しない）
           m.hasRole = !!roleByUser.get(uid);
           if (isAdmin) m.qualCount = qualCount.get(uid) ?? 0;
+          if (isAdmin) {
+            const rv = reviewByUser.get(uid);
+            m.yearReview = { core: rv?.core ?? 0, coreTotal: YEAR_REVIEW_CORE_IDS.length, comment: rv?.comment ?? false };
+          }
           const s = surveyByUser.get(uid);
           const details = s?.details ?? {};
           const comp = surveyCompletion(s ?? null);

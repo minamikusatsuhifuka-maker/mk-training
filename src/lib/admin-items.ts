@@ -82,7 +82,7 @@ export const ADMIN_ITEMS: readonly AdminItem[] = [
     href: "/admin/publish",
     delegable: false,
     reason: "どの画面をスタッフに見せるか（機能スイッチを含む＝機能設定）",
-    contentKeys: ["portal_preparing"],
+    contentKeys: ["portal_preparing", "growth_intro_mode"],
   },
   { key: "nav", label: "🧭 サイドバー構成", href: "/admin/nav", delegable: true, reason: "メニューの並びと表示名", contentKeys: ["portal_nav_config"] },
   { key: "knowledge-system", label: "🏛️ 組織知識ベース管理", href: "/admin/knowledge-system", delegable: true, reason: "研修コンテンツ", contentPrefixes: ["org_"] },

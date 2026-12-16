@@ -26,6 +26,7 @@ import {
   type PortalFlagId,
 } from "@/lib/feature-flags";
 import { PREPARING_KEY, normalizePreparing } from "@/lib/preparing";
+import { GROWTH_INTRO_KEY, isGrowthIntro } from "@/lib/growth-intro";
 import { getContentObject, saveContentObject } from "@/lib/content-store";
 
 type Filter = "all" | "prep" | "open";
@@ -43,6 +44,27 @@ export default function PublishAdminPage() {
   const [prep, setPrep] = useState<string[]>([]);
   const [cfg, setCfg] = useState<NavConfig | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
+  // 第26便: 個人シートの導入期（はじめての年はふりかえり中心）
+  const [intro, setIntro] = useState<boolean | null>(null);
+  useEffect(() => {
+    getContentObject<unknown>(GROWTH_INTRO_KEY)
+      .then((v) => setIntro(isGrowthIntro(v)))
+      .catch(() => setIntro(true));
+  }, []);
+  const toggleIntro = async () => {
+    if (intro === null) return;
+    const next = !intro;
+    setBusy("intro");
+    const ok = await saveContentObject(GROWTH_INTRO_KEY, { off: !next, updatedAt: new Date().toISOString() });
+    setBusy("");
+    if (!ok) {
+      setErr("保存できませんでした");
+      return;
+    }
+    setIntro(next);
+    setMsg(next ? "個人シートを導入期（ふりかえり中心）にしました" : "個人シートを通常（成長の道のり5ステップ）にしました");
+    setTimeout(() => setMsg(""), 5000);
+  };
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
@@ -142,6 +164,29 @@ export default function PublishAdminPage() {
           <li>・ここに無い機能（メールの知らせ・季節の装飾など）は <Link href="/admin/portal" className="text-teal-700 underline">ポータル管理 →「⚙ 機能」</Link> にあります。</li>
         </ul>
       </div>
+
+      {/* 第26便: 個人シートの導入期 */}
+      <section className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-slate-800">私の個人シート：導入期（はじめての年）</p>
+            <p className="mt-0.5 text-xs text-slate-600">
+              オンのあいだ、スタッフの個人シートの道しるべは「今年のふりかえり（まず3問）→ 面談で院長と一緒に見る」だけになります。目標・学びの欄は使えますが、道しるべには出しません。来年、目標と学びを始めるときにオフにします。
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={intro === null || busy !== ""}
+            onClick={toggleIntro}
+            aria-pressed={intro === true}
+            className={`min-h-[36px] w-28 shrink-0 rounded-full border text-xs font-medium disabled:opacity-50 ${
+              intro ? "border-amber-400 bg-amber-100 text-amber-900" : "border-slate-300 bg-white text-slate-700"
+            }`}
+          >
+            {busy === "intro" ? "保存中..." : intro === null ? "…" : intro ? "● 導入期" : "○ 通常"}
+          </button>
+        </div>
+      </section>
 
       {msg && <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">✅ {msg}</p>}
       {err && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{err}</p>}

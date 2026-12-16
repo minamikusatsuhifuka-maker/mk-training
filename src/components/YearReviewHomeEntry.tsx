@@ -3,7 +3,7 @@
 // 第22便⑥: 12月〜1月だけ、ホームの「今日やること」に「今年のふりかえり」を出す（書き終えたら消える）
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { answeredCount, isYearReviewSeason, yearReviewQuestions, type YearReview } from "@/lib/year-review";
+import { YEAR_REVIEW_CORE_IDS, coreAnsweredCount, isYearReviewSeason, type YearReview } from "@/lib/year-review";
 import { jstTodayYmd } from "@/lib/library";
 
 export function YearReviewHomeEntry() {
@@ -15,7 +15,7 @@ export function YearReviewHomeEntry() {
       .then((r) => (r.ok ? r.json() : null))
       .then((j: { review: YearReview | null; year: number; canEdit: boolean } | null) => {
         if (!alive || !j || !j.canEdit) return;
-        setState({ year: j.year, done: answeredCount(j.review), total: yearReviewQuestions(j.year).length });
+        setState({ year: j.year, done: coreAnsweredCount(j.review), total: YEAR_REVIEW_CORE_IDS.length });
       })
       .catch(() => {});
     return () => {
@@ -30,10 +30,10 @@ export function YearReviewHomeEntry() {
     >
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-gray-900">
-          {state.year}年のふりかえりと、{state.year + 1}年に向けて
+          今年のふりかえりを書く（まず{state.total}問）
         </p>
         <p className="text-xs text-gray-600">
-          年内に書いておきましょう（{state.done}/{state.total}）
+          面談の前に、短くて大丈夫です（{state.done}/{state.total}）
         </p>
       </div>
       <span className="shrink-0 rounded-full bg-amber-600 px-3 py-1 text-xs text-white">書く ›</span>

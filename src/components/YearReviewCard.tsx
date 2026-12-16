@@ -8,9 +8,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   YEAR_REVIEW_INTRO,
   YEAR_REVIEW_PARTS,
+  YEAR_REVIEW_CORE_IDS,
   answeredCount,
+  coreAnsweredCount,
   yearReviewQuestions,
   type YearReview,
+  type YearReviewQuestion,
 } from "@/lib/year-review";
 
 type Loaded = { review: YearReview | null; year: number; canEdit: boolean; canComment: boolean };
@@ -111,6 +114,84 @@ export function YearReviewCard({ mode, userId, defaultOpen = false }: { mode: "s
     }
   };
 
+  const coreDone = coreAnsweredCount(review);
+  const renderQ = (q: YearReviewQuestion) => (
+      <div key={q.id} className="rounded-lg border border-gray-100 bg-white p-2.5">
+        <p className="text-sm font-medium text-gray-900">{q.text}</p>
+        {q.book && (
+          <p className="mt-0.5 text-[11px] text-amber-800">📕 {q.book}</p>
+        )}
+        {editing ? (
+          <>
+            <p className="mt-0.5 text-[11px] text-gray-500">{q.hint}</p>
+            {q.choices && (
+              <div className="mt-1.5 flex flex-wrap gap-1" role="radiogroup" aria-label="選ぶ">
+                {q.choices.map((c) => {
+                  const key = `${q.id}_pick`;
+                  const on = answers[key] === c;
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => setAnswers((a) => ({ ...a, [key]: on ? "" : c }))}
+                      className={`min-h-[32px] rounded-full border px-2.5 text-xs ${
+                        on ? "border-amber-500 bg-amber-500 text-white" : "border-gray-200 bg-white text-gray-700 hover:bg-amber-50"
+                      }`}
+                    >
+                      {c}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {q.score && (
+              <div className="mt-1.5 flex flex-wrap gap-1" role="radiogroup" aria-label="点数">
+                {Array.from({ length: 11 }, (_, n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    role="radio"
+                    aria-checked={score === n}
+                    onClick={() => setScore(score === n ? null : n)}
+                    className={`h-8 w-8 rounded-full border text-xs ${
+                      score === n ? "border-amber-500 bg-amber-500 text-white" : "border-gray-200 bg-white text-gray-700 hover:bg-amber-50"
+                    }`}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+            )}
+            <textarea
+              value={answers[q.id] ?? ""}
+              onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}
+              placeholder={q.example}
+              rows={3}
+              className="mt-1.5 w-full rounded-md border border-gray-200 px-2.5 py-2 text-sm focus:border-amber-400 focus:outline-none"
+            />
+          </>
+        ) : (
+          <p className="mt-1 text-sm text-gray-700 whitespace-pre-wrap">
+            {q.score && review?.score !== null && review?.score !== undefined && (
+              <span className="mr-1 font-semibold text-amber-800">{review.score}点</span>
+            )}
+            {q.choices && review?.answers[`${q.id}_pick`] && (
+              <span className="mr-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
+                {review.answers[`${q.id}_pick`]}
+              </span>
+            )}
+            {review?.answers[q.id] ||
+              (!(q.choices && review?.answers[`${q.id}_pick`]) &&
+                !(q.score && review?.score !== null && review?.score !== undefined) && (
+                  <span className="text-gray-400">（まだ書いていません）</span>
+                ))}
+          </p>
+        )}
+      </div>
+  );
+
   const vision = review?.answers.n1;
   const goal = review?.answers.n2;
 
@@ -131,7 +212,13 @@ export function YearReviewCard({ mode, userId, defaultOpen = false }: { mode: "s
             done === total ? "bg-emerald-100 text-emerald-800" : done > 0 ? "bg-amber-100 text-amber-800" : "bg-white text-gray-600 border border-gray-200"
           }`}
         >
-          {done === total ? "書けています" : done > 0 ? `${done}/${total} 書けています` : "まだです"}
+          {done === total
+            ? "全部書けています"
+            : coreDone >= YEAR_REVIEW_CORE_IDS.length
+              ? "3問 書けています"
+              : coreDone > 0
+                ? `3問のうち ${coreDone}`
+                : "まだです"}
         </span>
       </summary>
 
@@ -155,89 +242,26 @@ export function YearReviewCard({ mode, userId, defaultOpen = false }: { mode: "s
         {msg && <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{msg}</p>}
         {err && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{err}</p>}
 
-        {([1, 2] as const).map((part) => (
-          <section key={part} className="space-y-2">
-            <h3 className="text-xs font-semibold text-amber-900">{YEAR_REVIEW_PARTS[part](year)}</h3>
-            {questions
-              .filter((q) => q.part === part)
-              .map((q) => (
-                <div key={q.id} className="rounded-lg border border-gray-100 bg-white p-2.5">
-                  <p className="text-sm font-medium text-gray-900">{q.text}</p>
-                  {q.book && (
-                    <p className="mt-0.5 text-[11px] text-amber-800">📕 {q.book}</p>
-                  )}
-                  {editing ? (
-                    <>
-                      <p className="mt-0.5 text-[11px] text-gray-500">{q.hint}</p>
-                      {q.choices && (
-                        <div className="mt-1.5 flex flex-wrap gap-1" role="radiogroup" aria-label="選ぶ">
-                          {q.choices.map((c) => {
-                            const key = `${q.id}_pick`;
-                            const on = answers[key] === c;
-                            return (
-                              <button
-                                key={c}
-                                type="button"
-                                role="radio"
-                                aria-checked={on}
-                                onClick={() => setAnswers((a) => ({ ...a, [key]: on ? "" : c }))}
-                                className={`min-h-[32px] rounded-full border px-2.5 text-xs ${
-                                  on ? "border-amber-500 bg-amber-500 text-white" : "border-gray-200 bg-white text-gray-700 hover:bg-amber-50"
-                                }`}
-                              >
-                                {c}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-                      {q.score && (
-                        <div className="mt-1.5 flex flex-wrap gap-1" role="radiogroup" aria-label="点数">
-                          {Array.from({ length: 11 }, (_, n) => (
-                            <button
-                              key={n}
-                              type="button"
-                              role="radio"
-                              aria-checked={score === n}
-                              onClick={() => setScore(score === n ? null : n)}
-                              className={`h-8 w-8 rounded-full border text-xs ${
-                                score === n ? "border-amber-500 bg-amber-500 text-white" : "border-gray-200 bg-white text-gray-700 hover:bg-amber-50"
-                              }`}
-                            >
-                              {n}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                      <textarea
-                        value={answers[q.id] ?? ""}
-                        onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}
-                        placeholder={q.example}
-                        rows={3}
-                        className="mt-1.5 w-full rounded-md border border-gray-200 px-2.5 py-2 text-sm focus:border-amber-400 focus:outline-none"
-                      />
-                    </>
-                  ) : (
-                    <p className="mt-1 text-sm text-gray-700 whitespace-pre-wrap">
-                      {q.score && review?.score !== null && review?.score !== undefined && (
-                        <span className="mr-1 font-semibold text-amber-800">{review.score}点</span>
-                      )}
-                      {q.choices && review?.answers[`${q.id}_pick`] && (
-                        <span className="mr-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
-                          {review.answers[`${q.id}_pick`]}
-                        </span>
-                      )}
-                      {review?.answers[q.id] ||
-                        (!(q.choices && review?.answers[`${q.id}_pick`]) &&
-                          !(q.score && review?.score !== null && review?.score !== undefined) && (
-                            <span className="text-gray-400">（まだ書いていません）</span>
-                          ))}
-                    </p>
-                  )}
-                </div>
-              ))}
-          </section>
-        ))}
+        {/* 第26便: 導入期。まずは3問だけ（今年うれしかったこと・1年後の自分・来年の目標）。ほかの7問は任意でたたむ */}
+        <section className="space-y-2">
+          <h3 className="text-xs font-semibold text-amber-900">
+            まずはこの3問（{coreDone}/{YEAR_REVIEW_CORE_IDS.length}）
+          </h3>
+          {questions.filter((q) => YEAR_REVIEW_CORE_IDS.includes(q.id)).map(renderQ)}
+        </section>
+        <details className="group rounded-lg border border-dashed border-amber-200 bg-white/60" open={(done - coreDone > 0) || undefined}>
+          <summary className="cursor-pointer select-none px-2.5 py-2 text-xs text-amber-900">
+            書けたら、もっと書く（任意・{total - YEAR_REVIEW_CORE_IDS.length}問）
+          </summary>
+          <div className="space-y-3 px-2.5 pb-2.5">
+            {([1, 2] as const).map((part) => (
+              <section key={part} className="space-y-2">
+                <h3 className="text-xs font-semibold text-amber-900">{YEAR_REVIEW_PARTS[part](year)}</h3>
+                {questions.filter((q) => q.part === part && !YEAR_REVIEW_CORE_IDS.includes(q.id)).map(renderQ)}
+              </section>
+            ))}
+          </div>
+        </details>
 
         {/* 院長・担当の方からのひとこと */}
         {mode === "staff" && data.canComment ? (
