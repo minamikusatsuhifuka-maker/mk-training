@@ -663,55 +663,61 @@ export default function MembersPage() {
                 </div>
               )}
 
-              {/* 🧭 5つの基本的欲求（公開している人のみ・指示書58） */}
+              {/* 🧭 5つの基本的欲求（公開している人のみ・指示書58）
+                  第28便: 結果画像も復活（PDFがある人も画像を出す）。上から ①グラフ ②結果画像とPDF ③詳細15項目 */}
               {selected.needsSurvey &&
                 isSurveyShared(selected.needsSurvey.visibility) &&
                 hasSurveyContent(selected.needsSurvey) && (
-                  <div className="border-t border-gray-100 pt-3 space-y-2">
-                    <h3 className="text-[13px] text-gray-400">
-                      🧭 5つの基本的欲求
-                    </h3>
-                    {/* 第10便: 上から ①5項目の数値入りグラフ ②サーベイPDFを開く ③詳細15項目を見る */}
+                  <div className="border-t border-gray-100 pt-3 space-y-3" data-member-survey>
+                    <div>
+                      <h3 className="text-[13px] font-medium text-gray-700">🧭 5つの基本的欲求</h3>
+                      <p className="text-[11px] text-gray-500">
+                        その人が大切にしていることの強さです。関わり方や声かけのヒントになります。
+                      </p>
+                    </div>
                     {Object.keys(radarValuesOf(selected.needsSurvey)).length > 0 && (
                       <div className="flex justify-center">
                         <NeedsRadarChart values={radarValuesOf(selected.needsSurvey)} size={220} />
                       </div>
                     )}
-                    {surveyPdfUrl(selected.needsSurvey) ? (
-                      // PDFは拡大モーダルを出さず別タブリンク（指示書60）
-                      <a
-                        href={surveyPdfUrl(selected.needsSurvey)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-center gap-1.5 rounded-md border border-teal-300 px-3 text-sm text-teal-700 hover:bg-teal-50 min-h-[44px]"
-                        data-member-survey-pdf
-                      >
-                        📄 サーベイPDFを開く
-                      </a>
-                    ) : (
-                      surveyPictureUrl(selected.needsSurvey) && (
-                        // PDFがまだ無い人は、登録済みの画像をこの位置に（消さずに表示）
-                        <button
-                          type="button"
-                          onClick={() => setZoomPhoto(surveyPictureUrl(selected.needsSurvey))}
-                          className="block"
-                          title="クリックで拡大"
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={surveyPictureUrl(selected.needsSurvey)}
-                            alt="サーベイ結果画像"
-                            className="w-28 rounded-md border border-border object-cover hover:opacity-90"
-                          />
-                        </button>
-                      )
+                    {(surveyPictureUrl(selected.needsSurvey) || surveyPdfUrl(selected.needsSurvey)) && (
+                      <div className="flex flex-wrap items-stretch gap-2">
+                        {surveyPictureUrl(selected.needsSurvey) && (
+                          <button
+                            type="button"
+                            onClick={() => setZoomPhoto(surveyPictureUrl(selected.needsSurvey))}
+                            className="shrink-0 rounded-md border border-border p-1 hover:bg-gray-50"
+                            title="押すと大きく見られます"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={surveyPictureUrl(selected.needsSurvey)}
+                              alt="サーベイ結果の画像"
+                              className="w-28 rounded object-cover"
+                            />
+                            <span className="mt-0.5 block text-[10px] text-gray-500">押すと拡大</span>
+                          </button>
+                        )}
+                        {surveyPdfUrl(selected.needsSurvey) && (
+                          // PDFは拡大モーダルを出さず別タブリンク（指示書60）
+                          <a
+                            href={surveyPdfUrl(selected.needsSurvey)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex flex-1 min-w-[160px] items-center justify-center gap-1.5 rounded-md border border-teal-300 px-3 text-sm text-teal-700 hover:bg-teal-50 min-h-[44px]"
+                            data-member-survey-pdf
+                          >
+                            📄 サーベイPDFを開く
+                          </a>
+                        )}
+                      </div>
                     )}
                     {/* 詳細15項目（値がある場合のみ・折りたたみ） */}
                     {Object.keys(selected.needsSurvey.details ?? {}).length >
                       0 && (
                       <details>
                         <summary className="text-xs text-teal-700 cursor-pointer underline underline-offset-2">
-                          詳細15項目を見る
+                          詳細15項目を見る（何を大切にしているか）
                         </summary>
                         <div className="overflow-x-auto mt-2">
                           {/* 「項目／欲求」の2列のみ（指示書61）。
@@ -778,6 +784,39 @@ export default function MembersPage() {
                       相互理解のための共有です（評価・優劣付けには使いません）
                     </p>
                   </div>
+                )}
+
+              {/* 第28便: 自分のカードで、サーベイがまだ出ていないとき — 入れたくなる入口 */}
+              {selected.userId === myUserId &&
+                !(
+                  selected.needsSurvey &&
+                  isSurveyShared(selected.needsSurvey.visibility) &&
+                  hasSurveyContent(selected.needsSurvey)
+                ) && (
+                  <div className="border-t border-gray-100 pt-3">
+                    <Link
+                      href="/profile#needs-survey"
+                      className="block rounded-xl border border-teal-200 bg-teal-50/60 p-3 hover:bg-teal-50"
+                      data-member-survey-cta
+                    >
+                      <p className="text-sm font-medium text-teal-900">🧭 あなたの「5つの基本的欲求」をここに出しませんか？</p>
+                      <p className="mt-0.5 text-xs text-gray-700">
+                        結果のPDFを入れると、グラフと詳細15項目がここに出ます。仲間があなたを知るきっかけになります。
+                      </p>
+                      <span className="mt-2 inline-block rounded-full bg-teal-600 px-4 py-1.5 text-xs font-medium text-white">
+                        サーベイを入れる →
+                      </span>
+                    </Link>
+                  </div>
+                )}
+              {selected.userId === myUserId &&
+                selected.needsSurvey &&
+                isSurveyShared(selected.needsSurvey.visibility) &&
+                hasSurveyContent(selected.needsSurvey) &&
+                !surveyPdfUrl(selected.needsSurvey) && (
+                  <Link href="/profile#needs-survey" className="block text-xs text-teal-700 underline underline-offset-2">
+                    結果PDFを追加すると、仲間もPDFで見られます →
+                  </Link>
                 )}
 
               {/* これまでの回答（みんなへの質問。0件なら非表示・最新5件＋もっと見る）指示書47 */}
