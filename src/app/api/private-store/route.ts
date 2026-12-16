@@ -41,6 +41,8 @@ const CONTENT_TYPES = [
   "quote_favorites",
   // 第14便: 左メニューの「⭐ よく使う」（本人のみ・スタッフ画面/管理画面で1レコードずつ）
   "nav_favorites",
+  // 第27便: 個人シートの着せかえ（キャラクターと色・本人のみ）
+  "sheet_theme",
 ] as const;
 type PrivateContentType = (typeof CONTENT_TYPES)[number];
 const DATA_MAX_BYTES = 200 * 1024; // 1レコード 200KB（JSON文字列長）

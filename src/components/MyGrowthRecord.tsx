@@ -1,4 +1,7 @@
 "use client";
+import { SheetHero } from "@/components/SheetHero";
+import { useSheetTheme } from "@/lib/sheet-theme";
+import { YEAR_REVIEW_CORE_IDS, coreAnsweredCount, type YearReview } from "@/lib/year-review";
 import { GROWTH_INTRO_KEY, isGrowthIntro } from "@/lib/growth-intro";
 import { getContentObject } from "@/lib/content-store";
 import { GrowthPath, type PathTarget } from "@/components/GrowthPath";
@@ -309,6 +312,40 @@ export function MyGrowthRecord() {
       .catch(() => {});
   }, []);
 
+  // 第27便: 着せかえ・名前・ふりかえりの書けた数（キャラクターの声かけに使う）
+  const [sheetTheme, setSheetTheme] = useSheetTheme();
+  const [myName, setMyName] = useState("");
+  const [reviewCore, setReviewCore] = useState<number | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/profile", { cache: "no-store", credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { profile?: { name?: string; displayName?: string } } | null) => {
+        const n = j?.profile?.displayName || j?.profile?.name || "";
+        if (alive && n) setMyName(n.split(/[\s　]/)[0]);
+      })
+      .catch(() => {});
+    fetch("/api/growth/year-review", { cache: "no-store", credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { review: YearReview | null } | null) => {
+        if (alive && j) setReviewCore(coreAnsweredCount(j.review));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  // ホームの検索などから「学びを記録する」（/my-growth#learning-new）で来たら、学びの記録をすぐ開く
+  useEffect(() => {
+    if (typeof window === "undefined" || window.location.hash !== "#learning-new") return;
+    const t = setTimeout(() => {
+      setTab("learning");
+      setEditing("new");
+    }, 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // 第25便: ホームの「今年のふりかえり 書く ›」（/my-growth#year-review）から来たら「面談とふりかえり」を開く
   useEffect(() => {
     if (typeof window === "undefined" || window.location.hash !== "#year-review") return;
@@ -358,6 +395,30 @@ export function MyGrowthRecord() {
     t.key === "feedback" && unseenCount > 0 ? { ...t, label: `${t.label}（新着 ${unseenCount}）` } : t
   );
   const tab: GrowthTabKey = resolveGrowthTab(rememberedTab, tabs);
+  // 第27便: 「＋ 学びを記録する」— 学びタブを開き、記録の欄を出してそこまで動かす
+  const openNewLearning = () => {
+    setTab("learning");
+    setEditing("new");
+    setMsg("");
+    setTimeout(() => {
+      document.querySelector("[data-learning-panel]")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 120);
+  };
+  // キャラクターの声かけ（その時にいちばん大事な1つだけ）
+  const coreTotal = YEAR_REVIEW_CORE_IDS.length;
+  const reviewLeft = reviewCore === null ? null : coreTotal - reviewCore;
+  const heroHappy = (reviewLeft !== null && reviewLeft <= 0) || records.length > 0;
+  const heroMessage =
+    intro && reviewLeft !== null && reviewLeft > 0
+      ? reviewLeft === coreTotal
+        ? `今年のふりかえり、まずは${coreTotal}問だけ書いてみよう`
+        : `ふりかえり、あと${reviewLeft}問！短くて大丈夫だよ`
+      : records.length === 0
+        ? "学んだことを1つ、残してみよう。小さなことで大丈夫"
+        : intro && reviewLeft === 0
+          ? `ふりかえり書けたね！面談で院長と一緒に見よう`
+          : `学び${records.length}件。次は、だれかに分かち合ってみよう`;
+
   // 第25便: 道のり・ピラミッドから、タブを開いてその場所まで動かす（ホームの「書く ›」= #year-review も）
   const goTo = (t: PathTarget) => {
     setTab(t.tab);
@@ -377,6 +438,23 @@ export function MyGrowthRecord() {
       {/* 227 §1: 「3つだけです」は実際のタブ（7つ）と合っていないので消した。
           すぐ下のタブの帯が、見られるものの一覧になっている。
           227 §2: 担当の幹部も見られる（220の決まり）ので「院長と担当の方」に直した */}
+      {/* 第27便: わたしのシート（キャラクターと色を選べる・学びの記録の入口） */}
+      {loaded && (
+        <SheetHero
+          name={myName}
+          theme={sheetTheme}
+          onTheme={setSheetTheme}
+          happy={heroHappy}
+          message={heroMessage}
+          stats={[
+            { label: "学び", value: `${records.length}件` },
+            ...(reviewCore !== null ? [{ label: "ふりかえり", value: `${reviewCore}/${YEAR_REVIEW_CORE_IDS.length}` }] : []),
+            ...(!intro ? [{ label: "目標", value: `${new Set(goals.map((g) => g.level)).size}/6段` }] : []),
+          ]}
+          onAddLearning={openNewLearning}
+        />
+      )}
+
       <details className="text-[11px] text-gray-600">
         <summary className="cursor-pointer select-none">だれが見られる？</summary>
         <p className="mt-1 leading-relaxed">
@@ -504,7 +582,26 @@ export function MyGrowthRecord() {
           </MyCard>
         </div>
       ) : tab === "learning" ? (
-        <section className="space-y-3">
+        <section className="space-y-3 scroll-mt-20" data-learning-panel>
+          {/* 第27便: 学びの3ステップ（学ぶ → 実践 → 分かち合う）。何を書けばよいかを先に見せる */}
+          <div className="rounded-xl border border-gray-200 bg-white p-3">
+            <p className="text-sm font-semibold text-gray-900">学びの記録は、この3つ</p>
+            <ol className="mt-2 grid grid-cols-3 gap-2 text-center">
+              <li className="rounded-lg bg-sky-50 px-2 py-2">
+                <p className="text-xs font-semibold text-sky-900">1. 学ぶ</p>
+                <p className="mt-0.5 text-[11px] text-gray-600">研修・勉強会・本・ブックの章</p>
+              </li>
+              <li className="rounded-lg bg-amber-50 px-2 py-2">
+                <p className="text-xs font-semibold text-amber-900">2. やってみる</p>
+                <p className="mt-0.5 text-[11px] text-gray-600">1か月以内に職場で1つ使う</p>
+              </li>
+              <li className="rounded-lg bg-teal-50 px-2 py-2">
+                <p className="text-xs font-semibold text-teal-900">3. 分かち合う</p>
+                <p className="mt-0.5 text-[11px] text-gray-600">話す場は自分で選んでOK</p>
+              </li>
+            </ol>
+            <p className="mt-2 text-[11px] text-gray-500">まずは「1. 学ぶ」だけ書けば大丈夫。2と3はあとから書き足せます。</p>
+          </div>
           {editing === "new" ? (
             <LearningRecordForm
               key="new"
@@ -661,9 +758,9 @@ function NewLearningButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="px-4 py-2 bg-teal-600 text-white rounded-full text-sm hover:bg-teal-700 min-h-[44px]"
+      className="w-full px-4 py-3 bg-teal-600 text-white rounded-xl text-sm font-medium hover:bg-teal-700 min-h-[48px]"
     >
-      ＋ 学びの記録を追加{hasDraft ? "（下書きあり）" : ""}
+      ＋ 学びを記録する{hasDraft ? "（下書きあり）" : ""}
     </button>
   );
 }
