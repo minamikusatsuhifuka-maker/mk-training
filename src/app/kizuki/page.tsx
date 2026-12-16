@@ -8,6 +8,7 @@
 // - ページ全体を FeatureGate(kizuki) で包む（OFF時はナビ非表示＋直URLで準備中表示）。
 // - 既存「気づきシェア」（ホームの portal_hiyari）とは別物・無干渉。
 
+import { KIZUKI_PREFILL_KEY } from "@/lib/kizuki";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import NavPageHeader from "@/components/NavPageHeader";
 import FeatureGate from "@/components/FeatureGate";
@@ -64,6 +65,22 @@ function KizukiPageBody() {
 
   const [draft, setDraft] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  // 第30便: 個人シートの「分かち合う」から来たら、書き出しを入れておく（本人の端末の中だけで受け渡す）
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try {
+        const pre = sessionStorage.getItem(KIZUKI_PREFILL_KEY);
+        if (pre) {
+          sessionStorage.removeItem(KIZUKI_PREFILL_KEY);
+          setDraft((d) => d || pre);
+          document.getElementById("kizuki-draft")?.focus();
+        }
+      } catch {
+        /* ignore */
+      }
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
 
   // 編集中の投稿（本人 or 管理者のみ）
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -192,9 +209,15 @@ function KizukiPageBody() {
         日々の小さな『あれ?』『こうしたら良くなりそう』を、気軽に言葉にする場です。ここは評価の場ではありません。届いた気づきは、ただ受け取り、リアクションで応えましょう。
       </p>
 
+      {/* 第30便: 分かち合い（インサイドアウト：まず自分から） */}
+      <p className="text-sm text-teal-900 leading-relaxed bg-teal-50/60 border border-teal-100 rounded-xl px-4 py-3">
+        すべてのスタッフが患者さまから信頼されるように。<b>「私にできること」「やってみてよかったこと」</b>を、まず自分から分かち合いましょう。あなたの一言が、仲間の明日の安心になります。
+      </p>
+
       {/* 投稿フォーム（記名式・本文のみのシンプルな1欄） */}
       <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-3">
         <textarea
+          id="kizuki-draft"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           rows={3}

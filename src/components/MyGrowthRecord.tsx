@@ -1,4 +1,6 @@
 "use client";
+import { KIZUKI_PREFILL_KEY, shareTemplate } from "@/lib/kizuki";
+import { useRouter } from "next/navigation";
 import { SheetHero } from "@/components/SheetHero";
 import { useSheetTheme } from "@/lib/sheet-theme";
 import { YEAR_REVIEW_CORE_IDS, coreAnsweredCount, type YearReview } from "@/lib/year-review";
@@ -312,6 +314,7 @@ export function MyGrowthRecord() {
       .catch(() => {});
   }, []);
 
+  const router = useRouter();
   // 第27便: 着せかえ・名前・ふりかえりの書けた数（キャラクターの声かけに使う）
   const [sheetTheme, setSheetTheme] = useSheetTheme();
   const [myName, setMyName] = useState("");
@@ -395,6 +398,16 @@ export function MyGrowthRecord() {
     t.key === "feedback" && unseenCount > 0 ? { ...t, label: `${t.label}（新着 ${unseenCount}）` } : t
   );
   const tab: GrowthTabKey = resolveGrowthTab(rememberedTab, tabs);
+  // 第30便: 分かち合い — 日々の気づきに書き出しを入れて開く（インサイドアウト：まず自分から）
+  const shareToKizuki = (topic: string) => {
+    try {
+      sessionStorage.setItem(KIZUKI_PREFILL_KEY, shareTemplate(topic));
+    } catch {
+      /* 書き出しが入らなくても開く */
+    }
+    router.push("/kizuki");
+  };
+
   // 第27便: 「＋ 学びを記録する」— 学びタブを開き、記録の欄を出してそこまで動かす
   const openNewLearning = () => {
     setTab("learning");
@@ -601,6 +614,13 @@ export function MyGrowthRecord() {
               </li>
             </ol>
             <p className="mt-2 text-[11px] text-gray-500">まずは「1. 学ぶ」だけ書けば大丈夫。2と3はあとから書き足せます。</p>
+            <button
+              type="button"
+              onClick={() => shareToKizuki("")}
+              className="mt-2 w-full rounded-lg border border-teal-300 bg-white px-3 py-2 text-xs font-medium text-teal-800 hover:bg-teal-50 min-h-[40px]"
+            >
+              💡 「3. 分かち合う」— 日々の気づきに書く
+            </button>
           </div>
           {editing === "new" ? (
             <LearningRecordForm
@@ -655,6 +675,7 @@ export function MyGrowthRecord() {
               replaceRecord(record);
             }}
             onMoveToGoal={moveToGoal}
+            onShare={(_, courseName) => shareToKizuki(courseName)}
           />
         </section>
       ) : tab === "goals" ? (

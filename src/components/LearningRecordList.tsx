@@ -32,6 +32,7 @@ export function LearningRecordList({
   onUploadEvidence,
   onDeleteEvidence,
   onMoveToGoal,
+  onShare,
 }: {
   records: LearningRecord[];
   courses: Course[];
@@ -46,6 +47,8 @@ export function LearningRecordList({
   onUploadEvidence: (record: LearningRecord, files: Blob[]) => Promise<void>;
   onDeleteEvidence: (record: LearningRecord, path: string) => Promise<void>;
   onMoveToGoal?: (record: LearningRecord) => void;
+  /** 第30便: 「みんなに分かち合う」（本人ページでだけ渡す） */
+  onShare?: (record: LearningRecord, courseName: string) => void;
 }) {
   const counts = useMemo(() => attendanceCounts(records), [records]);
   const courseMap = useMemo(() => new Map(courses.map((c) => [c.id, c])), [courses]);
@@ -127,8 +130,17 @@ export function LearningRecordList({
                   onDelete={onDeleteEvidence}
                 />
 
-                {(canEdit || onMoveToGoal) && (
+                {(canEdit || onMoveToGoal || onShare) && (
                   <div className="flex flex-wrap gap-2 pt-1">
+                    {onShare && (
+                      <button
+                        type="button"
+                        onClick={() => onShare(r, course?.name ?? "")}
+                        className="px-3 py-2 bg-teal-600 text-white rounded-full text-xs hover:bg-teal-700 min-h-[40px]"
+                      >
+                        💡 みんなに分かち合う
+                      </button>
+                    )}
                     {onMoveToGoal && r.nextAction.trim() && (
                       <button
                         type="button"

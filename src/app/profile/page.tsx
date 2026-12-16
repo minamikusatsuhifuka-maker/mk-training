@@ -170,11 +170,13 @@ export default function ProfilePage() {
   const profileLoaded = !!profile;
   useEffect(() => {
     if (!profileLoaded || typeof window === "undefined") return;
-    if (window.location.hash !== "#needs-survey") return;
-    const t = setTimeout(
-      () => document.getElementById("needs-survey")?.scrollIntoView({ behavior: "smooth", block: "start" }),
-      150
-    );
+    const hash = window.location.hash;
+    if (hash !== "#needs-survey" && hash !== "#needs-survey-policy") return;
+    // 第30便: 共有方法の確認（#needs-survey-policy）は、確認の枠そのものへ。もう済んでいればサーベイ欄へ
+    const t = setTimeout(() => {
+      const el = (hash === "#needs-survey-policy" && document.getElementById("needs-survey-policy")) || document.getElementById("needs-survey");
+      el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 150);
     return () => clearTimeout(t);
   }, [profileLoaded]);
 
@@ -275,6 +277,16 @@ export default function ProfilePage() {
 
   const set = <K extends keyof StaffProfile>(key: K, value: StaffProfile[K]) =>
     setProfile((p) => (p ? { ...p, [key]: value } : p));
+
+  // 第30便: 共有方法の「✅ 確認しました」は、押すだけで保存まで（状態が変わってから保存する）
+  const policyConfirmRef = useRef(false);
+  useEffect(() => {
+    if (!policyConfirmRef.current || surveyVisibility !== "public_details") return;
+    policyConfirmRef.current = false;
+    void handleSave();
+    // handleSave は毎回作り直されるので、ここでは共有方法が変わったときだけ動かす
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [surveyVisibility]);
 
   const handleSave = async () => {
     if (!profile) return;
@@ -1339,6 +1351,31 @@ export default function ProfilePage() {
           </div>
         )}
 
+        {/* 第5便（院長決定）: 院内方針にまだそろっていない人だけ、確認のボタン（無告知では変えない）
+            第30便: いちばん上に出し、「確認しました」を押すだけで保存まで済む（「💾 保存」を探さなくてよい） */}
+        {surveyVisibility !== "public_details" && (
+          <div id="needs-survey-policy" className="scroll-mt-20 rounded-lg border-2 border-amber-300 bg-amber-50 p-3 space-y-2" data-survey-policy="pending">
+            <p className="text-sm font-bold text-amber-950">🌱 サーベイの共有方法が、みんな同じになりました</p>
+            <p className="text-xs text-amber-900 leading-relaxed">
+              以前は3つから選んでいただいていましたが、お互いの違いを知って関わり方を工夫できるよう、全員同じ共有方法にしました。
+              メンバー紹介で、仲間にもグラフ・結果・詳細15項目の「欲求」が見えるようになります（「注力」「現況」は本人だけのままです）。
+              これまでの回答の中身は変わりません。
+            </p>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => {
+                policyConfirmRef.current = true;
+                setSurveyVisibility("public_details");
+              }}
+              className="w-full rounded-md bg-teal-600 px-3 py-2 text-sm font-medium text-white hover:bg-teal-700 min-h-[44px] disabled:opacity-50"
+              data-survey-policy-agree
+            >
+              {saving ? "保存中…" : "✅ 確認しました"}
+            </button>
+          </div>
+        )}
+
         {/* ── 現在の結果（第9便: 先頭） ── */}
         <section className="rounded-lg border border-teal-200 bg-teal-50/30 p-3 space-y-3" data-survey-current>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -1446,26 +1483,6 @@ export default function ProfilePage() {
             </p>
           </div>
         </div>
-        {/* 第5便（院長決定）: 院内方針にまだそろっていない人だけ、確認のボタン（無告知では変えない） */}
-        {surveyVisibility !== "public_details" && (
-          <div className="rounded-md border border-amber-300 bg-amber-50 p-3 space-y-2" data-survey-policy="pending">
-            <p className="text-xs text-amber-900 leading-relaxed">
-              <strong>🌱 共有方法が新しくなりました</strong>
-              <br />
-              以前は3つから選んでいただいていましたが、お互いの違いを知って関わり方を工夫できるよう、みんな同じ共有方法にしました。
-              上の内容をご確認いただき、ボタンを押してから「💾 保存」をお願いします。これまでの回答の中身は変わりません。
-            </p>
-            <button
-              type="button"
-              onClick={() => setSurveyVisibility("public_details")}
-              className="rounded-md bg-teal-600 px-3 py-2 text-xs font-medium text-white hover:bg-teal-700 min-h-[40px]"
-              data-survey-policy-agree
-            >
-              ✅ 確認しました（「💾 保存」で完了します）
-            </button>
-          </div>
-        )}
-
         {/* ── 入力・編集（同じ記録を更新する） ── */}
         {surveyEditOpen && (
           <section id="needs-survey-edit" className="scroll-mt-20 rounded-lg border border-border p-3 space-y-4" data-survey-edit>
