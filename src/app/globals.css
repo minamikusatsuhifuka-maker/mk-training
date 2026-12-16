@@ -495,3 +495,11 @@ html, body {
 /* 第22便②: ホームの「今日やること」— 中の知らせが1つも出ていないときだけ「ありません」を出す */
 .today-empty { display: none; }
 .today-list:not(:has(> :not(:empty))) + .today-empty { display: block; }
+
+/* 第28便: 個人シートのキャラクターを押したときの一跳ね */
+@keyframes sheetHeroJump {
+  0% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-14px) scale(1.08); }
+  70% { transform: translateY(0) scale(0.96); }
+  100% { transform: translateY(0) scale(1); }
+}

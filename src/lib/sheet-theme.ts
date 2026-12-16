@@ -1,20 +1,14 @@
 // 第27便: 個人シートの「着せかえ」（キャラクターと色）。本人だけの好み。
 // 保存先: private_store（content_type "sheet_theme"・本人だけ）。端末にも写しを持ち、すぐ表示する。
-// キャラクターは当院オリジナルの簡単な絵（既存のキャラクターは使わない）。
 import { useCallback, useEffect, useState } from "react";
+import { CHARACTER_CHOICES } from "@/lib/character-order";
+import type { CharacterSvgType } from "@/types/portal";
 import { getRecord, upsertRecord } from "@/lib/private-store-client";
 
-export type SheetCharacter = "me" | "neko" | "usagi" | "kotori" | "kuma" | "hoshi";
+// 第28便: キャラクターは院内にもともといる24体（もちうさ・らっこん など）から選ぶ。
+//   "" = 選んでいない → その月の当番キャラ（月替わりマスコット）が出る。
+export type SheetCharacter = CharacterSvgType | "";
 export type SheetColor = "teal" | "sky" | "rose" | "amber" | "violet" | "lime";
-
-export const SHEET_CHARACTERS: { id: SheetCharacter; name: string }[] = [
-  { id: "me", name: "めばえ" },
-  { id: "neko", name: "ねこ" },
-  { id: "usagi", name: "うさぎ" },
-  { id: "kotori", name: "ことり" },
-  { id: "kuma", name: "くま" },
-  { id: "hoshi", name: "ほし" },
-];
 
 /** Tailwind が拾えるよう、クラス名は文字列のまま並べる */
 export const SHEET_COLORS: Record<
@@ -30,14 +24,14 @@ export const SHEET_COLORS: Record<
 };
 
 export type SheetTheme = { character: SheetCharacter; color: SheetColor };
-export const DEFAULT_SHEET_THEME: SheetTheme = { character: "me", color: "teal" };
+export const DEFAULT_SHEET_THEME: SheetTheme = { character: "", color: "teal" };
 
 const TYPE = "sheet_theme";
 const LS = "mk-sheet-theme";
 
 function normalize(v: unknown): SheetTheme {
   const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
-  const character = SHEET_CHARACTERS.some((c) => c.id === o.character) ? (o.character as SheetCharacter) : DEFAULT_SHEET_THEME.character;
+  const character = CHARACTER_CHOICES.some((c) => c.type === o.character) ? (o.character as SheetCharacter) : DEFAULT_SHEET_THEME.character;
   const color = typeof o.color === "string" && o.color in SHEET_COLORS ? (o.color as SheetColor) : DEFAULT_SHEET_THEME.color;
   return { character, color };
 }
