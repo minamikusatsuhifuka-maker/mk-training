@@ -164,6 +164,16 @@ export function YearReviewCard({ mode, userId, defaultOpen = false }: { mode: "s
                 ))}
               </div>
             )}
+            {q.examples && q.examples.length > 1 && (
+              <details className="mt-1.5 rounded-md bg-amber-50/70 px-2 py-1">
+                <summary className="cursor-pointer select-none text-[11px] text-amber-900">ほかの例を見る（{q.examples.length}つ）</summary>
+                <ul className="mt-1 space-y-1 text-[11px] leading-relaxed text-gray-700">
+                  {q.examples.map((ex) => (
+                    <li key={ex}>・{ex}</li>
+                  ))}
+                </ul>
+              </details>
+            )}
             <textarea
               value={answers[q.id] ?? ""}
               onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}
