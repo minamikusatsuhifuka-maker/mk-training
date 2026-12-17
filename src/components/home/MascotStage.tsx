@@ -1,0 +1,342 @@
+"use client";
+
+// 第34便: みんなのホーム（全員共通）のいちばん上
+// - 大きな日付と曜日・あいさつ
+// - 今月の当番マスコット：画面の中を歩く・跳ねる／お昼休み（12〜14時）と夜は寝る／たまにトイレでいなくなる／
+//   だれもお世話しないとすねる。おやつ（1人1日1回）となでるで、おなか・きげんが上がる（全員共通）
+// - マスコットが今日の予定と締切を話して案内する。押すと跳ねて次のひとこと
+// - 今日の予定（院内カレンダー）と今週の締切（みんなのタスク）
+// - 「わたしの画面へ」で個人シートへ
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { CharacterSVG } from "@/components/CharacterNotification";
+import { autoMascotForYm, currentYm, loadMascotDuty } from "@/lib/mascot-duty";
+import { CHARACTER_CHOICES } from "@/lib/character-order";
+import { dots, mascotMoodOf, type MascotCare, type MascotMood } from "@/lib/mascot-care";
+import { jstTodayYmd } from "@/lib/library";
+import { loadTasks, type StaffTask } from "@/lib/staff-tasks";
+import type { CharacterSvgType } from "@/types/portal";
+
+type CareView = MascotCare & { feedersToday?: number };
+type Ev = { title: string; start: string; allDay: boolean };
+
+const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
+
+function daysLeft(today: string, due: string): number {
+  return Math.round((new Date(`${due}T00:00:00+09:00`).getTime() - new Date(`${today}T00:00:00+09:00`).getTime()) / 86400000);
+}
+
+function greetingOf(hour: number): string {
+  if (hour < 10) return "おはようございます";
+  if (hour < 17) return "こんにちは";
+  return "おつかれさまです";
+}
+
+const MOOD_LINE: Record<MascotMood, string> = {
+  sleep: "すやすや……（お昼休みと夜は寝ているよ）",
+  sulky: "さみしいな……なでてくれたら元気が出るかも",
+  hungry: "おなかがすいたなあ。おやつ、もらえるとうれしいな",
+  happy: "みんなのおかげで、今日もごきげん！",
+  normal: "今日もよろしくね！",
+};
+
+export function MascotStage() {
+  const [now, setNow] = useState(() => new Date());
+  const today = jstTodayYmd();
+  const [type, setType] = useState<CharacterSvgType>(() => autoMascotForYm(currentYm()));
+  const [care, setCare] = useState<CareView | null>(null);
+  const [fedToday, setFedToday] = useState(false);
+  const [events, setEvents] = useState<Ev[] | null>(null);
+  const [tasks, setTasks] = useState<StaffTask[]>([]);
+  const [lineIdx, setLineIdx] = useState(0);
+  const [reaction, setReaction] = useState("");
+  const [jump, setJump] = useState(0);
+  const [x, setX] = useState(30); // 立ち位置（%）
+  const [faceLeft, setFaceLeft] = useState(false);
+  const [away, setAway] = useState(false); // トイレ中
+  const [busy, setBusy] = useState(false);
+  const reduced = useRef(false);
+
+  // 時計（1分ごと）
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 60000);
+    return () => clearInterval(t);
+  }, []);
+
+  // 当番・お世話の状態・予定・締切
+  useEffect(() => {
+    let alive = true;
+    reduced.current = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    loadMascotDuty()
+      .then((d) => {
+        const ym = currentYm();
+        if (alive) setType(d.overrides[ym] ?? autoMascotForYm(ym));
+      })
+      .catch(() => {});
+    fetch("/api/mascot-care", { cache: "no-store", credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { care?: CareView; fedToday?: boolean } | null) => {
+        if (!alive || !j?.care) return;
+        setCare(j.care);
+        setFedToday(!!j.fedToday);
+      })
+      .catch(() => {});
+    fetch(`/api/calendar?from=${today}&to=${today}`, { cache: "no-store", credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { events?: Ev[] } | null) => {
+        if (!alive) return;
+        const list = (j?.events ?? []).filter((e) => (e.allDay ? e.start.slice(0, 10) : e.start.slice(0, 10)) === today || e.allDay);
+        setEvents(list.slice(0, 5));
+      })
+      .catch(() => alive && setEvents([]));
+    loadTasks()
+      .then((t) => alive && setTasks(t))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [today]);
+
+  const mood: MascotMood = care ? mascotMoodOf(care, now) : "normal";
+  const sleeping = mood === "sleep";
+  const name = CHARACTER_CHOICES.find((c) => c.type === type)?.label ?? "";
+
+  // 歩く（寝ている・トイレ中・動きを減らす設定のときは歩かない）
+  useEffect(() => {
+    if (sleeping || away) return;
+    const t = setInterval(() => {
+      if (reduced.current) return;
+      setX((prev) => {
+        const next = Math.max(4, Math.min(70, prev + (Math.random() * 40 - 20)));
+        setFaceLeft(next < prev);
+        return next;
+      });
+    }, 4500);
+    return () => clearInterval(t);
+  }, [sleeping, away]);
+
+  // ときどきトイレへ（起きているときだけ・数分に1回くらい・20秒で戻る）
+  useEffect(() => {
+    if (sleeping) return;
+    let back: ReturnType<typeof setTimeout> | undefined;
+    const t = setInterval(() => {
+      if (Math.random() < 0.25) {
+        setAway(true);
+        back = setTimeout(() => setAway(false), 20000);
+      }
+    }, 180000);
+    return () => {
+      clearInterval(t);
+      if (back) clearTimeout(back);
+    };
+  }, [sleeping]);
+
+  // 今週の締切（みんなのタスク・7日以内・未完了）
+  const deadlines = useMemo(
+    () =>
+      tasks
+        .filter((t) => t.status !== "done" && t.due)
+        .map((t) => {
+          const due = new Date(t.due as string).toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
+          return { title: t.title, due, left: daysLeft(today, due) };
+        })
+        .filter((t) => t.left <= 7)
+        .sort((a, b) => a.left - b.left)
+        .slice(0, 3),
+    [tasks, today]
+  );
+
+  // マスコットが話すこと（予定 → 締切 → 様子）
+  const lines = useMemo(() => {
+    const out: string[] = [];
+    if (sleeping) return [MOOD_LINE.sleep];
+    if (events && events.length > 0) {
+      const timed = events.filter((e) => !e.allDay);
+      out.push(
+        timed.length > 0
+          ? `今日は${timed.map((e) => `${e.start.slice(11, 16)} ${e.title}`).slice(0, 2).join("、")}があるよ`
+          : `今日は「${events[0].title}」の日だよ`
+      );
+    }
+    const overdue = deadlines.filter((d) => d.left < 0).length;
+    if (overdue > 0) out.push(`期限が過ぎたタスクが${overdue}件あるよ。みんなで確かめよう`);
+    const soon = deadlines.find((d) => d.left >= 0);
+    if (soon) out.push(soon.left === 0 ? `「${soon.title}」は今日までだよ！` : `「${soon.title}」は、あと${soon.left}日だよ`);
+    out.push(MOOD_LINE[mood]);
+    return out;
+  }, [events, deadlines, mood, sleeping]);
+
+  const said = reaction || lines[lineIdx % lines.length] || MOOD_LINE.normal;
+
+  const act = useCallback(
+    async (action: "feed" | "pet") => {
+      if (busy) return;
+      setBusy(true);
+      try {
+        const r = await fetch("/api/mascot-care", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ action }),
+        });
+        const j = (await r.json().catch(() => null)) as { care?: CareView; fedToday?: boolean; result?: string } | null;
+        if (j?.care) setCare(j.care);
+        if (j?.fedToday !== undefined) setFedToday(j.fedToday);
+        const res = j?.result;
+        setReaction(
+          res === "fed"
+            ? "わあ、おいしい！ありがとう！"
+            : res === "already"
+              ? "今日はもうもらったよ。また明日ね！"
+              : res === "sleeping"
+                ? "むにゃむにゃ……（寝ているみたい）"
+                : "えへへ、うれしいな"
+        );
+        if (res !== "sleeping") setJump((n) => n + 1);
+        setTimeout(() => setReaction(""), 5000);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [busy]
+  );
+
+  const hour = Number(now.toLocaleString("en-US", { timeZone: "Asia/Tokyo", hour: "numeric", hourCycle: "h23" }));
+  const d = new Date(`${today}T00:00:00+09:00`);
+
+  return (
+    <section className="px-4 pt-4" data-mascot-stage aria-label="今日のようす">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p className="text-2xl font-bold text-gray-900">
+            {Number(today.slice(5, 7))}月{Number(today.slice(8, 10))}日（{WEEK[d.getDay()]}）
+          </p>
+          <p className="text-xs text-gray-600">{greetingOf(hour)}</p>
+        </div>
+        <Link
+          href="/my-growth"
+          className="inline-flex min-h-[40px] items-center rounded-full border border-gray-300 bg-white px-4 text-sm text-gray-800 hover:bg-gray-50"
+        >
+          わたしの画面へ →
+        </Link>
+      </div>
+
+      {/* マスコットの舞台 */}
+      <div className="relative mt-3 overflow-hidden rounded-2xl border border-[#CCD8CA] bg-[#EFF3EE]" style={{ minHeight: 190 }}>
+        {/* 吹き出し */}
+        <button
+          type="button"
+          onClick={() => {
+            setReaction("");
+            setLineIdx((i) => i + 1);
+            if (!sleeping) setJump((n) => n + 1);
+          }}
+          className="absolute left-3 right-3 top-3 rounded-xl bg-white px-3 py-2 text-left text-sm text-gray-800 shadow-sm"
+          aria-live="polite"
+          title="押すと次のひとこと"
+        >
+          {name && <span className="mr-1 text-xs text-gray-500">{name}</span>}
+          {away ? "ちょっとトイレにいってくるね……すぐ戻るよ！" : said}
+        </button>
+
+        {/* マスコット本体（歩く・跳ねる・寝る） */}
+        {!away && (
+          <button
+            type="button"
+            onClick={() => act("pet")}
+            aria-label={`${name || "マスコット"}をなでる`}
+            className="absolute bottom-3 focus:outline-none"
+            style={{ left: `${x}%`, transition: "left 2.4s ease-in-out" }}
+          >
+            <div
+              key={jump}
+              style={{
+                transform: faceLeft ? "scaleX(-1)" : undefined,
+                animation:
+                  jump > 0
+                    ? "sheetHeroJump 0.5s ease-out"
+                    : sleeping
+                      ? undefined
+                      : mood === "sulky"
+                        ? undefined
+                        : "mascotIdleBob 2.4s ease-in-out infinite",
+                filter: sleeping ? "saturate(0.6)" : mood === "sulky" ? "grayscale(0.4)" : undefined,
+              }}
+            >
+              <CharacterSVG type={type} size={84} />
+            </div>
+            {sleeping && <span className="absolute -right-3 -top-2 text-sm font-bold text-[#5F735D]">Zzz</span>}
+          </button>
+        )}
+        {away && (
+          <span className="absolute bottom-6 right-6 rounded-md border border-[#CCD8CA] bg-white px-2 py-1 text-xs text-gray-600">
+            トイレ中
+          </span>
+        )}
+      </div>
+
+      {/* お世話 */}
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          disabled={busy || fedToday || sleeping || away}
+          onClick={() => act("feed")}
+          className="min-h-[44px] rounded-full bg-[#5F735D] px-4 text-sm font-medium text-white hover:bg-[#4F614D] disabled:opacity-50"
+        >
+          {fedToday ? "今日のおやつはあげたよ" : "おやつをあげる"}
+        </button>
+        <button
+          type="button"
+          disabled={busy || away}
+          onClick={() => act("pet")}
+          className="min-h-[44px] rounded-full border border-[#CCD8CA] bg-white px-4 text-sm text-[#3C4F3D] hover:bg-[#EFF3EE] disabled:opacity-50"
+        >
+          なでる
+        </button>
+        {care && (
+          <span className="text-xs text-[#3C4F3D]">
+            おなか {dots(care.fullness)}　きげん {dots(care.mood)}　今日のおやつ {care.feedersToday ?? 0}人から
+          </span>
+        )}
+      </div>
+
+      {/* 今日の予定・今週の締切 */}
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <div className="rounded-xl border border-gray-200 bg-white p-3">
+          <p className="text-sm font-semibold text-gray-900">今日の予定</p>
+          {events === null ? (
+            <p className="mt-1 text-xs text-gray-500">読み込み中…</p>
+          ) : events.length === 0 ? (
+            <p className="mt-1 text-xs text-gray-500">院内カレンダーに、今日の予定はありません</p>
+          ) : (
+            <ul className="mt-1 space-y-0.5 text-sm text-gray-800">
+              {events.map((e, i) => (
+                <li key={i}>
+                  <span className="mr-2 text-xs text-gray-500">{e.allDay ? "終日" : e.start.slice(11, 16)}</span>
+                  {e.title}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <Link href="/tasks" className="block rounded-xl border border-gray-200 bg-white p-3 hover:bg-gray-50">
+          <p className="text-sm font-semibold text-gray-900">今週の締切</p>
+          {deadlines.length === 0 ? (
+            <p className="mt-1 text-xs text-gray-500">7日以内の締切はありません</p>
+          ) : (
+            <ul className="mt-1 space-y-1 text-sm">
+              {deadlines.map((t, i) => (
+                <li key={i} className="flex justify-between gap-2">
+                  <span className="min-w-0 truncate text-gray-800">{t.title}</span>
+                  <span className={`shrink-0 text-xs font-medium ${t.left <= 0 ? "text-rose-700" : t.left <= 2 ? "text-amber-700" : "text-gray-600"}`}>
+                    {t.left < 0 ? "期限切れ" : t.left === 0 ? "今日まで" : `あと${t.left}日`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Link>
+      </div>
+    </section>
+  );
+}

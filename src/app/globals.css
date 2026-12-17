@@ -503,3 +503,12 @@ html, body {
   70% { transform: translateY(0) scale(0.96); }
   100% { transform: translateY(0) scale(1); }
 }
+
+/* 第34便: みんなのホームの当番マスコット（ふだんの小さな揺れ） */
+@keyframes mascotIdleBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-mascot-stage] * { animation: none !important; transition: none !important; }
+}

@@ -56,6 +56,8 @@ const ADMIN_ONLY_KEYS = new Set<string>([
   "portal_preparing",
   // 第26便: 個人シートの導入期（院長だけ・/admin/publish）
   "growth_intro_mode",
+  // 第34便: 当番マスコットのお世話（全員共通）。書くのはサーバー（/api/mascot-care）だけ
+  "mascot_care",
 ]);
 
 // 前方一致で管理者のみ書き込み可（研修コンテンツ・院内資料の原本）

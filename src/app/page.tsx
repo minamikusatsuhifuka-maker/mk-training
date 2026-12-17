@@ -21,6 +21,7 @@ import CharacterNotification from "@/components/CharacterNotification";
 import { loadTasks, taskCounts, assigneesOf } from "@/lib/staff-tasks";
 import { resolveTaskActor } from "@/lib/task-actor";
 import { HomeLauncher } from "@/components/home/HomeLauncher";
+import { MascotStage } from "@/components/home/MascotStage";
 import { YearReviewHomeEntry } from "@/components/YearReviewHomeEntry";
 import { useUiLook } from "@/lib/ui-mode";
 import { FirstTimeGuide } from "@/components/home/FirstTimeGuide";
@@ -372,12 +373,6 @@ export default function PortalHome() {
       .catch(() => {});
   }, []);
 
-  const todayStr = new Date().toLocaleDateString("ja-JP", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    weekday: "short",
-  });
 
   useEffect(() => {
     const fetchAll = async () => {
@@ -1057,9 +1052,11 @@ export default function PortalHome() {
           <p className="text-xs text-gray-600">スタッフポータル</p>
         </div>
         <div className="relative flex items-center gap-3">
-          <span className="text-xs text-gray-600">{todayStr}</span>
         </div>
       </header>
+
+      {/* 第34便: みんなのホームの上 — 大きな日付・今月の当番マスコット（みんなで育てる）・今日の予定・今週の締切 */}
+      <MascotStage />
 
       {/* 第22便④: このページの意図を一言で（上から読む順番） */}
       <p className="px-4 pt-3 text-xs text-gray-600" data-home-intent>
