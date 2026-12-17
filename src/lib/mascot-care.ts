@@ -15,14 +15,15 @@ export type MascotCare = {
   feedDay: string; // feeders を数えている日 YYYY-MM-DD（JST）
   feeders: string[]; // その日おやつをくれた人の印（ハッシュ・名前は残さない）
   feedTotal: number; // その月のおやつの合計
-  petTotal: number; // その月のなでた合計
+  petTotal: number; // その月のなでた合計（庭が育つのは1人1日1回まで）
+  petters: string[]; // その日なでてくれた人の印（ハッシュ）
 };
 
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 
 export function freshCare(ym: string, now: Date): MascotCare {
   const iso = now.toISOString();
-  return { ym, fullness: 70, mood: 70, updatedAt: iso, lastCareAt: iso, feedDay: "", feeders: [], feedTotal: 0, petTotal: 0 };
+  return { ym, fullness: 70, mood: 70, updatedAt: iso, lastCareAt: iso, feedDay: "", feeders: [], feedTotal: 0, petTotal: 0, petters: [] };
 }
 
 export function normalizeCare(raw: unknown, ym: string, now: Date): MascotCare {
@@ -41,6 +42,7 @@ export function normalizeCare(raw: unknown, ym: string, now: Date): MascotCare {
     feeders: Array.isArray(o.feeders) ? o.feeders.filter((x): x is string => typeof x === "string").slice(0, 200) : [],
     feedTotal: num(o.feedTotal, 0),
     petTotal: num(o.petTotal, 0),
+    petters: Array.isArray(o.petters) ? o.petters.filter((x): x is string => typeof x === "string").slice(0, 200) : [],
   };
 }
 
@@ -72,4 +74,17 @@ export function mascotMoodOf(c: MascotCare, now: Date): MascotMood {
 export function dots(n: number): string {
   const k = Math.max(0, Math.min(5, Math.round(n / 20)));
   return "●".repeat(k) + "○".repeat(5 - k);
+}
+
+
+// 第35便: みんなで育てる庭（その月の当番と育てる。月が変わると新しい庭）
+// おやつ1回＝2、なでる（1人1日1回まで数える）＝1。たまるほど芝生が広がり、花・木・家がふえる。
+export const GARDEN_STEPS = [0, 15, 40, 80, 140, 220, 320, 450, 600];
+
+export function gardenOf(c: Pick<MascotCare, "feedTotal" | "petTotal">): { level: number; points: number; next: number | null } {
+  const points = Math.max(0, Math.round(c.feedTotal * 2 + c.petTotal));
+  let level = 1;
+  for (let i = 0; i < GARDEN_STEPS.length; i++) if (points >= GARDEN_STEPS[i]) level = i + 1;
+  const next = level < GARDEN_STEPS.length ? GARDEN_STEPS[level] - points : null;
+  return { level, points, next };
 }

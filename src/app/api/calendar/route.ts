@@ -14,6 +14,8 @@ import { isTestSeedUser } from "@/lib/test-seed";
 import { serverFeatureEnabled } from "@/lib/staff-growth-server";
 import { jstTodayYmd } from "@/lib/library";
 import { clinicCalendarRange, parseFetchRange } from "@/lib/calendar-views";
+import { serverGetContentRow } from "@/lib/content-store-server";
+import { DEFAULT_HOME_CALENDAR_WORDS, HOME_CALENDAR_WORDS_KEY, matchesWords, normalizeWords } from "@/lib/home-calendar-words";
 import {
   loadCalendarConfig,
   loadDirectorCalendarId,
@@ -77,7 +79,16 @@ export async function GET(req: Request) {
   const range = parseFetchRange(url.searchParams.get("from"), url.searchParams.get("to"), today) ?? clinicCalendarRange(today);
 
   try {
-    const events = await fetchCalendarEvents(config, range);
+    let events = await fetchCalendarEvents(config, range);
+    // 第35便: ?home=1 はみんなのホームの「今日の予定」用。院長が決めた言葉が入る予定だけ（院内・アチーブメント・経営）。
+    //   院長の予定（directorEvents）はホームでは使わないので返さない
+    if (url.searchParams.get("home") === "1") {
+      const row = await serverGetContentRow(HOME_CALENDAR_WORDS_KEY).catch(() => null);
+      const saved = normalizeWords((row?.data as { words?: unknown } | null)?.words);
+      const words = saved.length ? saved : DEFAULT_HOME_CALENDAR_WORDS;
+      events = events.filter((e) => matchesWords(`${e.title} ${e.location}`, words));
+      return NextResponse.json({ events, range }, { headers: NO_STORE });
+    }
     const director = await directorPart(config, user, admin, range);
     return NextResponse.json(
       {

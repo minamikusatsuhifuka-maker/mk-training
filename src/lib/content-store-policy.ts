@@ -13,6 +13,8 @@
 
 // 完全一致で管理者のみ書き込み可
 const ADMIN_ONLY_KEYS = new Set<string>([
+  // 第35便: ホームの今日の予定に出す言葉（院長だけ。読み書きは /api/admin/home-calendar-words）
+  "home_calendar_words",
   // 招待・アカウント系（露出すると誰でも入室できる）
   "join_config",
   // 241: 管理画面の左のメニューのグループ（決めるのは院長だけ。読むのはログイン済みなら誰でも＝幹部の左のメニューにも要る）

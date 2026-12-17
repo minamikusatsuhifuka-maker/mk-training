@@ -2,7 +2,7 @@
 //   GET  [?user=] → { feedback, tableMissing, mode, viewerId }
 //        本人（mode=owner）: 自分についての記録すべて（ポジティブは全項目、ギャップは①②③とその後）
 //        院長（mode=admin, ?user=）: その人の記録すべて
-//        担当幹部（mode=delegate, ?user=）: 担当スタッフについて**自分が記録したものだけ**（E）
+//        担当幹部（mode=delegate, ?user=）: 担当スタッフについてのものすべて（第35便で変更・直せるのは自分の分だけ）
 //   POST { userId, ...本文 } → 記録（院長、または担当の幹部。自分自身には記録できない）
 //   PATCH { id, ... } → 記録した本人と院長は本文、対象の本人は reaction／progress だけ（F）
 //   DELETE ?id= → 記録した本人と院長
@@ -44,7 +44,8 @@ export async function GET(req: Request) {
     }
     if (!canViewStaff(auth, userId)) return hidden();
     // 院長は全件、幹部は自分が記録したものだけ
-    const { feedback, tableMissing } = await fetchFeedback(auth.admin, auth.isAdmin ? { userId } : { userId, authorId: auth.userId });
+    // 第35便: 担当の幹部も、担当スタッフへのフィードバックはすべて見られる（直せるのは自分が書いた分だけ・下の PATCH/DELETE）
+    const { feedback, tableMissing } = await fetchFeedback(auth.admin, { userId });
     return NextResponse.json({ feedback, tableMissing, mode: auth.isAdmin ? "admin" : "delegate", viewerId: auth.userId });
   } catch (e) {
     return growthErrorResponse(e);

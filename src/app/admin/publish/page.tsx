@@ -9,6 +9,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { HomeCalendarWordsCard } from "@/components/admin/HomeCalendarWordsCard";
 import {
   MASTER_CATEGORIES,
   MASTER_ITEMS,
@@ -172,6 +173,9 @@ export default function PublishAdminPage() {
           <li>・ここに無い機能（メールの知らせ・季節の装飾など）は <Link href="/admin/portal" className="text-teal-700 underline">ポータル管理 →「⚙ 機能」</Link> にあります。</li>
         </ul>
       </div>
+
+      {/* 第35便: ホームの今日の予定に出す予定の言葉 */}
+      <HomeCalendarWordsCard />
 
       {/* 第26便: 個人シートの導入期 */}
       <section className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4">

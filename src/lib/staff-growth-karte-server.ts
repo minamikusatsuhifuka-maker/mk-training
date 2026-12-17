@@ -50,7 +50,6 @@ import {
   attendanceCounts,
   attendanceLabel,
   formatDates,
-  promiseStatusLabel,
   promiseTextOf,
   searchTimeline,
   sortLearningDesc,
@@ -389,7 +388,8 @@ async function loadSources(
   // 185: フィードバック。院長は全件、幹部は**自分が記録したものだけ**（E）
   const feedbackByUser = new Map<string, Feedback[]>();
   try {
-    const { feedback } = await fetchFeedback(admin, delegate ? { authorId: viewerUserId } : {});
+    // 第35便: フィードバックも、担当の幹部は担当スタッフの分をすべて見られる（だれが書いたかは authorName で出る）
+    const { feedback } = await fetchFeedback(admin, {});
     for (const f of feedback) {
       if (delegate && !allowed.has(f.userId)) continue;
       const list = feedbackByUser.get(f.userId);
@@ -501,26 +501,8 @@ function buildTimeline(src: Sources, person: RosterPerson): TimelineItem[] {
     const d = normalizeOneOnOneData(r.data);
     const involved = r.owner_id === person.userId || d.participantIds.includes(person.userId);
     if (!involved || !d.heldOn) continue;
-    if (delegate) {
-      // 183 A-3: 幹部には「約束と取り組み状況」だけ。面談の本文・7つの実・RWDEPC は出さない
-      const promise = promiseTextOf(d);
-      if (!promise) continue;
-      const st = (src.promiseStatuses.get(person.userId) ?? []).find(
-        (s) => s.oneOnOneKey === r.record_key && s.ownerId === r.owner_id
-      );
-      items.push({
-        kind: "one_on_one",
-        date: d.heldOn,
-        title: "1on1の約束",
-        body: [
-          `約束: ${promise}`,
-          st ? `取り組み状況: ${promiseStatusLabel(st.status)}${st.note.trim() ? ` ・ ${st.note}` : ""}` : "取り組み状況: 未記入",
-        ].join("\n"),
-        href: "/one-on-one",
-        oneOnOneRef: { ownerId: r.owner_id, oneOnOneKey: r.record_key },
-      });
-      continue;
-    }
+    // 第35便（2026-12-17 院長の決定）: 1on1は院長も幹部も行い、記録は院長と担当の幹部で共有する。
+    //   183 A-3（幹部には約束だけ）をやめ、担当の幹部にも本文を出す。だれが・いつ行ったかをタイトルに出す。
     const other =
       r.owner_id === person.userId
         ? d.participantIds[0]

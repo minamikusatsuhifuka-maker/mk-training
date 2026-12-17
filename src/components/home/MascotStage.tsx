@@ -10,9 +10,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { CharacterSVG } from "@/components/CharacterNotification";
+import { GardenScene } from "@/components/home/GardenScene";
 import { autoMascotForYm, currentYm, loadMascotDuty } from "@/lib/mascot-duty";
 import { CHARACTER_CHOICES } from "@/lib/character-order";
-import { dots, mascotMoodOf, type MascotCare, type MascotMood } from "@/lib/mascot-care";
+import { dots, gardenOf, mascotMoodOf, type MascotCare, type MascotMood } from "@/lib/mascot-care";
 import { jstTodayYmd } from "@/lib/library";
 import { loadTasks, type StaffTask } from "@/lib/staff-tasks";
 import type { CharacterSvgType } from "@/types/portal";
@@ -81,11 +82,16 @@ export function MascotStage() {
         setFedToday(!!j.fedToday);
       })
       .catch(() => {});
-    fetch(`/api/calendar?from=${today}&to=${today}`, { cache: "no-store", credentials: "same-origin" })
+    fetch(`/api/calendar?from=${today}&to=${today}&home=1`, { cache: "no-store", credentials: "same-origin" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j: { events?: Ev[] } | null) => {
+      .then((j: { events?: (Ev & { end: string })[] } | null) => {
         if (!alive) return;
-        const list = (j?.events ?? []).filter((e) => (e.allDay ? e.start.slice(0, 10) : e.start.slice(0, 10)) === today || e.allDay);
+        // 今日にかかる予定だけ（終日の end は翌日＝含まない）
+        const list = (j?.events ?? []).filter((e) => {
+          const s0 = e.start.slice(0, 10);
+          const e0 = (e.end || e.start).slice(0, 10);
+          return e.allDay ? s0 <= today && today < (e0 > s0 ? e0 : `${s0}~`) : s0 <= today && today <= e0;
+        });
         setEvents(list.slice(0, 5));
       })
       .catch(() => alive && setEvents([]));
@@ -98,6 +104,7 @@ export function MascotStage() {
   }, [today]);
 
   const mood: MascotMood = care ? mascotMoodOf(care, now) : "normal";
+  const garden = gardenOf(care ?? { feedTotal: 0, petTotal: 0 });
   const sleeping = mood === "sleep";
   const name = CHARACTER_CHOICES.find((c) => c.type === type)?.label ?? "";
 
@@ -185,7 +192,7 @@ export function MascotStage() {
         const res = j?.result;
         setReaction(
           res === "fed"
-            ? "わあ、おいしい！ありがとう！"
+            ? "わあ、おいしい！ありがとう！庭が少し育ったよ"
             : res === "already"
               ? "今日はもうもらったよ。また明日ね！"
               : res === "sleeping"
@@ -223,6 +230,9 @@ export function MascotStage() {
 
       {/* マスコットの舞台 */}
       <div className="relative mt-3 overflow-hidden rounded-2xl border border-[#CCD8CA] bg-[#EFF3EE]" style={{ minHeight: 190 }}>
+        {/* 第35便: みんなで育てる庭（お世話でレベルが上がると、芝生・花・木・家がふえる） */}
+        <GardenScene level={garden.level} />
+
         {/* 吹き出し */}
         <button
           type="button"
@@ -296,6 +306,13 @@ export function MascotStage() {
         {care && (
           <span className="text-xs text-[#3C4F3D]">
             おなか {dots(care.fullness)}　きげん {dots(care.mood)}　今日のおやつ {care.feedersToday ?? 0}人から
+          </span>
+        )}
+        {care && (
+          <span className="w-full text-xs text-[#3C4F3D]">
+            みんなの庭 レベル{garden.level}
+            {garden.next !== null ? `（次のレベルまで あと${garden.next}）` : "（いちばん大きな庭になりました！）"}
+            　おやつ・なでるで庭が育ちます
           </span>
         )}
       </div>
