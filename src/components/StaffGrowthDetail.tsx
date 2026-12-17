@@ -7,6 +7,17 @@
 // - 学びの記録は管理者がここから追加・編集できる（B-4）
 // 家族構成はここに出さない（APIも返さない）。
 
+import { GrowthAnalysisCard } from "@/components/GrowthAnalysisCard";
+import { GOAL_LEVELS } from "@/lib/staff-growth";
+
+// 第33便: 分析の材料に渡す欲求の名前
+const NEED_LABELS_FOR_ANALYSIS: Record<string, string> = {
+  survival: "生存",
+  belonging: "愛・所属",
+  power: "力",
+  freedom: "自由",
+  fun: "楽しみ",
+};
 import { YearReviewCard } from "@/components/YearReviewCard";
 import { LifePyramid } from "@/components/LifePyramid";
 import { NeedsOverviewLink } from "@/components/admin/needs-overview/NeedsOverviewLink";
@@ -639,6 +650,25 @@ export function StaffGrowthDetail({ userId }: { userId: string }) {
                 {TRANSCRIPT_ENTRY_LABEL}
               </button>
             )
+          )}
+
+          {/* 第33便: 成長の分析とフィードバックの案（AI・院長と担当の幹部だけ。保存しない） */}
+          {!isProspect && (
+            <GrowthAnalysisCard
+              userId={userId}
+              name={entry.name}
+              pastNotes={oneOnOneItems.filter((it) => it.body).map((it) => ({ date: it.date, body: it.body }))}
+              goalsText={goals
+                .map((g) => `・${GOAL_LEVELS.find((l) => l.value === g.level)?.label ?? g.level}：${g.title}${g.why ? `（なぜ：${g.why}）` : ""}`)
+                .join("\n")}
+              surveyText={(() => {
+                const sv = timeline.find((it) => it.survey)?.survey;
+                if (!sv) return "";
+                return Object.entries(sv.values)
+                  .map(([k, v]) => `${NEED_LABELS_FOR_ANALYSIS[k] ?? k}：${v}`)
+                  .join("／");
+              })()}
+            />
           )}
 
           {/* ウェルネスの視点: これまで話した面（直近から・まだ話していない面は薄く） */}

@@ -124,6 +124,7 @@ export function TranscriptImportDialog({
     if (!staffId) return setError("スタッフを選んでください");
     if (!heldOn) return setError("実施日を選んでください");
     const file = fileRef.current?.files?.[0];
+    const picked = Array.from(fileRef.current?.files ?? []);
     if (!file && !text.trim()) return setError("書き起こしを貼り付けるか、ファイルを選んでください");
     setBusy(true);
     setError("");
@@ -132,7 +133,8 @@ export function TranscriptImportDialog({
       form.set("userId", staffId);
       form.set("heldOn", heldOn);
       form.set("mode", mode);
-      if (file) form.set("file", file);
+      // 第33便: 写真は複数枚まとめて送る（手書きの用紙が何枚かある場合）
+      if (picked.length > 0) for (const f of picked) form.append("file", f);
       else form.set("text", text);
       const res = await fetch("/api/one-on-one/transcript", {
         method: "POST",
@@ -304,7 +306,7 @@ export function TranscriptImportDialog({
             value={text}
             onChange={(e) => setText(e.target.value.slice(0, TRANSCRIPT_MAX_CHARS))}
             rows={8}
-            placeholder="書き起こしを貼り付けてください"
+            placeholder="書き起こしやメモを貼り付けてください（または下で、ファイル・手書きの用紙の写真を選ぶ）"
             className={areaClass}
             aria-label="書き起こし"
             data-transcript-text
@@ -313,12 +315,16 @@ export function TranscriptImportDialog({
             <span className="text-[10px] text-gray-500 tabular-nums">
               {text.length} / {TRANSCRIPT_MAX_CHARS}字
             </span>
-            <FileDropArea testId="transcript-file" className="inline-block p-1" rejectText={() => "取り込めるのは .txt / .md / .docx / .pdf です"}>
+            <FileDropArea testId="transcript-file" className="inline-block p-1" rejectText={() => "取り込めるのは .txt / .md / .docx / .pdf / 写真です"}>
               <input
                 ref={fileRef}
                 type="file"
                 accept={TRANSCRIPT_ACCEPT}
-                onChange={(e) => setFileName(e.target.files?.[0]?.name ?? "")}
+                multiple
+                onChange={(e) => {
+                  const fs = Array.from(e.target.files ?? []);
+                  setFileName(fs.length > 1 ? `${fs.length}枚の写真` : (fs[0]?.name ?? ""));
+                }}
                 className="text-[11px]"
                 aria-label="書き起こしのファイル"
               />

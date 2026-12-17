@@ -23,11 +23,13 @@ export const TRANSCRIPT_MAX_CHARS = 40000;
 export const TRANSCRIPT_DAILY_LIMIT = 30;
 
 /** 取り込めるファイル（221 §2-2） */
-export const TRANSCRIPT_ACCEPT = ".txt,.md,.docx,.pdf";
+// 第33便: 手書きの用紙・面談メモの写真（.jpg/.png/.webp/.heic）も取り込める（最大5枚まで同時に）
+export const TRANSCRIPT_ACCEPT = ".txt,.md,.docx,.pdf,.jpg,.jpeg,.png,.webp,.heic,.heif";
+export const TRANSCRIPT_IMAGE_MAX = 5;
 export const TRANSCRIPT_FILE_MAX_BYTES = 10 * 1024 * 1024;
 
 /** 画面の入口の名前（1on1ノートと可能性ノートの「1on1」タブで同じ） */
-export const TRANSCRIPT_ENTRY_LABEL = "📄 書き起こしから記録する";
+export const TRANSCRIPT_ENTRY_LABEL = "📄 書き起こし・手書きの用紙（写真）から記録する";
 
 /** 貼り付け欄の上に常時出す注意（221 §2-2・文言を変えないこと） */
 export const TRANSCRIPT_NOTICE =

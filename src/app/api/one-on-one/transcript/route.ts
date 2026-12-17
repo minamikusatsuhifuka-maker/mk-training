@@ -22,6 +22,7 @@ import { extractOfficeText } from "@/lib/library-extract";
 import { jstTodayYmd } from "@/lib/library";
 import {
   TRANSCRIPT_FILE_MAX_BYTES,
+  TRANSCRIPT_IMAGE_MAX,
   TRANSCRIPT_MAX_CHARS,
   TRANSCRIPT_SYSTEM_PROMPT,
   parseTranscriptJson,
@@ -56,6 +57,8 @@ export async function POST(req: Request) {
   const mode = String(form.get("mode") ?? "rwdepc") === "quick" ? "quick" : "rwdepc";
   const pasted = String(form.get("text") ?? "");
   const file = form.get("file");
+  // 第33便: 写真（手書きの用紙など）は複数枚まとめて送れる
+  const allFiles = form.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(heldOn)) return bad("実施日を選んでください");
 
@@ -69,7 +72,37 @@ export async function POST(req: Request) {
   // ── 材料を1つに決める（原文はこの関数の中だけで扱い、どこにも書かない） ──
   const parts: GeminiPart[] = [];
   let charCount = 0;
-  if (file instanceof File && file.size > 0) {
+  const IMAGE_MIME: Record<string, string> = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".heic": "image/heic",
+    ".heif": "image/heif",
+  };
+  const imageMime = (f: File) => {
+    const n = f.name.toLowerCase();
+    const ext = Object.keys(IMAGE_MIME).find((e) => n.endsWith(e));
+    return ext ? IMAGE_MIME[ext] : "";
+  };
+  if (allFiles.length > 0 && allFiles.every((f) => imageMime(f))) {
+    // 第33便: 写真（手書きの用紙・面談メモ）。AIがそのまま読む（文字に起こして二度送らない）
+    if (allFiles.length > TRANSCRIPT_IMAGE_MAX) return bad(`写真は${TRANSCRIPT_IMAGE_MAX}枚までです`);
+    let total = 0;
+    for (const f of allFiles) {
+      if (f.size > TRANSCRIPT_FILE_MAX_BYTES) return bad("写真が大きすぎます（1枚10MBまで）");
+      total += f.size;
+      const buf = Buffer.from(await f.arrayBuffer());
+      parts.push({ inline_data: { mime_type: imageMime(f), data: buf.toString("base64") } });
+    }
+    if (total > TRANSCRIPT_FILE_MAX_BYTES * 2) return bad("写真が大きすぎます（合計20MBまで）");
+    charCount = total;
+    parts.push({
+      text:
+        transcriptUserPrompt(mode) +
+        "（上の写真は、面談・研修のときに本人や院長が手書きした用紙・メモです。読み取れる文字だけを材料にし、読めないところは推測で補わないでください）",
+    });
+  } else if (file instanceof File && file.size > 0) {
     if (file.size > TRANSCRIPT_FILE_MAX_BYTES) return bad("ファイルが大きすぎます（10MBまで）");
     const name = file.name.toLowerCase();
     const buf = Buffer.from(await file.arrayBuffer());
@@ -89,7 +122,7 @@ export async function POST(req: Request) {
       charCount = text.length;
       parts.push({ text: transcriptUserPrompt(mode) + text });
     } else {
-      return bad("取り込めるのは .txt / .md / .docx / .pdf です");
+      return bad("取り込めるのは .txt / .md / .docx / .pdf / 写真（.jpg .png .webp .heic）です");
     }
   } else {
     const text = pasted.slice(0, TRANSCRIPT_MAX_CHARS);
