@@ -311,7 +311,7 @@ export function MyGrowthRecord() {
     },
   };
 
-  // 第26便: 導入期（院長が「👁 スタッフ画面の公開（準備中）」で切り替え。値が無いときは導入期）
+  // 第26便: 導入期（院長が「👁 スタッフに見せる画面（公開・準備中）」で切り替え。値が無いときは導入期）
   const [intro, setIntro] = useState(true);
   useEffect(() => {
     getContentObject<unknown>(GROWTH_INTRO_KEY)

@@ -63,7 +63,7 @@ export function AdminFullDashboard() {
         <Link href="/admin/portal">
           <Card className="hover:shadow-md transition-shadow cursor-pointer hover:border-pink-400 border-l-4 border-l-pink-500 sm:col-span-2">
             <CardHeader>
-              <CardTitle className="text-base">🏠 ポータル管理</CardTitle>
+              <CardTitle className="text-base">📣 ポータルの中身</CardTitle>
               <CardDescription className="text-xs">
                 ポータルトップ（新着情報・気づきシェア・ありがとうカード・経営方針・今日の一言）の管理
               </CardDescription>
@@ -87,7 +87,7 @@ export function AdminFullDashboard() {
         <Link href="/admin/nav">
           <Card className="hover:shadow-md transition-shadow cursor-pointer hover:border-pink-400 border-l-4 border-l-pink-500 sm:col-span-2">
             <CardHeader>
-              <CardTitle className="text-base">🧭 サイドバー構成</CardTitle>
+              <CardTitle className="text-base">🧭 スタッフのメニューの並び</CardTitle>
               <CardDescription className="text-xs">
                 スタッフ側サイドバーのカテゴリ・メニューの並び・所属・表示/非表示・表示名を編集
               </CardDescription>

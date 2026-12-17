@@ -29,7 +29,6 @@ import {
   type NavLink,
 } from "@/lib/nav";
 import { AdminBanner } from "@/components/AdminBanner";
-import { AdminMenuGroupsEditor } from "@/components/admin/AdminMenuGroupsEditor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -661,9 +660,9 @@ export default function AdminNavPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">🧭 サイドバー構成の管理</h1>
+          <h1 className="text-xl font-bold text-slate-800">🧭 スタッフのメニューの並び</h1>
           <p className="text-sm text-slate-600 mt-1">
-            スタッフポータルのカテゴリ・メニューの並び・所属・表示/非表示・表示名を編集できます。変更は「💾 保存」を押すと全員の左のメニューに反映されます（スタッフ側はリロードで反映されます）。保存するまでは、スタッフの画面は変わりません。
+            <b>スタッフ画面</b>の左のメニュー（全スタッフが使う）のカテゴリ・並び・表示/非表示・表示名を決めます。変更は「💾 保存」を押すと全員の左のメニューに反映されます（スタッフ側はリロードで反映されます）。保存するまでは、スタッフの画面は変わりません。
           </p>
         </div>
         <div className="flex gap-2">
@@ -1027,8 +1026,11 @@ export default function AdminNavPage() {
         </div>
       )}
 
-      {/* 241: 管理画面の左のメニューのグループ（院長だけに出る） */}
-      <AdminMenuGroupsEditor />
+      {/* 第36便: 管理画面のメニューの並びは別のページへ（スタッフのメニューと混ざらないように） */}
+      <p className="text-xs text-slate-600">
+        管理画面（院長と任された人が使う画面）の左のメニューの並びは{" "}
+        <Link href="/admin/admin-menu" className="text-teal-700 underline">🗂 管理画面のメニューの並び</Link> で変えます。
+      </p>
     </div>
   );
 }

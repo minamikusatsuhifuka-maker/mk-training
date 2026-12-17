@@ -112,10 +112,10 @@ export const ADMIN_PURPOSE_CARDS: PurposeCard[] = [
     desc: "ポータルトップのお知らせ・今日の一言、イベントの出欠、左メニューの並び、どの画面を公開するか（準備中にするか）。ここで保存した内容はスタッフ画面にそのまま出ます。",
     share: "staff",
     links: [
-      { label: "👁 スタッフ画面の公開（準備中）", href: "/admin/publish" },
-      { label: "🏠 ポータル管理", href: "/admin/portal" },
+      { label: "👁 スタッフに見せる画面（公開・準備中）", href: "/admin/publish" },
+      { label: "📣 ポータルの中身", href: "/admin/portal" },
       { label: "📣 イベントの出欠", href: "/admin/notice-attendance" },
-      { label: "🧭 サイドバー構成", href: "/admin/nav" },
+      { label: "🧭 スタッフのメニューの並び", href: "/admin/nav" },
     ],
   },
   {

@@ -16,6 +16,8 @@ export const OTHER_GROUP_ID = "other";
 export const OTHER_GROUP_LABEL = "その他";
 /** グループに入れず、いちばん上に置く項目 */
 export const TOP_MENU_KEY = "dashboard";
+/** 第36便: ダッシュボードのすぐ下に固定で置く「⚙ 設定のまとめ」（グループに入れない） */
+export const SETUP_MENU_KEY = "setup";
 /** 276: 🧭 欲求の一覧（院長だけ） */
 export const NEEDS_OVERVIEW_MENU_KEY = "x:needs-overview";
 
@@ -49,6 +51,8 @@ export const DEFAULT_PLACE_AFTER: Readonly<Record<string, string>> = {
   [NEEDS_OVERVIEW_MENU_KEY]: "x:staff-growth",
   // 第22便⑤: 「👁 スタッフ画面の公開（準備中）」はサイドバー構成のすぐ前後に
   publish: "nav",
+  // 第36便: 管理画面のメニューの並びは、スタッフのメニューの並びの後ろに
+  "admin-menu": "nav",
 };
 
 export type AdminMenuGroup = { id: string; label: string; items: string[] };
@@ -92,14 +96,17 @@ export const DEFAULT_ADMIN_MENU_GROUPS: readonly AdminMenuGroup[] = [
     label: "📣 ポータルの中身・お知らせ",
     items: [
       "portal",
-      "nav",
-      "publish",
       "notice-attendance",
       "task-categories",
       "operations",
       "x:doc-tasks",
       "x:doc-tasks-settings",
     ],
+  },
+  {
+    id: "g-screen",
+    label: "🖥 スタッフ画面の設定",
+    items: ["publish", "nav", "font-default"],
   },
   { id: "g-org", label: "🏛 組織・理念", items: ["knowledge-system", "ai-background", "x:retro", "priority-matrix"] },
   {
@@ -108,7 +115,7 @@ export const DEFAULT_ADMIN_MENU_GROUPS: readonly AdminMenuGroup[] = [
     items: ["knowledge", "diseases", "drugs", "contraindications", "interactions", "pregnancy", "biologics", "medical-fees", "quiz"],
   },
   { id: "g-beauty", label: "✨ 美容・カウンセリング", items: ["counseling", "cosmetic", "skincare"] },
-  { id: "g-settings", label: "⚙ 設定・検証", items: ["font-default", "settings", "test-seed", "delete-password", "terminals", "changelog"] },
+  { id: "g-settings", label: "⚙ 設定・検証", items: ["admin-menu", "settings", "test-seed", "delete-password", "terminals", "changelog"] },
   { id: OTHER_GROUP_ID, label: OTHER_GROUP_LABEL, items: [] },
 ];
 
@@ -147,7 +154,7 @@ export function normalizeAdminMenuConfig(raw: unknown): AdminMenuConfig {
     const items: string[] = [];
     for (const it of Array.isArray(o.items) ? o.items : []) {
       const k = str(it, 80);
-      if (!k || k === TOP_MENU_KEY || seenItems.has(k)) continue;
+      if (!k || k === TOP_MENU_KEY || k === SETUP_MENU_KEY || seenItems.has(k)) continue;
       seenItems.add(k);
       items.push(k);
     }
@@ -163,6 +170,8 @@ export function normalizeAdminMenuConfig(raw: unknown): AdminMenuConfig {
 export type MenuItemLike = { key: string; label: string; href: string };
 export type ResolvedAdminMenu = {
   top: MenuItemLike | null;
+  /** 第36便: ⚙ 設定のまとめ（見られる人だけ） */
+  setup: MenuItemLike | null;
   groups: { id: string; label: string; items: MenuItemLike[] }[];
 };
 
@@ -174,7 +183,8 @@ export type ResolvedAdminMenu = {
 export function resolveAdminMenu(cfg: AdminMenuConfig, available: readonly MenuItemLike[]): ResolvedAdminMenu {
   const byKey = new Map(available.map((i) => [i.key, i]));
   const top = byKey.get(TOP_MENU_KEY) ?? null;
-  const placed = new Set<string>([TOP_MENU_KEY]);
+  const setup = byKey.get(SETUP_MENU_KEY) ?? null;
+  const placed = new Set<string>([TOP_MENU_KEY, SETUP_MENU_KEY]);
   const groups = cfg.groups.map((g) => {
     const items: MenuItemLike[] = [];
     for (const k of g.items) {
@@ -192,7 +202,7 @@ export function resolveAdminMenu(cfg: AdminMenuConfig, available: readonly MenuI
     if (other) other.items.push(it);
     placed.add(it.key);
   }
-  return { top, groups: groups.filter((g) => g.items.length > 0) };
+  return { top, setup, groups: groups.filter((g) => g.items.length > 0) };
 }
 
 /** その href を含むグループ（今のページのグループを開いておくため） */

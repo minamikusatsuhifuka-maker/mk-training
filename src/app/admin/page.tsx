@@ -78,9 +78,9 @@ export default async function AdminDashboardPage() {
       desc: "ここで保存した内容はスタッフ画面にそのまま出ます。",
       share: "staff",
       links: [
-        ...(has("portal") ? [{ label: "🏠 ポータル管理", href: "/admin/portal" }] : []),
+        ...(has("portal") ? [{ label: "📣 ポータルの中身", href: "/admin/portal" }] : []),
         ...(has("notice-attendance") ? [{ label: "📣 イベントの出欠", href: "/admin/notice-attendance" }] : []),
-        ...(has("nav") ? [{ label: "🧭 サイドバー構成", href: "/admin/nav" }] : []),
+        ...(has("nav") ? [{ label: "🧭 スタッフのメニューの並び", href: "/admin/nav" }] : []),
       ],
     },
   ];

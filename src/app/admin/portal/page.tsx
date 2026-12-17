@@ -508,6 +508,11 @@ function defaultNoticeLocal(days: number): string {
 
 export default function AdminPortalPage() {
   const [tab, setTab] = useState<TabKey>("news");
+  // 第36便: ?tab=features のように、開くタブを指定できる（⚙ 設定のまとめ から来たとき）
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get("tab");
+    if (t && TABS.some((x) => x.key === t)) setTab(t as TabKey);
+  }, []);
   // 183: 委任された幹部には院長だけのタブ（⚙機能・自己評価・1on1・共有ログ/貢献）を出さない。
   // 表示制御のみ。API側（機能フラグ等は管理者専用キー・private_store は isAdminUser）でも拒否される
   const [realAdmin, setRealAdmin] = useState<boolean | null>(null);
@@ -2779,7 +2784,7 @@ export default function AdminPortalPage() {
     <div className="max-w-5xl space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">🏠 ポータル管理</h1>
+          <h1 className="text-2xl font-bold text-gray-900">📣 ポータルの中身</h1>
           <p className="text-sm text-gray-600 mt-1">
             ポータルトップに表示するコンテンツを管理します
           </p>
@@ -6141,7 +6146,7 @@ export default function AdminPortalPage() {
               saving={savingLayout}
               onReload={handleReloadSavedLayout}
               onReset={handleResetLayoutToDefault}
-              description="スタッフ側ホーム画面のセクション表示順を編集します（サイドバー構成とは別の設定です）。ドラッグ&ドロップ、または「上へ／下へ」ボタンで並び替え、チェックを外すと該当セクションをホームから非表示にできます。"
+              description="スタッフ側ホーム画面のセクション表示順を編集します（スタッフのメニューの並びとは別の設定です）。ドラッグ&ドロップ、または「上へ／下へ」ボタンで並び替え、チェックを外すと該当セクションをホームから非表示にできます。"
               previewTitle="プレビュー（ホームでの表示順）"
             />
           </section>
@@ -6714,7 +6719,7 @@ export default function AdminPortalPage() {
               <p className="text-xs text-gray-500 mt-1">
                 既存ページの公開スイッチです。OFFにするとメニューから消え、URLを直接開いても
                 「準備中」と表示されます。既定はすべてONです。
-                （メニューに出さないだけなら「サイドバー構成」の非表示をお使いください）
+                （メニューに出さないだけなら「スタッフのメニューの並び」の非表示をお使いください）
               </p>
             </div>
             {/* 117のグリッドスタイル踏襲（1行3〜4列） */}

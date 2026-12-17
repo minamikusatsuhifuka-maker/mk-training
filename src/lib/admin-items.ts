@@ -36,9 +36,13 @@ export type AdminItem = {
 
 export const ADMIN_ITEMS: readonly AdminItem[] = [
   { key: "dashboard", label: "📊 ダッシュボード", href: "/admin", delegable: true, reason: "入口。中身の編集はしない" },
+  // 第36便: 設定の入口をひとつに（スタッフ画面／ポータルの中身／管理画面 に分けて案内するだけ。中身の編集はしない）
+  { key: "setup", label: "⚙ 設定のまとめ", href: "/admin/setup", delegable: false, reason: "設定の入口（院長のみ）" },
+  // 第36便: 管理画面の左のメニューの並び（241 のグループ。もとは「サイドバー構成」の下にあった）
+  { key: "admin-menu", label: "🗂 管理画面のメニューの並び", href: "/admin/admin-menu", delegable: false, reason: "管理画面のメニューのグループ（院長のみ）" },
   {
     key: "portal",
-    label: "🏠 ポータル管理",
+    label: "📣 ポータルの中身（お知らせ・気づき・朝礼など）",
     href: "/admin/portal",
     delegable: true,
     reason:
@@ -78,13 +82,13 @@ export const ADMIN_ITEMS: readonly AdminItem[] = [
   // 第22便⑤: メニューの画面ごとの公開／準備中（機能スイッチを含むので院長のみ）
   {
     key: "publish",
-    label: "👁 スタッフ画面の公開（準備中）",
+    label: "👁 スタッフに見せる画面（公開・準備中）",
     href: "/admin/publish",
     delegable: false,
     reason: "どの画面をスタッフに見せるか（機能スイッチを含む＝機能設定）",
     contentKeys: ["portal_preparing", "growth_intro_mode"],
   },
-  { key: "nav", label: "🧭 サイドバー構成", href: "/admin/nav", delegable: true, reason: "メニューの並びと表示名", contentKeys: ["portal_nav_config"] },
+  { key: "nav", label: "🧭 スタッフのメニューの並び", href: "/admin/nav", delegable: true, reason: "メニューの並びと表示名", contentKeys: ["portal_nav_config"] },
   { key: "knowledge-system", label: "🏛️ 組織知識ベース管理", href: "/admin/knowledge-system", delegable: true, reason: "研修コンテンツ", contentPrefixes: ["org_"] },
   { key: "ai-background", label: "🧭 背景情報・理念管理", href: "/admin/ai-background", delegable: false, reason: "AIに注入する背景情報（AI設定）" },
   { key: "knowledge", label: "📚 知識ベース管理", href: "/admin/knowledge", delegable: true, reason: "研修コンテンツ", contentKeys: ["knowledge_docs"] },

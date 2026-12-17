@@ -154,7 +154,7 @@ export default function PublishAdminPage() {
   return (
     <div className="max-w-3xl mx-auto space-y-5">
       <div>
-        <h1 className="text-2xl font-bold text-slate-800">👁 スタッフ画面の公開（準備中）</h1>
+        <h1 className="text-2xl font-bold text-slate-800">👁 スタッフに見せる画面（公開・準備中）</h1>
         <p className="mt-1 text-sm text-slate-600">
           <b>スタッフ画面</b>のメニューの画面ごとに「公開中」か「準備中」かを選びます。押すとすぐに切り替わります。
         </p>
@@ -170,7 +170,7 @@ export default function PublishAdminPage() {
           <li>・<b>準備中</b>：スタッフのメニュー・ホームの検索・よく使うに出ません。</li>
           <li>・例：1on1（1on1ノート・事前アンケート・日程調整）は準備中のままにして、「私の個人シート」だけ公開する。スタッフは個人シートで目標や「今年のふりかえり」を書けて、1on1の画面はまだ見えません。</li>
           <li>・院長と検証用アカウントには「準備中」の印つきで出ます。スタッフと同じ見え方は、左のメニューの下「表示の設定」→「スタッフと同じ見え方にする」で確かめられます。</li>
-          <li>・ここに無い機能（メールの知らせ・季節の装飾など）は <Link href="/admin/portal" className="text-teal-700 underline">ポータル管理 →「⚙ 機能」</Link> にあります。</li>
+          <li>・ここに無い機能（メールの知らせ・季節の装飾など）は <Link href="/admin/portal?tab=features" className="text-teal-700 underline">⚙ 機能のオン・オフ</Link> にあります。</li>
         </ul>
       </div>
 
@@ -255,7 +255,7 @@ export default function PublishAdminPage() {
                           {labelOf(it)}
                           {hiddenInNav.has(it.key) && (
                             <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500">
-                              サイドバー構成で非表示
+                              メニューの並びで非表示
                             </span>
                           )}
                         </p>
