@@ -4,6 +4,7 @@
 //  mode="self"  … 本人が書く（私の個人シート）
 //  mode="staff" … 院長・担当の方が読む＋ひとことを書く（スタッフ個人シート）
 // 見られないとき（404/403）は何も出さない。
+import { markActivityToday } from "@/lib/my-indicators";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   YEAR_REVIEW_INTRO,
@@ -85,6 +86,7 @@ export function YearReviewCard({ mode, userId, defaultOpen = false }: { mode: "s
       setData({ ...data, review: j.review });
       setEditing(false);
       flash("✅ 保存しました。面談のときに一緒にふりかえります");
+      if (mode === "self") void markActivityToday();
     } catch (e) {
       setErr(e instanceof Error ? e.message : "保存できませんでした");
     } finally {

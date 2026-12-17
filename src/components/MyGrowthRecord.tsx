@@ -2,6 +2,8 @@
 import { surveyCompletion, type NeedsSurvey } from "@/lib/needs-survey";
 import { KIZUKI_PREFILL_KEY, shareTemplate } from "@/lib/kizuki";
 import { useRouter } from "next/navigation";
+import { MyIndicators } from "@/components/MyIndicators";
+import { markActivityToday } from "@/lib/my-indicators";
 import { SheetHero } from "@/components/SheetHero";
 import { sheetColorStyle, useSheetTheme } from "@/lib/sheet-theme";
 import { YEAR_REVIEW_CORE_IDS, coreAnsweredCount, type YearReview } from "@/lib/year-review";
@@ -184,10 +186,12 @@ export function MyGrowthRecord() {
         }
         setRecords((prev) => [...prev, record]);
         flash("💾 学びの記録を保存しました");
+        void markActivityToday();
       } else {
         const { record } = await patchLearningApi(id, input);
         setRecords((prev) => prev.map((r) => (r.id === id ? record : r)));
         flash("💾 学びの記録を更新しました");
+        void markActivityToday();
       }
       setEditing("");
       return null;
@@ -474,6 +478,24 @@ export function MyGrowthRecord() {
             ...(!intro ? [{ label: "目標", value: `${new Set(goals.map((g) => g.level)).size}/6段` }] : []),
           ]}
           onAddLearning={openNewLearning}
+        />
+      )}
+
+      {/* 第34便: わたしの締切・目標に向けた指標（今週やった✓）・続けて記録した日 */}
+      {loaded && (
+        <MyIndicators
+          goals={goals}
+          records={records}
+          onOpenGoals={() => setTab("goals")}
+          extraDeadlines={
+            reviewCore !== null && reviewCore < YEAR_REVIEW_CORE_IDS.length
+              ? [{ title: `今年のふりかえり（あと${YEAR_REVIEW_CORE_IDS.length - reviewCore}問）`, due: `${today.slice(0, 4)}-12-31`, onClick: () => {
+                  const el = document.querySelector("[data-year-review]");
+                  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                  else setTab("one_on_one");
+                } }]
+              : []
+          }
         />
       )}
 

@@ -43,6 +43,9 @@ const CONTENT_TYPES = [
   "nav_favorites",
   // 第27便: 個人シートの着せかえ（キャラクターと色・本人のみ）
   "sheet_theme",
+  // 第34便: わたしの画面の指標（今週やった✓・続けて記録した日）
+  "goal_checks",
+  "activity_days",
 ] as const;
 type PrivateContentType = (typeof CONTENT_TYPES)[number];
 const DATA_MAX_BYTES = 200 * 1024; // 1レコード 200KB（JSON文字列長）
