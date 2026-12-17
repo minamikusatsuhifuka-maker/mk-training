@@ -115,7 +115,7 @@ export function GrowthPath({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="w-full rounded-xl border border-teal-200 bg-teal-50/60 px-3 py-2 text-left text-xs text-teal-900 hover:bg-teal-50"
+        className="w-full rounded-xl border border-[var(--sheet-border,#99f6e4)] bg-[var(--sheet-band,#f0fdfa)] px-3 py-2 text-left text-xs text-[var(--sheet-text,#134e4a)]"
       >
         成長の道のり 5/5 できています（見る）
       </button>
@@ -123,9 +123,9 @@ export function GrowthPath({
   }
 
   return (
-    <section className="rounded-xl border border-teal-200 bg-white p-3" data-growth-path aria-label="成長の道のり">
+    <section className="rounded-xl border border-[var(--sheet-border,#99f6e4)] bg-white p-3" data-growth-path aria-label="成長の道のり">
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-sm font-bold text-gray-900">成長の道のり</h2>
+        <h2 className="text-sm font-bold text-[var(--sheet-text,#111827)]">成長の道のり</h2>
         <span className="text-xs text-gray-500">{doneCount}/5</span>
       </div>
       <ol className="space-y-0">
@@ -137,9 +137,9 @@ export function GrowthPath({
                 <span
                   className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-medium ${
                     s.done
-                      ? "bg-teal-600 text-white"
+                      ? "bg-[var(--sheet-btn,#0d9488)] text-white"
                       : isNext
-                        ? "bg-amber-500 text-white"
+                        ? "bg-[var(--sheet-btn-hover,#f59e0b)] text-white ring-4 ring-[var(--sheet-band,#fef3c7)]"
                         : "border-2 border-gray-300 text-gray-400"
                   }`}
                   aria-hidden="true"
@@ -151,14 +151,14 @@ export function GrowthPath({
               <div className={`min-w-0 flex-1 ${i < steps.length - 1 ? "pb-3" : ""}`}>
                 <p className={`text-sm font-medium ${s.done || isNext ? "text-gray-900" : "text-gray-500"}`}>{s.title}</p>
                 {s.done ? (
-                  <p className="text-xs text-teal-700">{s.doneText}</p>
+                  <p className="text-xs text-[var(--sheet-text,#0f766e)]">{s.doneText}</p>
                 ) : isNext ? (
                   <>
                     <p className="text-xs text-gray-600">{s.hint}</p>
                     <button
                       type="button"
                       onClick={() => onGo(s.target)}
-                      className="mt-1.5 min-h-[36px] rounded-full bg-amber-500 px-4 text-xs font-medium text-white hover:bg-amber-600"
+                      className="mt-1.5 min-h-[36px] rounded-full bg-[var(--sheet-btn,#f59e0b)] px-4 text-xs font-medium text-white hover:bg-[var(--sheet-btn-hover,#d97706)]"
                     >
                       {s.action}
                     </button>
@@ -209,9 +209,9 @@ function IntroPath({
   ];
   const next = steps.find((x) => !x.done);
   return (
-    <section className="rounded-xl border border-amber-200 bg-white p-3" data-growth-path="intro" aria-label="今年の面談までにすること">
+    <section className="rounded-xl border border-[var(--sheet-border,#fde68a)] bg-white p-3" data-growth-path="intro" aria-label="今年の面談までにすること">
       <div className="mb-1 flex items-center justify-between">
-        <h2 className="text-sm font-bold text-gray-900">今年の面談までにすること</h2>
+        <h2 className="text-sm font-bold text-[var(--sheet-text,#111827)]">今年の面談までにすること</h2>
         <span className="text-xs text-gray-500">{steps.filter((x) => x.done).length}/{steps.length}</span>
       </div>
       <p className="mb-2 text-xs text-gray-600">はじめての年は、これだけで大丈夫です。</p>
@@ -223,7 +223,7 @@ function IntroPath({
               <div className="flex flex-col items-center">
                 <span
                   className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-medium ${
-                    st.done ? "bg-teal-600 text-white" : isNext ? "bg-amber-500 text-white" : "border-2 border-gray-300 text-gray-400"
+                    st.done ? "bg-[var(--sheet-btn,#0d9488)] text-white" : isNext ? "bg-[var(--sheet-btn-hover,#f59e0b)] text-white ring-4 ring-[var(--sheet-band,#fef3c7)]" : "border-2 border-gray-300 text-gray-400"
                   }`}
                   aria-hidden="true"
                 >
@@ -234,7 +234,7 @@ function IntroPath({
               <div className={`min-w-0 flex-1 ${i < steps.length - 1 ? "pb-3" : ""}`}>
                 <p className={`text-sm font-medium ${st.done || isNext ? "text-gray-900" : "text-gray-500"}`}>{st.title}</p>
                 {st.done ? (
-                  <p className="text-xs text-teal-700">{st.doneText}</p>
+                  <p className="text-xs text-[var(--sheet-text,#0f766e)]">{st.doneText}</p>
                 ) : isNext ? (
                   <>
                     <p className="text-xs text-gray-600">{st.hint}</p>
@@ -242,7 +242,7 @@ function IntroPath({
                       <button
                         type="button"
                         onClick={() => onGo({ tab: "one_on_one", anchor: "#year-review" })}
-                        className="mt-1.5 min-h-[36px] rounded-full bg-amber-500 px-4 text-xs font-medium text-white hover:bg-amber-600"
+                        className="mt-1.5 min-h-[36px] rounded-full bg-[var(--sheet-btn,#f59e0b)] px-4 text-xs font-medium text-white hover:bg-[var(--sheet-btn-hover,#d97706)]"
                       >
                         {st.action}
                       </button>

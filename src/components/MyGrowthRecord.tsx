@@ -3,7 +3,7 @@ import { surveyCompletion, type NeedsSurvey } from "@/lib/needs-survey";
 import { KIZUKI_PREFILL_KEY, shareTemplate } from "@/lib/kizuki";
 import { useRouter } from "next/navigation";
 import { SheetHero } from "@/components/SheetHero";
-import { useSheetTheme } from "@/lib/sheet-theme";
+import { sheetColorStyle, useSheetTheme } from "@/lib/sheet-theme";
 import { YEAR_REVIEW_CORE_IDS, coreAnsweredCount, type YearReview } from "@/lib/year-review";
 import { GROWTH_INTRO_KEY, isGrowthIntro } from "@/lib/growth-intro";
 import { getContentObject } from "@/lib/content-store";
@@ -456,7 +456,7 @@ export function MyGrowthRecord() {
   const monthlyGoal = goals.find((g) => g.level === "monthly");
 
   return (
-    <div className="max-w-3xl mx-auto space-y-3">
+    <div className="max-w-3xl mx-auto space-y-3" style={sheetColorStyle(sheetTheme.color)} data-sheet-color={sheetTheme.color}>
       {/* 227 §1: 「3つだけです」は実際のタブ（7つ）と合っていないので消した。
           すぐ下のタブの帯が、見られるものの一覧になっている。
           227 §2: 担当の幹部も見られる（220の決まり）ので「院長と担当の方」に直した */}
@@ -788,7 +788,7 @@ function NewLearningButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="w-full px-4 py-3 bg-teal-600 text-white rounded-xl text-sm font-medium hover:bg-teal-700 min-h-[48px]"
+      className="w-full px-4 py-3 bg-[var(--sheet-btn,#0d9488)] text-white rounded-xl text-sm font-medium hover:bg-[var(--sheet-btn-hover,#0f766e)] min-h-[48px]"
     >
       ＋ 学びを記録する{hasDraft ? "（下書きあり）" : ""}
     </button>

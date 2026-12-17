@@ -1,5 +1,6 @@
 // 第27便: 個人シートの「着せかえ」（キャラクターと色）。本人だけの好み。
 // 保存先: private_store（content_type "sheet_theme"・本人だけ）。端末にも写しを持ち、すぐ表示する。
+import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { CHARACTER_CHOICES } from "@/lib/character-order";
 import type { CharacterSvgType } from "@/types/portal";
@@ -8,23 +9,54 @@ import { getRecord, upsertRecord } from "@/lib/private-store-client";
 // 第28便: キャラクターは院内にもともといる24体（もちうさ・らっこん など）から選ぶ。
 //   "" = 選んでいない → その月の当番キャラ（月替わりマスコット）が出る。
 export type SheetCharacter = CharacterSvgType | "";
-export type SheetColor = "teal" | "sky" | "rose" | "amber" | "violet" | "lime";
+// 第32便: 色は、くすみ・ニュアンスカラーの6色（美容皮膚科らしい、清潔感・上品さ・温かみ）。
+//   どの色も「背景の上の文字」「ボタンの上の白い文字」が読みやすさの基準（4.5:1）を満たすように選んだ。
+//   画面では CSS 変数（--sheet-*）で使う（sheetColorStyle）。
+export type SheetColor = "pinkbrown" | "mocha" | "greige" | "sage" | "smokyblue" | "lavender";
 
-/** Tailwind が拾えるよう、クラス名は文字列のまま並べる */
-export const SHEET_COLORS: Record<
-  SheetColor,
-  { label: string; band: string; border: string; text: string; button: string; ink: string; soft: string; dot: string }
-> = {
-  teal: { label: "みどり", band: "bg-teal-50", border: "border-teal-200", text: "text-teal-900", button: "bg-teal-600 hover:bg-teal-700", ink: "#0d9488", soft: "#ccfbf1", dot: "bg-teal-500" },
-  sky: { label: "そら", band: "bg-sky-50", border: "border-sky-200", text: "text-sky-900", button: "bg-sky-600 hover:bg-sky-700", ink: "#0284c7", soft: "#e0f2fe", dot: "bg-sky-500" },
-  rose: { label: "さくら", band: "bg-rose-50", border: "border-rose-200", text: "text-rose-900", button: "bg-rose-600 hover:bg-rose-700", ink: "#e11d48", soft: "#ffe4e6", dot: "bg-rose-500" },
-  amber: { label: "ひだまり", band: "bg-amber-50", border: "border-amber-200", text: "text-amber-900", button: "bg-amber-600 hover:bg-amber-700", ink: "#d97706", soft: "#fef3c7", dot: "bg-amber-500" },
-  violet: { label: "すみれ", band: "bg-violet-50", border: "border-violet-200", text: "text-violet-900", button: "bg-violet-600 hover:bg-violet-700", ink: "#7c3aed", soft: "#ede9fe", dot: "bg-violet-500" },
-  lime: { label: "わかば", band: "bg-lime-50", border: "border-lime-200", text: "text-lime-900", button: "bg-lime-700 hover:bg-lime-800", ink: "#65a30d", soft: "#ecfccb", dot: "bg-lime-500" },
+export type SheetPalette = {
+  label: string;
+  band: string; // 背景（淡い）
+  border: string; // 枠線
+  text: string; // 見出し・文字
+  button: string; // ボタン（適度に濃い・白い文字）
+  buttonHover: string;
+  dot: string; // 色見本
 };
 
+export const SHEET_COLORS: Record<SheetColor, SheetPalette> = {
+  pinkbrown: { label: "ピンクブラウン", band: "#F8F1EE", border: "#E6D3CC", text: "#6A4840", button: "#8E6257", buttonHover: "#7A5249", dot: "#B98E83" },
+  mocha: { label: "モカブラウン", band: "#F5F0EB", border: "#DED1C5", text: "#5A4434", button: "#7F624E", buttonHover: "#6C5242", dot: "#A88C77" },
+  greige: { label: "グレージュ", band: "#F4F2EE", border: "#DCD6CC", text: "#4C473F", button: "#726A5F", buttonHover: "#605950", dot: "#A69E92" },
+  sage: { label: "セージグリーン", band: "#EFF3EE", border: "#CCD8CA", text: "#3C4F3D", button: "#5F735D", buttonHover: "#4F614D", dot: "#8FA38C" },
+  smokyblue: { label: "スモーキーブルー", band: "#EEF2F5", border: "#CAD4DD", text: "#3A4C5B", button: "#5B6F80", buttonHover: "#4C5E6E", dot: "#8A9DAD" },
+  lavender: { label: "ラベンダーグレー", band: "#F3F1F6", border: "#D6D0DF", text: "#4B445C", button: "#6E6580", buttonHover: "#5D556E", dot: "#A49BB3" },
+};
+
+/** 以前の色（第27便の6色）からの読み替え。保存済みの設定はそのまま使える */
+const LEGACY_COLOR: Record<string, SheetColor> = {
+  rose: "pinkbrown",
+  amber: "mocha",
+  lime: "greige",
+  teal: "sage",
+  sky: "smokyblue",
+  violet: "lavender",
+};
+
+/** 選んだ色を CSS 変数にして、帯・枠・ボタン・見出しにまとめて効かせる */
+export function sheetColorStyle(color: SheetColor): React.CSSProperties {
+  const c = SHEET_COLORS[color];
+  return {
+    ["--sheet-band" as string]: c.band,
+    ["--sheet-border" as string]: c.border,
+    ["--sheet-text" as string]: c.text,
+    ["--sheet-btn" as string]: c.button,
+    ["--sheet-btn-hover" as string]: c.buttonHover,
+  } as React.CSSProperties;
+}
+
 export type SheetTheme = { character: SheetCharacter; color: SheetColor };
-export const DEFAULT_SHEET_THEME: SheetTheme = { character: "", color: "teal" };
+export const DEFAULT_SHEET_THEME: SheetTheme = { character: "", color: "sage" };
 
 const TYPE = "sheet_theme";
 const LS = "mk-sheet-theme";
@@ -32,7 +64,9 @@ const LS = "mk-sheet-theme";
 function normalize(v: unknown): SheetTheme {
   const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
   const character = CHARACTER_CHOICES.some((c) => c.type === o.character) ? (o.character as SheetCharacter) : DEFAULT_SHEET_THEME.character;
-  const color = typeof o.color === "string" && o.color in SHEET_COLORS ? (o.color as SheetColor) : DEFAULT_SHEET_THEME.color;
+  const raw = typeof o.color === "string" ? o.color : "";
+  const color: SheetColor =
+    raw in SHEET_COLORS ? (raw as SheetColor) : (LEGACY_COLOR[raw] ?? DEFAULT_SHEET_THEME.color);
   return { character, color };
 }
 

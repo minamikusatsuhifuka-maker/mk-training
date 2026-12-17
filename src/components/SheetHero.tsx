@@ -8,7 +8,7 @@
 // - 色は本人が選ぶ。選んだものは本人の画面だけに出る。
 // - 「学びを記録する」はここから1回で開ける。
 import { useEffect, useState } from "react";
-import { SHEET_COLORS, type SheetColor, type SheetTheme } from "@/lib/sheet-theme";
+import { SHEET_COLORS, sheetColorStyle, type SheetColor, type SheetTheme } from "@/lib/sheet-theme";
 import { CharacterSVG, MotionCharacter } from "@/components/CharacterNotification";
 import { CHARACTER_CHOICES, loadCharacterOrderedChoices, type CharacterChoice } from "@/lib/character-order";
 import { autoMascotForYm, currentYm, loadMascotDuty } from "@/lib/mascot-duty";
@@ -41,7 +41,6 @@ export function SheetHero({
   stats: { label: string; value: string }[];
   onAddLearning: () => void;
 }) {
-  const c = SHEET_COLORS[theme.color];
   const [picking, setPicking] = useState(false);
   const [choices, setChoices] = useState<CharacterChoice[]>(CHARACTER_CHOICES);
   const [duty, setDuty] = useState<CharacterSvgType>(() => autoMascotForYm(currentYm()));
@@ -73,7 +72,7 @@ export function SheetHero({
   };
 
   return (
-    <section className={`rounded-2xl border ${c.border} ${c.band} p-3`} data-sheet-hero>
+    <section className="rounded-2xl border border-[var(--sheet-border)] bg-[var(--sheet-band)] p-3" style={sheetColorStyle(theme.color)} data-sheet-hero>
       <div className="flex items-start gap-3">
         <button
           type="button"
@@ -88,7 +87,7 @@ export function SheetHero({
           </div>
         </button>
         <div className="min-w-0 flex-1">
-          <p className={`text-base font-bold ${c.text}`}>{name ? `${name}さんのシート` : "わたしのシート"}</p>
+          <p className="text-base font-bold text-[var(--sheet-text)]">{name ? `${name}さんのシート` : "わたしのシート"}</p>
           <p
             className={`relative mt-1 inline-block rounded-xl bg-white px-3 py-1.5 text-sm text-gray-800 shadow-sm ${happy && tap < 0 ? "font-medium" : ""}`}
             aria-live="polite"
@@ -100,7 +99,7 @@ export function SheetHero({
             <div className="mt-2 flex flex-wrap gap-1.5">
               {stats.map((s) => (
                 <span key={s.label} className="rounded-full bg-white/80 px-2.5 py-0.5 text-xs text-gray-700">
-                  {s.label} <b className={c.text}>{s.value}</b>
+                  {s.label} <b className="text-[var(--sheet-text)]">{s.value}</b>
                 </span>
               ))}
             </div>
@@ -111,7 +110,7 @@ export function SheetHero({
         <button
           type="button"
           onClick={onAddLearning}
-          className={`min-h-[44px] flex-1 rounded-full px-4 text-sm font-medium text-white ${c.button}`}
+          className="min-h-[44px] flex-1 rounded-full px-4 text-sm font-medium text-white bg-[var(--sheet-btn)] hover:bg-[var(--sheet-btn-hover)]"
           data-add-learning
         >
           ＋ 学びを記録する
@@ -120,7 +119,7 @@ export function SheetHero({
           type="button"
           onClick={() => setPicking((v) => !v)}
           aria-expanded={picking}
-          className="min-h-[44px] rounded-full border border-gray-200 bg-white px-4 text-sm text-gray-700 hover:bg-gray-50"
+          className="min-h-[44px] rounded-full border border-[var(--sheet-border)] bg-white px-4 text-sm text-[var(--sheet-text)] hover:bg-[var(--sheet-band)]"
         >
           {picking ? "閉じる" : "キャラ・色を選ぶ"}
         </button>
@@ -134,7 +133,7 @@ export function SheetHero({
                 type="button"
                 aria-pressed={theme.character === ""}
                 onClick={() => onTheme({ ...theme, character: "" })}
-                className={`flex flex-col items-center rounded-xl border p-1.5 ${theme.character === "" ? `${c.border} ${c.band}` : "border-gray-100 hover:bg-gray-50"}`}
+                className={`flex flex-col items-center rounded-xl border p-1.5 ${theme.character === "" ? "border-2 border-[var(--sheet-btn)] bg-[var(--sheet-band)]" : "border-gray-100 hover:bg-gray-50"}`}
               >
                 <CharacterSVG type={duty} size={44} />
                 <span className="text-[11px] leading-tight text-gray-700">今月の当番</span>
@@ -147,7 +146,7 @@ export function SheetHero({
                     type="button"
                     aria-pressed={on}
                     onClick={() => onTheme({ ...theme, character: ch.type })}
-                    className={`flex flex-col items-center rounded-xl border p-1.5 ${on ? `${c.border} ${c.band}` : "border-gray-100 hover:bg-gray-50"}`}
+                    className={`flex flex-col items-center rounded-xl border p-1.5 ${on ? "border-2 border-[var(--sheet-btn)] bg-[var(--sheet-band)]" : "border-gray-100 hover:bg-gray-50"}`}
                   >
                     <CharacterSVG type={ch.type} size={44} />
                     <span className="text-[11px] leading-tight text-gray-700">{ch.label}</span>
@@ -158,19 +157,32 @@ export function SheetHero({
           </div>
           <div>
             <p className="mb-1.5 text-xs font-medium text-gray-700">色</p>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="色">
               {(Object.keys(SHEET_COLORS) as SheetColor[]).map((k) => {
                 const on = k === theme.color;
+                const p = SHEET_COLORS[k];
                 return (
                   <button
                     key={k}
                     type="button"
-                    aria-pressed={on}
+                    role="radio"
+                    aria-checked={on}
                     onClick={() => onTheme({ ...theme, color: k })}
-                    className={`flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-xs ${on ? "border-gray-800 font-medium" : "border-gray-200"}`}
+                    style={{ backgroundColor: p.band, borderColor: on ? p.button : p.border, color: p.text }}
+                    className={`flex min-h-[48px] items-center gap-2 rounded-xl px-3 text-left text-sm ${on ? "border-2 font-medium" : "border"}`}
                   >
-                    <span className={`h-3.5 w-3.5 rounded-full ${SHEET_COLORS[k].dot}`} aria-hidden="true" />
-                    {SHEET_COLORS[k].label}
+                    <span
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
+                      style={{ backgroundColor: on ? p.button : p.dot }}
+                      aria-hidden="true"
+                    >
+                      {on && (
+                        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#ffffff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M3.5 8.5 L6.5 11.5 L12.5 4.5" />
+                        </svg>
+                      )}
+                    </span>
+                    {p.label}
                   </button>
                 );
               })}
