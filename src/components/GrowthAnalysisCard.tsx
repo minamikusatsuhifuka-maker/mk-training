@@ -8,6 +8,7 @@ import { useState } from "react";
 import type { GrowthAnalysis } from "@/lib/growth-analysis";
 import type { YearReview } from "@/lib/year-review";
 import { yearReviewQuestions } from "@/lib/year-review";
+import { entryRecordsMaterial, loadEntryRecords } from "@/lib/entry-records";
 
 const STATUS_STYLE: Record<string, string> = {
   明確: "bg-emerald-50 text-emerald-800 border-emerald-200",
@@ -64,6 +65,8 @@ export function GrowthAnalysisCard({
       } catch {
         /* ふりかえりが無くても続ける */
       }
+      // 第34便: 入職時の想い・スカウターのポイント（見られる人だけ取れる）
+      const entryText = entryRecordsMaterial(await loadEntryRecords(userId));
       const material = [
         `対象：${name}さん（当院のスタッフ）`,
         memo.trim() ? `【今日の面談で話したこと（院長のメモ）】\n${memo.trim()}` : "",
@@ -71,6 +74,7 @@ export function GrowthAnalysisCard({
         reviewText ? `【本人の今年のふりかえり】\n${reviewText}` : "",
         goalsText ? `【本人の目標】\n${goalsText}` : "",
         surveyText ? `【5つの基本的欲求サーベイ】\n${surveyText}` : "",
+        entryText ? `【入職時の記録（想い・資格・適性検査のポイント）】\n${entryText}` : "",
       ]
         .filter(Boolean)
         .join("\n\n");

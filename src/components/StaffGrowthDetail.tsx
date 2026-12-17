@@ -8,6 +8,7 @@
 // 家族構成はここに出さない（APIも返さない）。
 
 import { GrowthAnalysisCard } from "@/components/GrowthAnalysisCard";
+import { EntryRecordsCard } from "@/components/EntryRecordsCard";
 import { GOAL_LEVELS } from "@/lib/staff-growth";
 
 // 第33便: 分析の材料に渡す欲求の名前
@@ -651,6 +652,9 @@ export function StaffGrowthDetail({ userId }: { userId: string }) {
               </button>
             )
           )}
+
+          {/* 第34便: 入職時の記録（履歴書・スカウター）— 院長と担当の幹部だけ・読むだけ */}
+          {!isProspect && <EntryRecordsCard userId={userId} isAdmin={isAdmin} />}
 
           {/* 第33便: 成長の分析とフィードバックの案（AI・院長と担当の幹部だけ。保存しない） */}
           {!isProspect && (
