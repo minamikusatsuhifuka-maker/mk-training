@@ -153,10 +153,18 @@ export default function PublishAdminPage() {
   return (
     <div className="max-w-3xl mx-auto space-y-5">
       <div>
-        <h1 className="text-2xl font-bold text-slate-800">👁 スタッフへの公開</h1>
+        <h1 className="text-2xl font-bold text-slate-800">👁 スタッフ画面の公開（準備中）</h1>
         <p className="mt-1 text-sm text-slate-600">
-          メニューの画面ごとに「公開中」か「準備中」かを選びます。押すとすぐに切り替わります。
+          <b>スタッフ画面</b>のメニューの画面ごとに「公開中」か「準備中」かを選びます。押すとすぐに切り替わります。
         </p>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          <div className="rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-xs text-teal-900">
+            <b>ここで切り替えるもの</b>：スタッフ画面（全スタッフが使う画面）の左メニュー・ホームの検索・よく使う
+          </div>
+          <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+            <b>ここに出ないもの</b>：管理画面（院長と任された人だけ）。管理画面は準備中にする必要はありません
+          </div>
+        </div>
         <ul className="mt-2 space-y-0.5 text-xs text-slate-600">
           <li>・<b>準備中</b>：スタッフのメニュー・ホームの検索・よく使うに出ません。</li>
           <li>・例：1on1（1on1ノート・事前アンケート・日程調整）は準備中のままにして、「私の個人シート」だけ公開する。スタッフは個人シートで目標や「今年のふりかえり」を書けて、1on1の画面はまだ見えません。</li>
@@ -169,7 +177,10 @@ export default function PublishAdminPage() {
       <section className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-slate-800">私の個人シート：導入期（はじめての年）</p>
+            <p className="text-sm font-semibold text-slate-800">
+              <span className="mr-1.5 rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-medium text-teal-800">スタッフ画面</span>
+              私の個人シート：導入期（はじめての年）
+            </p>
             <p className="mt-0.5 text-xs text-slate-600">
               オンのあいだ、スタッフの個人シートの道しるべは「今年のふりかえり（まず3問）→ 面談で院長と一緒に見る」だけになります。目標・学びの欄は使えますが、道しるべには出しません。来年、目標と学びを始めるときにオフにします。
             </p>
@@ -224,7 +235,10 @@ export default function PublishAdminPage() {
           if (items.length === 0) return null;
           return (
             <section key={cat.id} className="rounded-2xl border border-slate-200 bg-white">
-              <h2 className="border-b border-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700">{cat.label}</h2>
+              <h2 className="flex items-center gap-2 border-b border-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700">
+                <span className="rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-medium text-teal-800">スタッフ画面</span>
+                {cat.label}
+              </h2>
               <ul className="divide-y divide-slate-100">
                 {items.map((it) => {
                   const open = isOpen(it);

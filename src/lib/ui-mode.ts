@@ -81,3 +81,10 @@ export function useStaffView() {
   const [v, set] = useStored<"on" | "off">(STAFF_VIEW_KEY, ONOFF, "off");
   return [v === "on", (on: boolean) => set(on ? "on" : "off")] as const;
 }
+
+const ADMIN_LOOK_KEY = "ui_look_admin_v1";
+
+/** 第33便①: 管理画面の見た目（スタッフ画面とは別に選べる・端末ごと） */
+export function useAdminLook() {
+  return useStored<UiLook>(ADMIN_LOOK_KEY, LOOKS, "simple");
+}

@@ -15,6 +15,7 @@ import { CronStatusCard } from "@/components/admin/CronStatusCard";
 // 第8便: 入口「やりたいことから選ぶ」（目的別・共有範囲の色分き）
 import { AdminPurposeHub, ADMIN_PURPOSE_CARDS } from "@/components/admin/AdminPurposeHub";
 import { UsageCard } from "@/components/admin/UsageCard";
+import { AdminTodayCard } from "@/components/admin/AdminTodayCard";
 
 const stats = [
   { label: "疾患", count: diseases.length, unit: "件", href: "/admin/diseases" },
@@ -30,6 +31,9 @@ export function AdminFullDashboard() {
         <h1 className="text-2xl font-bold text-slate-800">管理ダッシュボード</h1>
         <p className="text-sm text-slate-600 mt-1">運営の作業はここから。下の「やりたいことから選ぶ」か、左の「⭐ よく使う」から始めてください。</p>
       </div>
+
+      {/* 第33便③: 今日やること（院長の秘書）。いちばん上に */}
+      <AdminTodayCard />
 
       <AdminPurposeHub cards={ADMIN_PURPOSE_CARDS} />
 

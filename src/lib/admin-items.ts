@@ -78,7 +78,7 @@ export const ADMIN_ITEMS: readonly AdminItem[] = [
   // 第22便⑤: メニューの画面ごとの公開／準備中（機能スイッチを含むので院長のみ）
   {
     key: "publish",
-    label: "👁 スタッフへの公開",
+    label: "👁 スタッフ画面の公開（準備中）",
     href: "/admin/publish",
     delegable: false,
     reason: "どの画面をスタッフに見せるか（機能スイッチを含む＝機能設定）",

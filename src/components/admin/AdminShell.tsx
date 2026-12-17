@@ -13,6 +13,7 @@ import { usePathname } from "next/navigation";
 import { RouteSkeleton } from "@/components/RouteSkeleton";
 import { useNavPending } from "@/components/NavFeedback";
 import { FontSwitcher } from "@/components/FontSwitcher";
+import { lookLabel, useAdminLook } from "@/lib/ui-mode";
 import { ADMIN_ITEMS, PEOPLE_TRAINING_ITEM_KEY } from "@/lib/admin-items";
 import { loadPortalObject } from "@/lib/portal-store";
 import {
@@ -67,6 +68,8 @@ export function AdminShell({
   const pathname = usePathname();
   const navPending = useNavPending();
   const [menuOpen, setMenuOpen] = useState(false);
+  // 第33便①: 管理画面の見た目（シンプル／アイコンあり）。スタッフ画面とは別に選べる
+  const [adminLook] = useAdminLook();
   // 149: メンバーノートは指名された人だけに見せる。
   // 許可されていないと probe が 404 を返すので、リンク自体を出さない（存在秘匿）。
   const [canSeeNotes, setCanSeeNotes] = useState(false);
@@ -206,7 +209,7 @@ export function AdminShell({
         onClick={variant === "mobile" ? () => setMenuOpen(false) : undefined}
         className={linkCls(pathname === item.href)}
       >
-        {item.label}
+        {lookLabel(item.label, adminLook)}
       </Link>
     );
     return (
@@ -250,7 +253,7 @@ export function AdminShell({
                 toggle(g.id, !isOpen(g.id));
               }}
               className="cursor-pointer select-none rounded-md px-2 py-2 text-xs font-semibold text-slate-400 hover:text-white">
-              {g.label}
+              {lookLabel(g.label, adminLook)}
             </summary>
             <div className="space-y-1 pl-1">{g.items.map(link)}</div>
           </details>
@@ -289,8 +292,9 @@ export function AdminShell({
       {menuOpen && (
         <div className="md:hidden bg-slate-700 px-4 py-2 space-y-1">
           {/* フォント切り替え（139・モバイル管理画面用） */}
-          <div className="py-1.5">
+          <div className="py-1.5 space-y-2">
             <FontSwitcher dark />
+            <AdminLookSwitch />
           </div>
           {renderGroups("mobile")}
         </div>
@@ -303,10 +307,11 @@ export function AdminShell({
           {/* 第15便: 文字の大きさはヘッダーから外し、メニューの一番下で押したときだけ開く（スタッフ画面と同じ） */}
           <details className="mt-4 border-t border-slate-700 pt-3">
             <summary className="cursor-pointer select-none px-2 py-1 text-xs text-slate-400 hover:text-white">
-              🔤 文字の大きさ・フォント
+              表示の設定（文字の大きさ・シンプル表示）
             </summary>
-            <div className="pt-2">
+            <div className="pt-2 space-y-2">
               <FontSwitcher dark />
+              <AdminLookSwitch />
             </div>
           </details>
         </aside>
@@ -334,6 +339,34 @@ export function AdminShell({
           })()}
           <div style={{ display: navPending ? "none" : "contents" }}>{children}</div>
         </main>
+      </div>
+    </div>
+  );
+}
+
+// 第33便①: 管理画面の「表示のしかた」（シンプル／アイコンあり）
+function AdminLookSwitch() {
+  const [look, setLook] = useAdminLook();
+  return (
+    <div>
+      <p className="mb-1 px-1 text-[11px] text-slate-400">表示のしかた</p>
+      <div className="flex gap-1 rounded-lg bg-slate-700 p-1">
+        {(
+          [
+            ["simple", "シンプル"],
+            ["icons", "アイコンあり"],
+          ] as const
+        ).map(([k, l]) => (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={look === k}
+            onClick={() => setLook(k)}
+            className={`flex-1 rounded-md min-h-[30px] text-xs ${look === k ? "bg-white text-slate-800 font-medium" : "text-slate-300 hover:text-white"}`}
+          >
+            {l}
+          </button>
+        ))}
       </div>
     </div>
   );

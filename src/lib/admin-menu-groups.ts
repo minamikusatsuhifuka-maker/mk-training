@@ -47,7 +47,7 @@ export const DIRECTOR_ONLY_MENU_KEYS: readonly string[] = [NEEDS_OVERVIEW_MENU_K
  */
 export const DEFAULT_PLACE_AFTER: Readonly<Record<string, string>> = {
   [NEEDS_OVERVIEW_MENU_KEY]: "x:staff-growth",
-  // 第22便⑤: 「👁 スタッフへの公開」はサイドバー構成のすぐ前後に
+  // 第22便⑤: 「👁 スタッフ画面の公開（準備中）」はサイドバー構成のすぐ前後に
   publish: "nav",
 };
 
