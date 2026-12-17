@@ -8,7 +8,8 @@
 // 返すもの：
 //   ・経歴と入職時の想い（184で取り出さない項目は保存時に落としてある）
 //   ・スカウターは「強み・関わり方のヒント・確かめたい問い」（188で院長が確認した文章）だけ。得点の表は返さない
-//   ・原本は 履歴書・職務経歴書・資格証・適性検査 だけ（面接の記録・その他は院長の所感が入るため返さない）。10分の署名URL
+//   ・原本は 履歴書・職務経歴書・資格証・適性検査・面接の記録（面接は院長と幹部で対応し所感も共有しているため・2026-12-17 院長の決定）。
+//     「その他」は返さない。10分の署名URL
 // 幹部が開いたときは、だれのものを開いたかを採用資料の操作ログに残す（中身は残さない）。
 
 import { NextResponse } from "next/server";
@@ -31,7 +32,7 @@ export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 const hidden = () => NextResponse.json({ error: "Not Found" }, { status: 404, headers: NO_STORE });
-const SHOWN_KINDS = new Set(["resume", "career", "license", "aptitude"]);
+const SHOWN_KINDS = new Set(["resume", "career", "license", "aptitude", "interview"]);
 
 export async function GET(req: Request) {
   const gate = await requireLogin();

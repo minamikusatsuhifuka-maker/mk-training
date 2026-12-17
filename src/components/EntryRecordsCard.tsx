@@ -24,7 +24,7 @@ export function EntryRecordsCard({ userId, isAdmin }: { userId: string; isAdmin:
   return (
     <details className="rounded-xl border border-gray-200 bg-white p-3" data-entry-records>
       <summary className="cursor-pointer select-none text-sm font-semibold text-gray-900">
-        入職時の記録（履歴書・スカウター）
+        入職時の記録（履歴書・面接・スカウター）
         <span className="ml-2 text-[11px] font-normal text-gray-500">院長と担当の幹部だけ</span>
       </summary>
       {empty ? (
