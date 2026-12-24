@@ -22,6 +22,7 @@ import { loadTasks, taskCounts, assigneesOf } from "@/lib/staff-tasks";
 import { resolveTaskActor } from "@/lib/task-actor";
 import { HomeLauncher } from "@/components/home/HomeLauncher";
 import { MascotStage } from "@/components/home/MascotStage";
+import { MessagesHomeEntry } from "@/components/home/MessagesHomeEntry";
 import { YearReviewHomeEntry } from "@/components/YearReviewHomeEntry";
 import { useUiLook } from "@/lib/ui-mode";
 import { FirstTimeGuide } from "@/components/home/FirstTimeGuide";
@@ -1057,6 +1058,8 @@ export default function PortalHome() {
 
       {/* 第34便: みんなのホームの上 — 大きな日付・今月の当番マスコット（みんなで育てる）・今日の予定・今週の締切 */}
       <MascotStage />
+      {/* 第40便: 未読の連絡（あるときだけ） */}
+      <MessagesHomeEntry />
 
       {/* 第22便④: このページの意図を一言で（上から読む順番） */}
       <p className="px-4 pt-3 text-xs text-gray-600" data-home-intent>

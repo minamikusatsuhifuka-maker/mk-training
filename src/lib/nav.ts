@@ -101,6 +101,8 @@ export const MASTER_ITEMS: MasterItem[] = [
   { key: "/skincare", href: "/skincare", label: "スキンケア", featureId: "group_beauty", categoryId: "beauty" },
   { key: "/counseling", href: "/counseling", label: "💬 カウンセリングガイド", featureId: "group_beauty", categoryId: "beauty" },
 
+  // 第40便: 連絡（全体・職種・グループ・1対1・進捗の共有）
+  { key: "/messages", href: "/messages", label: "📨 連絡", categoryId: "work" },
   { key: "/tasks", href: "/tasks", label: "📋 みんなのタスク", featureId: "page_tasks", categoryId: "work" },
   { key: "/goals", href: "/goals", label: "🎯 クリニック目標", featureId: "page_goals", categoryId: "work" },
   { key: "/news-history", href: "/news-history", label: "📜 お知らせ履歴", featureId: "page_news_history", categoryId: "work" },

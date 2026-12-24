@@ -93,6 +93,8 @@ const SERVER_ONLY_KEYS = new Set<string>([
   "menu_access",
   // 第37便: ごあいさつ・贈り物名簿（取引先の住所・電話。読み書きは /api/admin/gifts＝院長と任された人だけ）
   "gift_book",
+  // 第40便: 連絡のグループ（だれが入っているか。読み書きは /api/messages・/api/admin/message-groups だけ）
+  "message_groups",
   // 277: 院長は欲求サーベイの資料とデータを見る（ONにできるのは院長だけ＝/api/admin/needs-overview だけが書く）
   "needs_director_view",
   // 172: 価値観キーワードの操作ログ（管理者だけが閲覧。/api/admin/value-keywords/logs 経由のみ）
