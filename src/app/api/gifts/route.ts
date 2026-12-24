@@ -1,7 +1,7 @@
-// 第38便: 🎁 ごあいさつ・贈り物名簿（スタッフの画面）
-//   GET → { book, canManage }  ログインしているスタッフ全員が見られる（2026-12-24 院長の決定）
-//   POST { recordId, field: "sent"|"received", value } → その1行のチェックだけ変える（スタッフ全員）
-// 名簿そのもの（宛先・住所）を直す・行をつくるのは、院長と任された人だけ（/api/admin/gifts）。
+// 第38便→第39便: 🎁 ごあいさつ・贈り物名簿の読み込みと「送った」「届いた」
+//   GET → { book, canManage }
+//   POST { recordId, field: "sent"|"received", value } → その1行のチェックだけ変える
+// 第39便（2026-12-24 院長の決定）: 見られるのは院長と「gifts」を任された人だけ。ほかのスタッフには 404（あることも伏せる）。
 import { NextResponse } from "next/server";
 import { requireLogin } from "@/lib/require-login";
 import { isAdminUser } from "@/lib/admin-role";
@@ -20,6 +20,9 @@ async function gate() {
     return { response: NextResponse.json({ error: "Not Found" }, { status: 404, headers: NO_STORE }), user: null, canManage: false };
   }
   const canManage = isAdminUser(g.user) || (await loadDelegatedItems(g.user.id).catch(() => [] as string[])).includes("gifts");
+  if (!canManage) {
+    return { response: NextResponse.json({ error: "Not Found" }, { status: 404, headers: NO_STORE }), user: null, canManage: false };
+  }
   return { response: null, user: g.user, canManage };
 }
 

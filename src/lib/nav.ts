@@ -102,8 +102,6 @@ export const MASTER_ITEMS: MasterItem[] = [
   { key: "/counseling", href: "/counseling", label: "💬 カウンセリングガイド", featureId: "group_beauty", categoryId: "beauty" },
 
   { key: "/tasks", href: "/tasks", label: "📋 みんなのタスク", featureId: "page_tasks", categoryId: "work" },
-  // 第38便: 年賀状・暑中見舞い・お歳暮・お中元の名簿と送った記録（マルチタスク業務・スタッフ全員が見る）
-  { key: "/gifts", href: "/gifts", label: "🎁 ごあいさつ・贈り物名簿", categoryId: "work" },
   { key: "/goals", href: "/goals", label: "🎯 クリニック目標", featureId: "page_goals", categoryId: "work" },
   { key: "/news-history", href: "/news-history", label: "📜 お知らせ履歴", featureId: "page_news_history", categoryId: "work" },
   // 日々の気づき投稿（指示書104）。フラグOFFの間はナビ非表示（featureId 連動・指示書103）
