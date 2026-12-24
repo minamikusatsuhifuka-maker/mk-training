@@ -2,11 +2,11 @@
 
 // 第37便: 入り口の表紙（ログイン画面の左側・スマホでは上）
 // - 院長が送った写真（COVER_PHOTO）を大きく出す。まだ無いときは、やわらかい色の面に日付だけ
-// - 今月の当番マスコットが添えて、ひとこと言う（ログイン前なので、予定・締切など院内の情報は出さない）
+// - ポータルのシンボル（院長の愛犬がモデルのブラックタンチワワ）が添えて、ひとこと言う（ログイン前なので、予定・締切など院内の情報は出さない）
 // 写真は public/ に置く（ログイン前でも見える必要があるため。院内の情報が写っていないものにする）
 import { CharacterSVG } from "@/components/CharacterNotification";
 import { CHARACTER_CHOICES } from "@/lib/character-order";
-import { autoMascotForYm, currentYm } from "@/lib/mascot-duty";
+import { PORTAL_SYMBOL } from "@/lib/portal-symbol";
 
 /** 表紙の写真（public/ からのパス）。null のあいだは写真なし */
 export const COVER_PHOTO: string | null = null;
@@ -21,7 +21,7 @@ function greeting(): string {
 }
 
 export function LoginCover() {
-  const type = autoMascotForYm(currentYm());
+  const type = PORTAL_SYMBOL;
   const name = CHARACTER_CHOICES.find((c) => c.type === type)?.label ?? "";
   const now = new Date();
   const ymd = now.toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });

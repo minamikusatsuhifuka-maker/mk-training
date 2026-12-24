@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { CharacterSVG } from "@/components/CharacterNotification";
 import { GardenScene } from "@/components/home/GardenScene";
-import { autoMascotForYm, currentYm, loadMascotDuty } from "@/lib/mascot-duty";
+import { PORTAL_SYMBOL } from "@/lib/portal-symbol";
 import { CHARACTER_CHOICES } from "@/lib/character-order";
 import { dots, gardenOf, mascotMoodOf, type MascotCare, type MascotMood } from "@/lib/mascot-care";
 import { jstTodayYmd } from "@/lib/library";
@@ -44,7 +44,8 @@ const MOOD_LINE: Record<MascotMood, string> = {
 export function MascotStage() {
   const [now, setNow] = useState(() => new Date());
   const today = jstTodayYmd();
-  const [type, setType] = useState<CharacterSvgType>(() => autoMascotForYm(currentYm()));
+  // 第42便（2026-12-24 院長の決定）: 今月の当番をやめ、院長の愛犬がモデルのブラックタンチワワをいつも出す
+  const type: CharacterSvgType = PORTAL_SYMBOL;
   const [care, setCare] = useState<CareView | null>(null);
   const [fedToday, setFedToday] = useState(false);
   const [events, setEvents] = useState<Ev[] | null>(null);
@@ -68,12 +69,6 @@ export function MascotStage() {
   useEffect(() => {
     let alive = true;
     reduced.current = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    loadMascotDuty()
-      .then((d) => {
-        const ym = currentYm();
-        if (alive) setType(d.overrides[ym] ?? autoMascotForYm(ym));
-      })
-      .catch(() => {});
     fetch("/api/mascot-care", { cache: "no-store", credentials: "same-origin" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j: { care?: CareView; fedToday?: boolean } | null) => {
