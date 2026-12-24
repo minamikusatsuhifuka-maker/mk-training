@@ -91,6 +91,8 @@ const ADMIN_ONLY_CONTENT_KEYS = new Set<string>([
 // 読み書きは lib/menu-access-server.ts（service-role）と、それを使う管理者専用APIだけ。
 const SERVER_ONLY_KEYS = new Set<string>([
   "menu_access",
+  // 第37便: ごあいさつ・贈り物名簿（取引先の住所・電話。読み書きは /api/admin/gifts＝院長と任された人だけ）
+  "gift_book",
   // 277: 院長は欲求サーベイの資料とデータを見る（ONにできるのは院長だけ＝/api/admin/needs-overview だけが書く）
   "needs_director_view",
   // 172: 価値観キーワードの操作ログ（管理者だけが閲覧。/api/admin/value-keywords/logs 経由のみ）

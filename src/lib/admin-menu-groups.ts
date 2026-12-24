@@ -53,6 +53,8 @@ export const DEFAULT_PLACE_AFTER: Readonly<Record<string, string>> = {
   publish: "nav",
   // 第36便: 管理画面のメニューの並びは、スタッフのメニューの並びの後ろに
   "admin-menu": "nav",
+  // 第37便: 名簿は、タスクの設定の後ろに
+  gifts: "task-categories",
 };
 
 export type AdminMenuGroup = { id: string; label: string; items: string[] };
@@ -98,6 +100,7 @@ export const DEFAULT_ADMIN_MENU_GROUPS: readonly AdminMenuGroup[] = [
       "portal",
       "notice-attendance",
       "task-categories",
+      "gifts",
       "operations",
       "x:doc-tasks",
       "x:doc-tasks-settings",

@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TerminalPinLogin, useTerminalPinAvailable } from "@/components/TerminalPinLogin";
 import { TERMINAL_NOTICE } from "@/lib/terminal-auth";
+import { LoginCover } from "@/components/login/LoginCover";
 
 /**
  * ログイン後の遷移先。`?next=` が付いていればそこへ戻す。
@@ -84,7 +85,12 @@ function LoginForm() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
+    // 第37便: PCは左に表紙（写真・当番マスコット）、右にログイン。スマホは表紙が上
+    <div className="min-h-screen flex flex-col md:flex-row bg-slate-50">
+      <div className="h-[34vh] md:h-auto md:min-h-screen md:w-[58%]">
+        <LoginCover />
+      </div>
+      <div className="flex flex-1 items-center justify-center p-4">
       <div className="w-full max-w-sm bg-white border border-slate-200 rounded-2xl p-6 space-y-5 shadow-sm">
         <div className="text-center">
           <h1 className="text-lg font-bold text-teal">南草津皮フ科</h1>
@@ -200,6 +206,7 @@ function LoginForm() {
           {/* 160: ログインなしでは閲覧できなくなったため、旧「ログインなしでも閲覧できます」の案内は削除 */}
           ポータルのご利用にはログインが必要です。
         </p>
+      </div>
       </div>
     </div>
   );
