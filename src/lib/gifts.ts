@@ -1,6 +1,7 @@
 // 第37便: 🎁 ごあいさつ・贈り物名簿（年賀状・暑中見舞い・お歳暮・お中元）
-// 見られる・書けるのは院長と、管理画面の「委任の設定」で「gifts」を任された人だけ（取引先の住所・電話が入るため）。
-// 保存先は content_store の gift_book（SERVER_ONLY_KEYS＝ふつうの読み書きAPIからは読めない。/api/admin/gifts だけ）。
+// 第38便（院長の決定）: 見る・「送った」「届いた」を押すのはスタッフ全員（/api/gifts）。
+// 名簿を直す・行をつくる・品物と金額は、院長と「委任の設定」で「gifts」を任された人だけ（/api/admin/gifts）。
+// 保存先は content_store の gift_book（SERVER_ONLY_KEYS＝ふつうの読み書きAPIからは読めない）。
 // 毎年つかう：名簿は1つ、記録は「年×種類×宛先」の1行ずつ。
 
 export const GIFT_BOOK_KEY = "gift_book";
