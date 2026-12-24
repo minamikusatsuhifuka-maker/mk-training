@@ -70,5 +70,13 @@ export async function GET(req: Request) {
   if (!pair || pair.includes(me)) {
     await db.from("portal_message_reads").upsert({ thread_key: key, user_id: me, last_read_at: new Date().toISOString() });
   }
-  return NextResponse.json({ messages, canWrite: acc.canWrite, hasMore: (msgs.data ?? []).length === 100 }, { headers: NO_STORE });
+  // 第41便: この会話を読める人（だれと共有しているか）。全体は人数だけ。職種・グループ・1対1は名前＋院長
+  const audience =
+    key === "all"
+      ? { all: true, count: acc.members.length, names: [] as string[] }
+      : { all: false, count: acc.members.length, names: acc.members.map((id) => nameOf.get(id) ?? "？") };
+  return NextResponse.json(
+    { messages, canWrite: acc.canWrite, hasMore: (msgs.data ?? []).length === 100, audience },
+    { headers: NO_STORE }
+  );
 }

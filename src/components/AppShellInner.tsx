@@ -10,6 +10,7 @@
 // この階層を dynamic import に切り出すことで、/login と /reset-password では
 // このチャンク自体が要求されない。
 
+import { NotifyToasts } from "@/components/NotifyToasts";
 import { useState } from "react";
 import { RouteSkeleton } from "@/components/RouteSkeleton";
 import { NeedsDirectorNoticeDialog } from "@/components/NeedsDirectorNotice";
@@ -123,6 +124,8 @@ export default function AppShellInner({
           {navPending && <RouteSkeleton />}
           <div style={{ display: navPending ? "none" : "contents" }}>{children}</div>
         </main>
+        {/* 第41便: 画面に出る知らせ（タスクの変更・全体と個人） */}
+        <NotifyToasts />
         {/* 277 §4: 欲求サーベイの見え方のお知らせ（院長が ON にした回ごとに、確認するまで） */}
         <NeedsDirectorNoticeDialog />
       </div>

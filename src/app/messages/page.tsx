@@ -189,6 +189,7 @@ function Conversation({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [openReaders, setOpenReaders] = useState("");
+  const [audience, setAudience] = useState<{ all: boolean; count: number; names: string[] } | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const lastCount = useRef(0);
 
@@ -203,7 +204,12 @@ function Conversation({
 
   const load = useCallback(async () => {
     const r = await fetch(`/api/messages/thread?key=${encodeURIComponent(threadKey)}`, { cache: "no-store", credentials: "same-origin" });
-    const j = (await r.json().catch(() => null)) as { messages?: PortalMessage[]; canWrite?: boolean; error?: string } | null;
+    const j = (await r.json().catch(() => null)) as {
+      messages?: PortalMessage[];
+      canWrite?: boolean;
+      error?: string;
+      audience?: { all: boolean; count: number; names: string[] };
+    } | null;
     if (!r.ok || !j?.messages) {
       setErr(j?.error || "読み込めませんでした");
       setMsgs([]);
@@ -211,6 +217,7 @@ function Conversation({
     }
     setMsgs(j.messages);
     setCanWrite(j.canWrite !== false);
+    if (j.audience) setAudience(j.audience);
   }, [threadKey]);
 
   useEffect(() => {
@@ -274,9 +281,13 @@ function Conversation({
         </button>
         <div className="min-w-0">
           <p className="truncate font-semibold text-gray-900">{title}</p>
-          {isDm && (
-            <p className="text-[11px] text-gray-500">
-              {watching ? "院長として見ています（書き込みはできません）" : "この1対1は、院長も読むことができます"}
+          {/* 第41便: だれと共有しているか */}
+          {audience && (
+            <p className="text-[11px] text-gray-500" data-thread-audience>
+              {audience.all
+                ? `読める人：全員（${audience.count}人）`
+                : `読める人：${audience.names.join("・")}${isDm ? "・院長" : "（と院長）"}`}
+              {isDm && watching && "　— 院長として見ています（書き込みはできません）"}
             </p>
           )}
         </div>

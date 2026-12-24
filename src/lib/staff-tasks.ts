@@ -361,6 +361,17 @@ export async function appendTaskLog(
       id: `tlog_${now}_${i}`,
       at: new Date().toISOString(),
     }));
+    // 第41便: 画面に出る知らせ（全体と担当の人）。失敗してもタスクの保存とログは止めない
+    if (typeof window !== "undefined") {
+      for (const e of inputs.slice(0, 5)) {
+        void fetch("/api/notify/task", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ action: e.action, taskId: e.taskId, taskTitle: e.taskTitle, detail: e.detail }),
+        }).catch(() => {});
+      }
+    }
     const current = await getContent<TaskLogEntry>(STAFF_TASKS_LOG_KEY, []);
     return saveContent<TaskLogEntry>(
       STAFF_TASKS_LOG_KEY,
