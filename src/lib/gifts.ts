@@ -50,7 +50,30 @@ export type GiftRecord = {
   memo: string; // 喪中など
 };
 
-export type GiftBook = { contacts: GiftContact[]; records: GiftRecord[]; updatedAt: string; updatedBy: string };
+/** 第47便: 注文に使うサイト（お歳暮・お中元はサイトから直接送っている） */
+export type GiftShop = { id: string; kind: GiftKind; label: string; url: string };
+
+export type GiftBook = { contacts: GiftContact[]; records: GiftRecord[]; shops: GiftShop[]; updatedAt: string; updatedBy: string };
+
+/** https:// のアドレスだけ通す（それ以外は空） */
+export function safeShopUrl(v: unknown): string {
+  const t = typeof v === "string" ? v.trim().slice(0, 1000) : "";
+  try {
+    const u = new URL(t);
+    return u.protocol === "https:" ? u.toString() : "";
+  } catch {
+    return "";
+  }
+}
+
+export function normalizeShop(v: unknown): GiftShop | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const id = str(o.id, 40);
+  const url = safeShopUrl(o.url);
+  if (!id || !url || !isGiftKind(o.kind)) return null;
+  return { id, kind: o.kind, label: str(o.label, 40).trim() || new URL(url).hostname, url };
+}
 
 const str = (v: unknown, max = 300) => (typeof v === "string" ? v.slice(0, max) : "");
 
@@ -114,7 +137,8 @@ export function normalizeBook(v: unknown): GiftBook {
   const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
   const contacts = (Array.isArray(o.contacts) ? o.contacts : []).map(normalizeContact).filter((c): c is GiftContact => !!c).slice(0, 1000);
   const records = (Array.isArray(o.records) ? o.records : []).map(normalizeRecord).filter((r): r is GiftRecord => !!r).slice(0, 20000);
-  return { contacts, records, updatedAt: str(o.updatedAt, 40), updatedBy: str(o.updatedBy, 120) };
+  const shops = (Array.isArray(o.shops) ? o.shops : []).map(normalizeShop).filter((x): x is GiftShop => !!x).slice(0, 20);
+  return { contacts, records, shops, updatedAt: str(o.updatedAt, 40), updatedBy: str(o.updatedBy, 120) };
 }
 
 /** 宛名（会社名・お名前・敬称） */

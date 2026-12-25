@@ -21,6 +21,7 @@ import {
   listFor,
   listCsv,
   listPrintHtml,
+  safeShopUrl,
   type GiftBook,
   type GiftContact,
   type GiftKind,
@@ -87,6 +88,9 @@ export function GiftsBoard() {
   const [q, setQ] = useState("");
   const [msg, setMsg] = useState("");
   const [editing, setEditing] = useState<GiftContact | null>(null);
+  const [shopEdit, setShopEdit] = useState(false);
+  const [shopLabel, setShopLabel] = useState("");
+  const [shopUrl, setShopUrl] = useState("");
 
   const load = useCallback(async () => {
     const r = await fetch("/api/gifts", { cache: "no-store", credentials: "same-origin" });
@@ -355,6 +359,73 @@ export function GiftsBoard() {
               <Button size="sm" variant="outline" className="min-h-[40px] active:scale-95 transition-transform" onClick={() => setEditing({ ...blankContact(), sends: { ...emptySends(), [kind]: true } })}>
                 ＋ 送り先を1件たす
               </Button>
+            </div>
+          )}
+
+          {/* 第47便: 注文サイトへのリンク（お歳暮・お中元はサイトから直接送る） */}
+          {goods && (book.shops.some((x) => x.kind === kind) || canManage) && (
+            <div className="rounded-xl border border-gray-200 bg-white p-3 space-y-2" data-gifts-shops>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-gray-900">🛒 {giftKindLabel(kind)}を注文するサイト</p>
+                {canManage && (
+                  <button type="button" onClick={() => setShopEdit((v) => !v)} className="text-xs text-[#5F735D] underline underline-offset-2">
+                    {shopEdit ? "閉じる" : "✏️ リンクを足す・直す"}
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {book.shops
+                  .filter((x) => x.kind === kind)
+                  .map((x) => (
+                    <span key={x.id} className="inline-flex items-center gap-1">
+                      <a
+                        href={x.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[40px] items-center rounded-full bg-[#5F735D] px-4 text-sm font-medium text-white active:scale-95 transition-transform"
+                      >
+                        {x.label} を開く ↗
+                      </a>
+                      {shopEdit && (
+                        <button
+                          type="button"
+                          aria-label={`${x.label} のリンクを消す`}
+                          onClick={() => commit({ ...book, shops: book.shops.filter((y) => y.id !== x.id) }, "リンクを消しました")}
+                          className="h-8 w-8 rounded-full border border-gray-300 text-gray-600"
+                        >
+                          ×
+                        </button>
+                      )}
+                    </span>
+                  ))}
+                {!book.shops.some((x) => x.kind === kind) && !shopEdit && (
+                  <p className="text-xs text-gray-600">いつも注文しているサイトを入れておくと、ここから開けます。</p>
+                )}
+              </div>
+              {shopEdit && (
+                <form
+                  className="flex flex-wrap gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const url = safeShopUrl(shopUrl);
+                    if (!url) {
+                      setStatus("error");
+                      setStatusText("https:// で始まるアドレスを入れてください");
+                      return;
+                    }
+                    const label = shopLabel.trim() || new URL(url).hostname;
+                    commit({ ...book, shops: [...book.shops, { id: newId("gs"), kind, label, url }] }, "リンクを足しました");
+                    setShopLabel("");
+                    setShopUrl("");
+                  }}
+                >
+                  <Input value={shopLabel} onChange={(e) => setShopLabel(e.target.value)} placeholder="名前（例：高島屋オンライン）" className="h-10 max-w-[14rem] text-sm" />
+                  <Input value={shopUrl} onChange={(e) => setShopUrl(e.target.value)} placeholder="https://…（サイトのアドレス）" inputMode="url" className="h-10 min-w-[14rem] flex-1 text-sm" />
+                  <Button type="submit" size="sm" className="min-h-[40px] active:scale-95 transition-transform">
+                    足す
+                  </Button>
+                </form>
+              )}
             </div>
           )}
 
