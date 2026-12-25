@@ -6,6 +6,7 @@
 // 写真は public/ に置く（ログイン前でも見える必要があるため。院内の情報が写っていないものにする）
 // 第50便: シンボル犬は全身で動く（PortalDog）。いつも同じ子
 import { PortalDogCover } from "@/components/portal-dog/PortalDogCover";
+import { dogDayOf } from "@/lib/portal-dog-days";
 
 /** 表紙の写真（public/ からのパス）。null のあいだは写真なし */
 export const COVER_PHOTO: string | null = null;
@@ -13,6 +14,9 @@ export const COVER_PHOTO: string | null = null;
 const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
 
 function greeting(): string {
+  // 第55便: 特別な日（クリスマス・お正月など）のあいさつ
+  const day = dogDayOf(new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" }));
+  if (day) return day.line;
   const h = Number(new Date().toLocaleString("en-US", { timeZone: "Asia/Tokyo", hour: "numeric", hourCycle: "h23" }));
   if (h < 10) return "おはようございます！今日もよろしくね";
   if (h < 17) return "こんにちは！ログインして、今日のことを見てみよう";
@@ -38,7 +42,7 @@ export function LoginCover() {
         </p>
       </div>
       <div className="absolute bottom-5 left-5 right-5 flex items-end gap-3">
-        <PortalDogCover />
+        <PortalDogCover hat={dogDayOf(ymd)?.hat ?? null} />
         <p className="mb-3 rounded-xl bg-white/95 px-3 py-2 text-sm text-gray-800 shadow-sm" suppressHydrationWarning>
           {greeting()}
         </p>

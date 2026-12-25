@@ -3,8 +3,9 @@
 // 第50便: 表紙（ログイン前）のチワワ。押すと跳ねて喜ぶ。ときどき首をかしげる
 import { useEffect, useState } from "react";
 import { PortalDog, type DogMood } from "./PortalDog";
+import type { DogHat } from "@/lib/portal-dog-days";
 
-export function PortalDogCover() {
+export function PortalDogCover({ hat = null }: { hat?: DogHat | null }) {
   const [mood, setMood] = useState<DogMood>("idle");
   const [n, setN] = useState(0);
   useEffect(() => {
@@ -25,7 +26,7 @@ export function PortalDogCover() {
       }}
       className="shrink-0 focus:outline-none"
     >
-      <PortalDog key={n} mood={mood} size={112} />
+      <PortalDog key={n} mood={mood} size={112} hat={hat} />
     </button>
   );
 }

@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { PortalDog } from "@/components/portal-dog/PortalDog";
+import { dogDayOf } from "@/lib/portal-dog-days";
 import { GardenScene } from "@/components/home/GardenScene";
 import { dots, gardenOf, mascotMoodOf, type MascotCare, type MascotMood } from "@/lib/mascot-care";
 import { jstTodayYmd } from "@/lib/library";
@@ -159,9 +160,13 @@ export function MascotStage() {
   );
 
   // マスコットが話すこと（予定 → 締切 → 様子）
+  const day = dogDayOf(today);
   const lines = useMemo(() => {
     const out: string[] = [];
-    if (sleeping) return [MOOD_LINE.sleep];
+    // 第55便: 特別な日（クリスマス・お正月など）は、まずそのあいさつ
+    const special = dogDayOf(today);
+    if (special) out.push(special.line);
+    if (sleeping) return special ? [special.line, MOOD_LINE.sleep] : [MOOD_LINE.sleep];
     if (events && events.length > 0) {
       const timed = events.filter((e) => !e.allDay);
       out.push(
@@ -176,7 +181,7 @@ export function MascotStage() {
     if (soon) out.push(soon.left === 0 ? `「${soon.title}」は今日までだよ！` : `「${soon.title}」は、あと${soon.left}日だよ`);
     out.push(MOOD_LINE[mood]);
     return out;
-  }, [events, deadlines, mood, sleeping]);
+  }, [events, deadlines, mood, sleeping, today]);
 
   const said = reaction || lines[lineIdx % lines.length] || MOOD_LINE.normal;
 
@@ -274,6 +279,7 @@ export function MascotStage() {
                 pose={sleeping ? "lie" : gladOn ? "sit" : walking ? "walk" : sniffing ? "sniff" : "sit"}
                 mood={sleeping ? "sleepy" : gladOn ? "happy" : mood === "sulky" || mood === "hungry" ? "sulky" : "idle"}
                 label="チワワをなでる"
+                hat={day?.hat ?? null}
               />
             </div>
           </button>

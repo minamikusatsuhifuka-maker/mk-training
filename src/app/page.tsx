@@ -54,6 +54,7 @@ import { WeeklyQuestionSection } from "@/components/WeeklyQuestionSection";
 import { MonthlySloganSection } from "@/components/MonthlySloganSection";
 import { MonthOpeningShow } from "@/components/MonthOpeningShow";
 import { PortalDog } from "@/components/portal-dog/PortalDog";
+import { dogDayOf } from "@/lib/portal-dog-days";
 import { MonthlyDigestSection } from "@/components/MonthlyDigestSection";
 import { AnniversarySection } from "@/components/AnniversarySection";
 import { DocTasksHomeAlert } from "@/components/DocTasksHomeAlert";
@@ -575,7 +576,7 @@ export default function PortalHome() {
           {featureFlags.mascot_duty && dutyMascot && (
             <div className="shrink-0 text-center">
               {/* 第53便: 今月の当番はやめ、当院のチワワをいつも出す */}
-              <PortalDog size={48} label="当院のチワワ" />
+              <PortalDog size={48} label="当院のチワワ" hat={dogDayOf(new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" }))?.hat ?? null} />
             </div>
           )}
         </div>
