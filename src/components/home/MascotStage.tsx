@@ -305,7 +305,7 @@ export function MascotStage() {
         </button>
         {care && (
           <span className="text-xs text-[#3C4F3D]">
-            おなか {dots(care.fullness)}　きげん {dots(care.mood)}　今日のおやつ {care.feedersToday ?? 0}人から
+            おなか {dots(care.fullness)}　きげん {dots(care.mood)}
           </span>
         )}
         {care && (
