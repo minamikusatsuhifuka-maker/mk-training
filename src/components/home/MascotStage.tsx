@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { PortalDog } from "@/components/portal-dog/PortalDog";
 import { dogDayOf } from "@/lib/portal-dog-days";
-import { GardenScene } from "@/components/home/GardenScene";
+import { GardenScene, gardenSeasonOf } from "@/components/home/GardenScene";
 import { dots, gardenOf, mascotMoodOf, type MascotCare, type MascotMood } from "@/lib/mascot-care";
 import { jstTodayYmd } from "@/lib/library";
 import { loadTasks, type StaffTask } from "@/lib/staff-tasks";
@@ -246,7 +246,7 @@ export function MascotStage() {
       {/* マスコットの舞台 */}
       <div className="relative mt-3 overflow-hidden rounded-2xl border border-[#CCD8CA] bg-[#EFF3EE]" style={{ minHeight: 190 }}>
         {/* 第35便: みんなで育てる庭（お世話でレベルが上がると、芝生・花・木・家がふえる） */}
-        <GardenScene level={garden.level} />
+        <GardenScene level={garden.level} season={gardenSeasonOf(today)} />
 
         {/* 吹き出し */}
         <button
