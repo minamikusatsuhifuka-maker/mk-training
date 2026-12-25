@@ -1,3 +1,4 @@
+import type React from "react";
 // 第35便: みんなで育てる庭（マスコットの舞台の背景）
 // レベルが上がるほど、芝生が広がり、花・木・家がふえる。色はやわらかいセージ系でそろえる。
 // 第56便: 季節とイベントで景色が変わる（春＝桜・夏＝ひまわり・秋＝紅葉・冬＝雪／クリスマス・お正月・ハロウィン）。日付は日本時間
@@ -80,7 +81,9 @@ const LOOK: Record<
 export function GardenScene({
   level,
   season = "spring",
+  tree = true,
 }: {
+  tree?: boolean;
   level: number;
   season?: GardenSeason;
 }) {
@@ -301,12 +304,13 @@ export function GardenScene({
           ))}
       </svg>
       {/* 第57便: クリスマスツリーは背景と別に、いつも全体が見える大きさで置く（横に広い画面でも上が切れない） */}
-      {season === "xmas" && <XmasTree />}
+      {season === "xmas" && tree && <XmasTree />}
     </>
   );
 }
 
-function XmasTree() {
+/** 第58便: 表紙でも使う（位置と大きさは呼ぶ側で） */
+export function XmasTree({ style }: { style?: React.CSSProperties } = {}) {
   const lights: [number, number, string][] = [
     [40, 46, "#E6796F"],
     [58, 54, "#F2C94C"],
@@ -321,7 +325,7 @@ function XmasTree() {
     <svg
       viewBox="0 0 120 130"
       className="pointer-events-none absolute bottom-2"
-      style={{ left: "6%", height: 128, width: 118 }}
+      style={style ?? { left: "6%", height: 128, width: 118 }}
       aria-hidden="true"
     >
       {/* 幹とツリー */}

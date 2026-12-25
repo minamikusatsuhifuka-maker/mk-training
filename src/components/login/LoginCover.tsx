@@ -7,6 +7,8 @@
 // 第50便: シンボル犬は全身で動く（PortalDog）。いつも同じ子
 import { PortalDogCover } from "@/components/portal-dog/PortalDogCover";
 import { dogDayOf } from "@/lib/portal-dog-days";
+// 第58便: 表紙にも季節の庭（写真が無いとき）とクリスマスツリー
+import { GardenScene, XmasTree, gardenSeasonOf } from "@/components/home/GardenScene";
 
 /** 表紙の写真（public/ からのパス）。null のあいだは写真なし */
 export const COVER_PHOTO: string | null = null;
@@ -27,9 +29,11 @@ export function LoginCover() {
   const now = new Date();
   const ymd = now.toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
   const dow = new Date(`${ymd}T12:00:00+09:00`).getUTCDay();
+  const season = gardenSeasonOf(ymd);
 
   return (
     <div className="relative h-full min-h-[220px] w-full overflow-hidden bg-[#EFF3EE]" data-login-cover suppressHydrationWarning>
+      {!COVER_PHOTO && <GardenScene level={9} season={season} tree={false} />}
       {COVER_PHOTO && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={COVER_PHOTO} alt="" className="absolute inset-0 h-full w-full object-cover" />
@@ -41,9 +45,10 @@ export function LoginCover() {
           {Number(ymd.slice(5, 7))}月{Number(ymd.slice(8, 10))}日（{WEEK[dow]}）
         </p>
       </div>
+      {season === "xmas" && <XmasTree style={{ right: "6%", bottom: 12, height: 190, width: 176 }} />}
       <div className="absolute bottom-5 left-5 right-5 flex items-end gap-3">
         <PortalDogCover hat={dogDayOf(ymd)?.hat ?? null} />
-        <p className="mb-3 rounded-xl bg-white/95 px-3 py-2 text-sm text-gray-800 shadow-sm" suppressHydrationWarning>
+        <p className="mb-3 max-w-[60%] rounded-xl bg-white/95 px-3 py-2 text-sm text-gray-800 shadow-sm" suppressHydrationWarning>
           {greeting()}
         </p>
       </div>
