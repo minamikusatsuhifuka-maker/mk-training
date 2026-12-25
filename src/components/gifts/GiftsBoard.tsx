@@ -4,7 +4,7 @@
 // - 見る・「送った」「届いた」を押す：ログインしているスタッフ全員
 // - 名簿を直す・その年の行をつくる・品物と金額：院長と任された人（canManage・サーバーでも判定）
 // 画面の作り：いちばん上で種類（年賀状・暑中見舞い・お歳暮・お中元）を大きく選ぶ → 年 → 進み具合 → 1件ずつのカード
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ContactForm } from "@/components/gifts/GiftContactForm";
@@ -83,7 +83,6 @@ export function GiftsBoard() {
   const [show, setShow] = useState<Show>("all");
   const [q, setQ] = useState("");
   const [msg, setMsg] = useState("");
-  const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<GiftContact | null>(null);
 
   const load = useCallback(async () => {
@@ -93,6 +92,7 @@ export function GiftsBoard() {
       setMsg(j?.error || "読み込めませんでした");
       return;
     }
+    baseRef.current = j.book.updatedAt;
     setBook(j.book);
     setCanManage(j.canManage === true);
   }, []);
@@ -101,53 +101,119 @@ export function GiftsBoard() {
     void load();
   }, [load]);
 
-  const flash = (t: string) => {
-    setMsg(t);
-    setTimeout(() => setMsg((m) => (m === t ? "" : m)), 2500);
-  };
 
-  /** 名簿ごと保存（院長と任された人） */
-  const saveBook = useCallback(
-    async (next: GiftBook, done: string) => {
-      if (!book) return false;
-      setBusy(true);
-      try {
+  // 第43便: 押したらすぐ画面に反映し、保存はうしろで順番に送る（待たせない）。下に「保存中… / ✓ 保存しました」
+  const baseRef = useRef("");
+  const pendingRef = useRef<GiftBook | null>(null);
+  const runningRef = useRef(false);
+  const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [statusText, setStatusText] = useState("");
+
+  const flush = useCallback(async () => {
+    if (runningRef.current) return;
+    runningRef.current = true;
+    try {
+      while (pendingRef.current) {
+        const next = pendingRef.current;
+        pendingRef.current = null;
+        setStatus("saving");
         const r = await fetch("/api/admin/gifts", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           credentials: "same-origin",
-          body: JSON.stringify({ book: next, base: book.updatedAt }),
-        });
-        const j = (await r.json().catch(() => null)) as { book?: GiftBook; error?: string } | null;
-        if (j?.book) setBook(j.book);
-        if (!r.ok) {
-          setMsg(j?.error || "保存できませんでした");
-          return false;
+          body: JSON.stringify({ book: next, base: baseRef.current }),
+        }).catch(() => null);
+        const j = r ? ((await r.json().catch(() => null)) as { book?: GiftBook; error?: string } | null) : null;
+        if (r?.status === 409 && j?.book) {
+          baseRef.current = j.book.updatedAt;
+          setBook(j.book);
+          setStatus("error");
+          setStatusText("ほかの人が先に直したので、新しい内容を読み込みました。もう一度入れてください");
+          return;
         }
-        flash(done);
-        return true;
-      } finally {
-        setBusy(false);
+        if (!r || !r.ok || !j?.book) {
+          pendingRef.current = pendingRef.current ?? next;
+          setStatus("error");
+          setStatusText(j?.error || "保存できませんでした。通信を確かめて「もう一度」を押してください");
+          return;
+        }
+        baseRef.current = j.book.updatedAt;
       }
+      setStatus("saved");
+    } finally {
+      runningRef.current = false;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (status !== "saved") return;
+    const t = setTimeout(() => setStatus("idle"), 2200);
+    return () => clearTimeout(t);
+  }, [status]);
+
+  const commit = useCallback(
+    (next: GiftBook, done = "保存しました") => {
+      setBook(next);
+      setStatusText(done);
+      pendingRef.current = next;
+      void flush();
     },
-    [book]
+    [flush]
   );
 
-  /** 「送った」「届いた」だけ（スタッフ全員） */
-  const tick = async (rec: GiftRecord, field: "sent" | "received") => {
+  /** 名簿ごと保存（院長と任された人）— すぐ反映、保存はうしろで */
+  const saveBook = useCallback(
+    async (next: GiftBook, done: string) => {
+      commit(next, done);
+      return true;
+    },
+    [commit]
+  );
+
+  /** 「送った」「届いた」 */
+  const tick = (rec: GiftRecord, field: "sent" | "received") => {
     if (!book) return;
     const value = !rec[field];
-    setBook({ ...book, records: book.records.map((r) => (r.id === rec.id ? { ...r, [field]: value } : r)) });
-    const r = await fetch("/api/gifts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "same-origin",
-      body: JSON.stringify({ recordId: rec.id, field, value }),
-    });
-    const j = (await r.json().catch(() => null)) as { book?: GiftBook; error?: string } | null;
-    if (j?.book) setBook(j.book);
-    if (!r.ok) setMsg(j?.error || "保存できませんでした");
+    commit(
+      { ...book, records: book.records.map((r) => (r.id === rec.id ? { ...r, [field]: value } : r)) },
+      value ? (field === "sent" ? "「送った」にしました" : "「届いた」にしました") : "チェックを外しました"
+    );
   };
+
+  /** その年の行から外す */
+  const removeRecord = (rec: GiftRecord, who: string) => {
+    if (!book) return;
+    if (!window.confirm(`${who} を、${rec.year}年の${giftKindLabel(rec.kind)}から外しますか？（名簿には残ります）`)) return;
+    commit({ ...book, records: book.records.filter((r) => r.id !== rec.id) }, "外しました");
+  };
+
+  /** 名簿から消す（その方の記録もいっしょに消す） */
+  const removeContact = (c: GiftContact) => {
+    if (!book) return;
+    const n = book.records.filter((r) => r.contactId === c.id).length;
+    if (!window.confirm(`${addressee(c) || "この方"} を名簿から消しますか？${n ? `\n送った記録 ${n}件も消えます。` : ""}\nおつきあいが一時的にないだけなら「今はおつきあいなし」のチェックをおすすめします。`)) return;
+    commit({ ...book, contacts: book.contacts.filter((x) => x.id !== c.id), records: book.records.filter((r) => r.contactId !== c.id) }, "名簿から消しました");
+    setEditing(null);
+  };
+
+  /** 名簿の1件を保存（記録の画面から足したときは、その年の行もつくる） */
+  const saveContact = (c: GiftContact) => {
+    if (!book) return;
+    const exists = book.contacts.some((x) => x.id === c.id);
+    let next: GiftBook = { ...book, contacts: exists ? book.contacts.map((x) => (x.id === c.id ? c : x)) : [...book.contacts, c] };
+    if (!exists && view === "records" && c.sends[kind]) {
+      next = { ...next, records: [...next.records, ...rowsToAdd(next, year, kind).filter((r) => r.contactId === c.id)] };
+    }
+    commit(next, exists ? "直しました" : "名簿に足しました");
+    setEditing(null);
+  };
+
+  // 直す欄を開いたら、その欄までスクロール
+  useEffect(() => {
+    if (!editing) return;
+    const t = setTimeout(() => document.querySelector("[data-gift-contact-form]")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+    return () => clearTimeout(t);
+  }, [editing]);
 
   const contactById = useMemo(() => new Map((book?.contacts ?? []).map((c) => [c.id, c])), [book]);
 
@@ -207,6 +273,18 @@ export function GiftsBoard() {
         <p className="rounded-lg bg-gray-800 px-3 py-2 text-sm text-white" role="status">
           {msg}
         </p>
+      )}
+
+      {/* 第43便: 名簿の1件を足す・直す（どの画面からでも同じ欄） */}
+      {editing && (
+        <ContactForm
+          value={editing}
+          saving={false}
+          title={book.contacts.some((x) => x.id === editing.id) ? "名簿の1件を直す" : "名簿に1件たす"}
+          onCancel={() => setEditing(null)}
+          onSave={saveContact}
+          onDelete={book.contacts.some((x) => x.id === editing.id) ? () => removeContact(editing) : undefined}
+        />
       )}
 
       {view === "records" && (
@@ -269,6 +347,14 @@ export function GiftsBoard() {
             )}
           </div>
 
+          {canManage && (
+            <div className="flex justify-end">
+              <Button size="sm" variant="outline" className="min-h-[40px] active:scale-95 transition-transform" onClick={() => setEditing({ ...blankContact(), sends: { ...emptySends(), [kind]: true } })}>
+                ＋ 送り先を1件たす
+              </Button>
+            </div>
+          )}
+
           {/* 行をつくる（院長と任された人） */}
           {toAdd.length > 0 && canManage && (
             <div className="rounded-xl border border-[#CCD8CA] bg-[#EFF3EE] p-3 text-sm text-gray-800">
@@ -276,7 +362,6 @@ export function GiftsBoard() {
               <Button
                 size="sm"
                 className="ml-2"
-                disabled={busy}
                 onClick={() => saveBook({ ...book, records: [...book.records, ...toAdd] }, `${toAdd.length}件の行をつくりました`)}
               >
                 {year}年の行をつくる
@@ -330,10 +415,26 @@ export function GiftsBoard() {
                             </p>
                           )}
                           {r.memo && <p className="mt-0.5 text-xs text-amber-700">📝 {r.memo}</p>}
+                          {canManage && (
+                            <div className="mt-1.5 flex flex-wrap gap-3 text-xs">
+                              {c && (
+                                <button type="button" onClick={() => setEditing(c)} className="min-h-[32px] text-[#5F735D] underline underline-offset-2 active:opacity-60">
+                                  宛先・住所を直す
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => removeRecord(r, c ? addressee(c) : "この方")}
+                                className="min-h-[32px] text-gray-500 underline underline-offset-2 active:opacity-60"
+                              >
+                                この年から外す
+                              </button>
+                            </div>
+                          )}
                         </div>
                         <div className="flex shrink-0 flex-col gap-1.5 sm:flex-row">
-                          <ToggleButton on={r.sent} label="送った" onClick={() => void tick(r, "sent")} />
-                          <ToggleButton on={r.received} label={goods ? "いただいた" : "届いた"} onClick={() => void tick(r, "received")} />
+                          <ToggleButton on={r.sent} label="送った" onClick={() => tick(r, "sent")} />
+                          <ToggleButton on={r.received} label={goods ? "いただいた" : "届いた"} onClick={() => tick(r, "received")} />
                         </div>
                       </div>
                       {canManage && (
@@ -387,7 +488,6 @@ export function GiftsBoard() {
               <Button
                 className="ml-2"
                 size="sm"
-                disabled={busy}
                 onClick={() => saveBook({ ...book, contacts: SEED_CONTACTS.map((c) => ({ ...c, id: newId("gc") })) }, "表の11件を取り込みました")}
               >
                 表の11件を取り込む
@@ -403,18 +503,6 @@ export function GiftsBoard() {
             )}
           </div>
 
-          {editing && (
-            <ContactForm
-              value={editing}
-              saving={busy}
-              onCancel={() => setEditing(null)}
-              onSave={async (c) => {
-                const exists = book.contacts.some((x) => x.id === c.id);
-                const next = { ...book, contacts: exists ? book.contacts.map((x) => (x.id === c.id ? c : x)) : [...book.contacts, c] };
-                if (await saveBook(next, "保存しました")) setEditing(null);
-              }}
-            />
-          )}
 
           <ul className="space-y-2">
             {book.contacts
@@ -458,6 +546,26 @@ export function GiftsBoard() {
           {!canManage && <p className="text-xs text-gray-500">名簿を直すのは、院長と担当の人です。まちがいに気づいたら、担当の人に伝えてください。</p>}
         </section>
       )}
+      {/* 第43便: 保存のようす（押したことが分かるように） */}
+      {status !== "idle" && (
+        <div className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2" role="status" aria-live="polite" data-gift-status>
+          {status === "saving" && (
+            <span className="flex items-center gap-2 rounded-full bg-gray-800 px-4 py-2 text-sm text-white shadow-lg">
+              <span className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden="true" />
+              保存中…
+            </span>
+          )}
+          {status === "saved" && <span className="rounded-full bg-[#5F735D] px-4 py-2 text-sm text-white shadow-lg">✓ {statusText}</span>}
+          {status === "error" && (
+            <span className="flex items-center gap-3 rounded-full bg-rose-700 px-4 py-2 text-sm text-white shadow-lg">
+              {statusText}
+              <button type="button" className="rounded-full bg-white/20 px-3 py-1 text-xs active:scale-95" onClick={() => (pendingRef.current ? void flush() : void load())}>
+                もう一度
+              </button>
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -468,7 +576,7 @@ function ToggleButton({ on, label, onClick }: { on: boolean; label: string; onCl
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      className={`min-h-[44px] min-w-[5.5rem] rounded-full px-3 text-sm font-medium transition-colors ${
+      className={`min-h-[44px] min-w-[5.5rem] rounded-full px-3 text-sm font-medium transition-all active:scale-95 ${
         on ? "bg-[#5F735D] text-white" : "border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
       }`}
     >

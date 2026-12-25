@@ -11,11 +11,16 @@ export function ContactForm({
   saving,
   onSave,
   onCancel,
+  onDelete,
+  title,
 }: {
   value: GiftContact;
   saving: boolean;
   onSave: (c: GiftContact) => void;
   onCancel: () => void;
+  /** 第43便: 名簿から消す（あるときだけボタンを出す） */
+  onDelete?: () => void;
+  title?: string;
 }) {
   const [c, setC] = useState<GiftContact>(value);
   const set = (patch: Partial<GiftContact>) => setC((p) => ({ ...p, ...patch }));
@@ -26,7 +31,8 @@ export function ContactForm({
     </label>
   );
   return (
-    <div className="space-y-3 rounded-xl border border-teal-300 bg-white p-4" data-gift-contact-form>
+    <div className="space-y-3 rounded-xl border-2 border-[#5F735D] bg-white p-4 shadow-sm" data-gift-contact-form>
+      {title && <p className="text-base font-bold text-gray-900">{title}</p>}
       <div className="grid gap-2 sm:grid-cols-3">
         <label className="block text-xs text-slate-600">
           区分
@@ -72,13 +78,22 @@ export function ContactForm({
           今はおつきあいなし
         </label>
       </div>
-      <div className="flex gap-2">
-        <Button disabled={saving} onClick={() => onSave(c)}>
-          保存する
+      <div className="flex flex-wrap items-center gap-2">
+        <Button className="min-h-[44px] px-6 active:scale-95 transition-transform" disabled={saving || (!c.org.trim() && !c.name.trim())} onClick={() => onSave(c)}>
+          {saving ? "保存中…" : "保存する"}
         </Button>
-        <Button variant="outline" onClick={onCancel}>
+        <Button variant="outline" className="min-h-[44px] active:scale-95 transition-transform" onClick={onCancel}>
           やめる
         </Button>
+        {onDelete && (
+          <button
+            type="button"
+            onClick={onDelete}
+            className="ml-auto min-h-[44px] rounded-md px-3 text-sm text-rose-700 hover:bg-rose-50 active:scale-95 transition-transform"
+          >
+            名簿から消す
+          </button>
+        )}
       </div>
     </div>
   );
