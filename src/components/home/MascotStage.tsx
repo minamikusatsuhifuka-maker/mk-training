@@ -256,7 +256,7 @@ export function MascotStage() {
             setLineIdx((i) => i + 1);
             if (!sleeping) setJump((n) => n + 1);
           }}
-          className="absolute left-3 right-3 top-3 rounded-xl bg-white px-3 py-2 text-left text-sm text-gray-800 shadow-sm"
+          className="absolute left-3 top-3 w-fit max-w-[calc(100%-1.5rem)] rounded-xl bg-white/95 px-3 py-2 text-left text-sm text-gray-800 shadow-sm"
           aria-live="polite"
           title="押すと次のひとこと"
         >

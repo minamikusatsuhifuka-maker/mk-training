@@ -102,7 +102,7 @@ export function GardenScene({ level, season = "spring" }: { level: number; seaso
       ))}
       {/* クリスマス：ツリー・星・プレゼント */}
       {season === "xmas" && (
-        <g transform="translate(125 0)">
+        <g transform="translate(200 158) scale(0.62) translate(-75 -158)">
           <rect x="72" y="146" width="7" height="12" fill="#8C6B55" />
           <polygon points="75,96 52,132 98,132" fill="#5E8A68" />
           <polygon points="75,108 48,150 102,150" fill="#6A9873" />
