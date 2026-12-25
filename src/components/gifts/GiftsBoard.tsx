@@ -18,7 +18,6 @@ import {
   lastYear,
   newId,
   rowsToAdd,
-  listFor,
   listCsv,
   listPrintHtml,
   safeShopUrl,
@@ -89,6 +88,8 @@ export function GiftsBoard() {
   const [msg, setMsg] = useState("");
   const [editing, setEditing] = useState<GiftContact | null>(null);
   const [shopEdit, setShopEdit] = useState(false);
+  // 第48便: 名簿を「送る種類」でしぼる（院内で書くときの送り先リスト）
+  const [listKind, setListKind] = useState<GiftKind | "all">("all");
   const [shopLabel, setShopLabel] = useState("");
   const [shopUrl, setShopUrl] = useState("");
 
@@ -243,6 +244,33 @@ export function GiftsBoard() {
     setKind(k);
     setYear(currentYearFor(k));
     setShow("all");
+  };
+
+  /** 第48便: 送り先リストを印刷・ファイルにする（名簿の画面から） */
+  const printList = (list: GiftContact[], title: string) => {
+    const f = document.createElement("iframe");
+    f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+    document.body.appendChild(f);
+    const d = f.contentDocument;
+    if (!d || !f.contentWindow) return f.remove();
+    d.open();
+    d.write(listPrintHtml(list, title));
+    d.close();
+    setTimeout(() => {
+      f.contentWindow?.focus();
+      f.contentWindow?.print();
+      setTimeout(() => f.remove(), 1000);
+    }, 300);
+  };
+  const downloadList = (list: GiftContact[], title: string) => {
+    const url = URL.createObjectURL(new Blob([listCsv(list)], { type: "text/csv;charset=utf-8" }));
+    const el = document.createElement("a");
+    el.href = url;
+    el.download = `${title}.csv`;
+    el.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setStatus("saved");
+    setStatusText("ファイルを保存しました");
   };
 
   const setLocal = (id: string, patch: Partial<GiftRecord>) =>
@@ -429,58 +457,6 @@ export function GiftsBoard() {
             </div>
           )}
 
-          {/* 第47便: 送り先リストをつくる（印刷・宛名印刷ソフト用） */}
-          {(() => {
-            const list = listFor(book, year, kind);
-            if (list.length === 0) return null;
-            const missing = list.filter((c) => !c.zip || !c.address).length;
-            const title = `${year}年 ${giftKindLabel(kind)} 送り先リスト`;
-            const print = () => {
-              const f = document.createElement("iframe");
-              f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
-              document.body.appendChild(f);
-              const d = f.contentDocument;
-              if (!d || !f.contentWindow) return f.remove();
-              d.open();
-              d.write(listPrintHtml(list, title));
-              d.close();
-              setTimeout(() => {
-                f.contentWindow?.focus();
-                f.contentWindow?.print();
-                setTimeout(() => f.remove(), 1000);
-              }, 300);
-            };
-            const download = () => {
-              const url = URL.createObjectURL(new Blob([listCsv(list)], { type: "text/csv;charset=utf-8" }));
-              const a = document.createElement("a");
-              a.href = url;
-              a.download = `${title}.csv`;
-              a.click();
-              setTimeout(() => URL.revokeObjectURL(url), 1000);
-              setStatus("saved");
-              setStatusText("ファイルを保存しました");
-            };
-            return (
-              <div className="rounded-xl border border-gray-200 bg-white p-3 space-y-2" data-gifts-list>
-                <p className="text-sm font-semibold text-gray-900">
-                  📝 {title}（{list.length}件）
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <Button size="sm" className="min-h-[40px] active:scale-95 transition-transform" onClick={print}>
-                    🖨 リストを印刷する
-                  </Button>
-                  <Button size="sm" variant="outline" className="min-h-[40px] active:scale-95 transition-transform" onClick={download}>
-                    ⬇ 宛名印刷用のファイル（Excelでも開けます）
-                  </Button>
-                </div>
-                <p className="text-xs text-gray-600">
-                  ファイルは、はがきデザインキット・筆まめなどの宛名印刷に読み込めます。
-                  {missing > 0 && <span className="ml-1 font-medium text-red-700">郵便番号か住所がない方が{missing}件あります（「📇 名簿」で直せます）。</span>}
-                </p>
-              </div>
-            );
-          })()}
-
           {/* 行をつくる（院長と任された人） */}
           {toAdd.length > 0 && canManage && (
             <div className="rounded-xl border border-[#CCD8CA] bg-[#EFF3EE] p-3 text-sm text-gray-800">
@@ -620,6 +596,49 @@ export function GiftsBoard() {
               </Button>
             </div>
           )}
+          {/* 第48便: 送る種類でしぼる → そのまま院内で書く送り先リストになる */}
+          <div className="flex flex-wrap gap-2" role="group" aria-label="送る種類でしぼる">
+            {([["all", "すべて"], ...GIFT_KINDS.map((k) => [k.id, `${KIND_LOOK[k.id].icon} ${k.label}`])] as [GiftKind | "all", string][]).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setListKind(k)}
+                aria-pressed={listKind === k}
+                className={`min-h-[40px] rounded-full px-4 text-sm active:scale-95 transition-transform ${listKind === k ? "bg-[#5F735D] font-semibold text-white" : "border border-gray-300 bg-white text-gray-700"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {listKind !== "all" &&
+            (() => {
+              const list = book.contacts
+                .filter((c) => c.sends[listKind] && !c.archived)
+                .sort((x, y) => (x.kana || x.org || x.name).localeCompare(y.kana || y.org || y.name, "ja"));
+              const missing = list.filter((c) => !c.zip || !c.address).length;
+              const title = `${giftKindLabel(listKind)} 送り先リスト`;
+              return (
+                <div className="rounded-xl border border-[#CCD8CA] bg-[#EFF3EE] p-3 space-y-2" data-gifts-list>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-gray-900">
+                      📝 {giftKindLabel(listKind)}を送る方：{list.length}件
+                    </p>
+                    {list.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        <Button size="sm" className="min-h-[40px] active:scale-95 transition-transform" onClick={() => printList(list, title)}>
+                          🖨 印刷
+                        </Button>
+                        <Button size="sm" variant="outline" className="min-h-[40px] bg-white active:scale-95 transition-transform" onClick={() => downloadList(list, title)}>
+                          ⬇ 宛名印刷用ファイル
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                  {missing > 0 && <p className="text-xs font-medium text-red-700">郵便番号か住所がない方が{missing}件あります。下の「直す」から入れられます。</p>}
+                  {list.length === 0 && <p className="text-xs text-gray-600">まだいません。「直す」で、送る種類に印をつけてください。</p>}
+                </div>
+              );
+            })()}
           <div className="flex flex-wrap items-center gap-2">
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="名前・会社・住所でさがす" className="h-9 max-w-xs text-sm" />
             {canManage && (
@@ -632,6 +651,7 @@ export function GiftsBoard() {
 
           <ul className="space-y-2">
             {book.contacts
+              .filter((c) => listKind === "all" || (c.sends[listKind] && !c.archived))
               .filter((c) => match(c) || (q.trim() && `${c.address}${c.memo}`.includes(q.trim())))
               .sort((a, b) => Number(a.archived) - Number(b.archived))
               .map((c) => {
