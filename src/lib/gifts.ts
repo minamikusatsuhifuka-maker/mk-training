@@ -168,3 +168,52 @@ export const SEED_CONTACTS: Omit<GiftContact, "id">[] = [
   sends: { nenga: true, shochu: true, oseibo: false, ochugen: false },
   archived: false,
 }));
+
+// ─── 第47便: 年賀状などの「送り先リスト」をつくる（印刷・宛名印刷ソフト用のファイル） ───
+
+/** その年・種類で送る方（記録の行がある人＋名簿で印がついている人。おつきあいのない人は外す）。会社・お名前の順 */
+export function listFor(book: GiftBook, year: number, kind: GiftKind): GiftContact[] {
+  const ids = new Set(book.records.filter((r) => r.year === year && r.kind === kind).map((r) => r.contactId));
+  for (const c of book.contacts) if (c.sends[kind]) ids.add(c.id);
+  return book.contacts
+    .filter((c) => ids.has(c.id) && !c.archived)
+    .sort((a, b) => (a.kana || a.org || a.name).localeCompare(b.kana || b.org || b.name, "ja"));
+}
+
+const csvCell = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+
+/** 宛名印刷ソフト（はがきデザインキット・筆まめ など）に読み込める表（Excelでも開ける） */
+export function listCsv(list: GiftContact[]): string {
+  const head = ["郵便番号", "住所", "会社名", "部署・役職", "氏名", "敬称", "電話", "メモ"];
+  const rows = list.map((c) => [
+    c.zip,
+    c.address,
+    c.org,
+    c.dept,
+    c.name,
+    c.name ? c.honorific || "様" : c.org ? c.honorific || "御中" : "",
+    c.tel,
+    c.memo.replace(/\s+/g, " "),
+  ]);
+  return "\uFEFF" + [head, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
+}
+
+const esc = (v: string) => v.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]!);
+
+/** 印刷用の送り先リスト（A4・チェック欄つき） */
+export function listPrintHtml(list: GiftContact[], title: string): string {
+  const rows = list
+    .map(
+      (c, i) => `<tr><td class="n">${i + 1}</td><td>${esc(addressee(c))}</td><td class="z">${c.zip ? "〒" + esc(c.zip) : '<span class="miss">未登録</span>'}</td><td>${
+        c.address ? esc(c.address) : '<span class="miss">住所 未登録</span>'
+      }</td><td class="c">□</td></tr>`,
+    )
+    .join("");
+  return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+@page{size:A4;margin:14mm}body{font-family:"Hiragino Sans","Noto Sans JP",sans-serif;color:#222;font-size:11pt}
+h1{font-size:15pt;margin:0 0 4px}p{margin:0 0 10px;font-size:9.5pt;color:#555}
+table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:5px 6px;vertical-align:top}
+th{background:#eee;font-size:9.5pt}.n{width:2em;text-align:right}.z{white-space:nowrap}.c{width:3em;text-align:center;font-size:13pt}.miss{color:#b00}
+tr{page-break-inside:avoid}</style></head><body><h1>${esc(title)}</h1><p>${list.length}件・済んだら□に✓</p>
+<table><thead><tr><th>#</th><th>宛名</th><th>郵便番号</th><th>住所</th><th>済</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
+}

@@ -18,6 +18,9 @@ import {
   lastYear,
   newId,
   rowsToAdd,
+  listFor,
+  listCsv,
+  listPrintHtml,
   type GiftBook,
   type GiftContact,
   type GiftKind,
@@ -354,6 +357,58 @@ export function GiftsBoard() {
               </Button>
             </div>
           )}
+
+          {/* 第47便: 送り先リストをつくる（印刷・宛名印刷ソフト用） */}
+          {(() => {
+            const list = listFor(book, year, kind);
+            if (list.length === 0) return null;
+            const missing = list.filter((c) => !c.zip || !c.address).length;
+            const title = `${year}年 ${giftKindLabel(kind)} 送り先リスト`;
+            const print = () => {
+              const f = document.createElement("iframe");
+              f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+              document.body.appendChild(f);
+              const d = f.contentDocument;
+              if (!d || !f.contentWindow) return f.remove();
+              d.open();
+              d.write(listPrintHtml(list, title));
+              d.close();
+              setTimeout(() => {
+                f.contentWindow?.focus();
+                f.contentWindow?.print();
+                setTimeout(() => f.remove(), 1000);
+              }, 300);
+            };
+            const download = () => {
+              const url = URL.createObjectURL(new Blob([listCsv(list)], { type: "text/csv;charset=utf-8" }));
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `${title}.csv`;
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(url), 1000);
+              setStatus("saved");
+              setStatusText("ファイルを保存しました");
+            };
+            return (
+              <div className="rounded-xl border border-gray-200 bg-white p-3 space-y-2" data-gifts-list>
+                <p className="text-sm font-semibold text-gray-900">
+                  📝 {title}（{list.length}件）
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" className="min-h-[40px] active:scale-95 transition-transform" onClick={print}>
+                    🖨 リストを印刷する
+                  </Button>
+                  <Button size="sm" variant="outline" className="min-h-[40px] active:scale-95 transition-transform" onClick={download}>
+                    ⬇ 宛名印刷用のファイル（Excelでも開けます）
+                  </Button>
+                </div>
+                <p className="text-xs text-gray-600">
+                  ファイルは、はがきデザインキット・筆まめなどの宛名印刷に読み込めます。
+                  {missing > 0 && <span className="ml-1 font-medium text-red-700">郵便番号か住所がない方が{missing}件あります（「📇 名簿」で直せます）。</span>}
+                </p>
+              </div>
+            );
+          })()}
 
           {/* 行をつくる（院長と任された人） */}
           {toAdd.length > 0 && canManage && (
