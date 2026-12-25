@@ -1,10 +1,11 @@
 "use client";
 
-// 第38便: 🎁 ごあいさつ・贈り物名簿（スタッフの画面と管理画面で同じもの）
+// 第38便→第49便: 📇 関係先の名簿（スタッフ以外で関わる方すべて。年賀状・お歳暮などの記録も）
 // - 見る・「送った」「届いた」を押す：ログインしているスタッフ全員
 // - 名簿を直す・その年の行をつくる・品物と金額：院長と任された人（canManage・サーバーでも判定）
 // 画面の作り：いちばん上で種類（年賀状・暑中見舞い・お歳暮・お中元）を大きく選ぶ → 年 → 進み具合 → 1件ずつのカード
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { loadStaffMembers } from "@/lib/staff-tasks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ContactForm } from "@/components/gifts/GiftContactForm";
@@ -59,7 +60,7 @@ function seasonKind(): GiftKind {
 function blankContact(): GiftContact {
   return {
     id: newId("gc"),
-    category: "取引先",
+    category: "取引先・業者",
     org: "",
     name: "",
     honorific: "様",
@@ -74,13 +75,17 @@ function blankContact(): GiftContact {
     memo: "",
     sends: emptySends(),
     archived: false,
+    whatFor: "",
+    howToContact: "",
+    staffInCharge: "",
+    past: [],
   };
 }
 
 export function GiftsBoard() {
   const [book, setBook] = useState<GiftBook | null>(null);
   const [canManage, setCanManage] = useState(false);
-  const [view, setView] = useState<View>("records");
+  const [view, setView] = useState<View>("contacts");
   const [kind, setKind] = useState<GiftKind>(() => seasonKind());
   const [year, setYear] = useState(() => currentYearFor(seasonKind()));
   const [show, setShow] = useState<Show>("all");
@@ -90,6 +95,18 @@ export function GiftsBoard() {
   const [shopEdit, setShopEdit] = useState(false);
   // 第48便: 名簿を「送る種類」でしぼる（院内で書くときの送り先リスト）
   const [listKind, setListKind] = useState<GiftKind | "all">("all");
+  // 第49便: 院内の担当でしぼる・担当の候補（スタッフ名簿）
+  const [staffFilter, setStaffFilter] = useState("");
+  const [staffNames, setStaffNames] = useState<string[]>([]);
+  useEffect(() => {
+    let alive = true;
+    loadStaffMembers()
+      .then((v) => alive && setStaffNames(v.filter((x) => typeof x === "string" && x.trim())))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
   const [shopLabel, setShopLabel] = useState("");
   const [shopUrl, setShopUrl] = useState("");
 
@@ -279,16 +296,16 @@ export function GiftsBoard() {
   return (
     <div className="mx-auto max-w-3xl space-y-4 pb-10" data-gifts-board>
       <header className="space-y-1">
-        <h1 className="text-xl font-bold text-gray-900">🎁 ごあいさつ・贈り物名簿</h1>
-        <p className="text-sm text-gray-600">年賀状・暑中見舞い・お歳暮・お中元を、だれに送ったか・届いたかをみんなで確かめる名簿です。</p>
+        <h1 className="text-xl font-bold text-gray-900">📇 関係先の名簿</h1>
+        <p className="text-sm text-gray-600">取引先・連携先・士業など、スタッフ以外で関わる方の名簿です。だれに・どう連絡するか、院内の担当、年賀状やお歳暮もここで分かります。</p>
       </header>
 
       {/* いちばん上：見るもの */}
       <div className="grid grid-cols-2 gap-2 rounded-full bg-gray-100 p-1 text-sm" role="tablist">
         {(
           [
-            ["records", "📮 送った記録"],
             ["contacts", `📇 名簿（${book.contacts.filter((c) => !c.archived).length}件）`],
+            ["records", "📮 年賀状・お歳暮の記録"],
           ] as [View, string][]
         ).map(([v, label]) => (
           <button
@@ -319,6 +336,7 @@ export function GiftsBoard() {
           onCancel={() => setEditing(null)}
           onSave={saveContact}
           onDelete={book.contacts.some((x) => x.id === editing.id) ? () => removeContact(editing) : undefined}
+          staffNames={staffNames}
         />
       )}
 
@@ -610,6 +628,17 @@ export function GiftsBoard() {
               </button>
             ))}
           </div>
+          {staffNames.length > 0 && (
+            <label className="flex items-center gap-2 text-sm text-gray-700">
+              院内の担当
+              <select value={staffFilter} onChange={(e) => setStaffFilter(e.target.value)} className="h-9 rounded-md border border-gray-300 bg-white px-2 text-sm">
+                <option value="">すべて</option>
+                {staffNames.map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+              </select>
+            </label>
+          )}
           {listKind !== "all" &&
             (() => {
               const list = book.contacts
@@ -652,7 +681,8 @@ export function GiftsBoard() {
           <ul className="space-y-2">
             {book.contacts
               .filter((c) => listKind === "all" || (c.sends[listKind] && !c.archived))
-              .filter((c) => match(c) || (q.trim() && `${c.address}${c.memo}`.includes(q.trim())))
+              .filter((c) => !staffFilter || c.staffInCharge === staffFilter)
+              .filter((c) => match(c) || (q.trim() && `${c.address}${c.memo}${c.whatFor}${c.staffInCharge}${c.past.map((x) => x.name).join("")}`.includes(q.trim())))
               .sort((a, b) => Number(a.archived) - Number(b.archived))
               .map((c) => {
                 const last = lastYear(book.records, c.id, null, "sent");
@@ -662,11 +692,36 @@ export function GiftsBoard() {
                       <div className="min-w-0">
                         <p className="text-[11px] text-gray-500">{c.category}{c.archived ? "・今はおつきあいなし" : ""}</p>
                         <p className="font-medium text-gray-900">{addressee(c) || "（宛名なし）"}</p>
+                        {c.whatFor && <p className="text-xs text-gray-700">{c.whatFor}</p>}
+                        <p className="mt-0.5 flex flex-wrap gap-x-3 text-sm">
+                          {c.tel && (
+                            <a href={`tel:${c.tel.replace(/[^\d+]/g, "")}`} className="text-[#3C4F3D] underline underline-offset-2">
+                              ☎ {c.tel}
+                            </a>
+                          )}
+                          {c.mobile && (
+                            <a href={`tel:${c.mobile.replace(/[^\d+]/g, "")}`} className="text-[#3C4F3D] underline underline-offset-2">
+                              📱 {c.mobile}
+                            </a>
+                          )}
+                          {c.email && (
+                            <a href={`mailto:${c.email}`} className="text-[#3C4F3D] underline underline-offset-2">
+                              ✉ {c.email}
+                            </a>
+                          )}
+                        </p>
+                        {c.howToContact && <p className="text-xs text-gray-700">連絡のしかた：{c.howToContact}</p>}
                         <p className="text-xs text-gray-600">
                           {c.zip && `〒${c.zip} `}
                           {c.address || "住所：まだありません"}
-                          {c.tel && `　☎ ${c.tel}`}
                         </p>
+                        {c.past.length > 0 && (
+                          <p className="text-[11px] text-gray-500">
+                            前の担当：{c.past[0].name || c.past[0].dept}
+                            {c.past[0].until && `（〜${c.past[0].until}）`}
+                            {c.past.length > 1 && ` ほか${c.past.length - 1}人`}
+                          </p>
+                        )}
                         {c.memo && <p className="mt-0.5 text-xs text-amber-700">{c.memo}</p>}
                         <div className="mt-1 flex flex-wrap gap-1">
                           {GIFT_KINDS.filter((k) => c.sends[k.id]).map((k) => (
@@ -677,7 +732,10 @@ export function GiftsBoard() {
                         </div>
                       </div>
                       <div className="flex flex-col items-end gap-1">
-                        <span className="text-[11px] text-gray-500">{last ? `最後に送った年：${last}` : "まだ送った記録なし"}</span>
+                        <span className={`rounded-full px-2 py-0.5 text-[11px] ${c.staffInCharge ? "bg-[#EFF3EE] font-medium text-[#3C4F3D]" : "bg-gray-100 text-gray-500"}`}>
+                          院内の担当：{c.staffInCharge || "未定"}
+                        </span>
+                        {last && <span className="text-[11px] text-gray-500">最後に送った年：{last}</span>}
                         {canManage && (
                           <Button size="sm" variant="outline" onClick={() => setEditing(c)}>
                             直す

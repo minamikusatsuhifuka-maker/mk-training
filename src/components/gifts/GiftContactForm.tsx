@@ -1,10 +1,10 @@
 "use client";
 
-// 第37便: ごあいさつ・贈り物名簿の1件を入れる・直す欄（院長と任された人だけが使う）
+// 第37便→第49便: 関係先の名簿の1件を入れる・直す欄（院長と任された人だけが使う）
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { GIFT_CATEGORIES, GIFT_KINDS, HONORIFICS, type GiftContact } from "@/lib/gifts";
+import { GIFT_CATEGORIES, GIFT_KINDS, HONORIFICS, handOver, type GiftContact } from "@/lib/gifts";
 
 export function ContactForm({
   value,
@@ -13,8 +13,11 @@ export function ContactForm({
   onCancel,
   onDelete,
   title,
+  staffNames = [],
 }: {
   value: GiftContact;
+  /** 第49便: 院内の担当の候補（スタッフ名簿） */
+  staffNames?: string[];
   saving: boolean;
   onSave: (c: GiftContact) => void;
   onCancel: () => void;
@@ -23,6 +26,7 @@ export function ContactForm({
   title?: string;
 }) {
   const [c, setC] = useState<GiftContact>(value);
+  const [handed, setHanded] = useState(false);
   const set = (patch: Partial<GiftContact>) => setC((p) => ({ ...p, ...patch }));
   // 第44便: 名簿の写真の読み取り・郵便番号から住所
   const [scan, setScan] = useState<"idle" | "busy" | "done" | "error">("idle");
@@ -134,7 +138,8 @@ export function ContactForm({
         <label className="block text-xs text-slate-600">
           区分
           <select value={c.category} onChange={(e) => set({ category: e.target.value })} className="mt-0.5 h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-sm">
-            {GIFT_CATEGORIES.map((x) => (
+            {(GIFT_CATEGORIES as readonly string[]).includes(c.category) || !c.category ? null : <option>{c.category}</option>}
+            {GIFT_CATEGORIES.filter((x) => x !== "取引先" && x !== "団体").map((x) => (
               <option key={x}>{x}</option>
             ))}
           </select>
@@ -168,8 +173,54 @@ export function ContactForm({
         </label>
         <div className="sm:col-span-2">{field("メモ（出会ったきっかけ・確認ごと）", "memo")}</div>
       </div>
+
+      {/* 第49便: だれに・どう連絡するか（院内の担当・先方の担当の移り変わり） */}
+      <div className="grid gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-3">
+        {field("どんなことでお世話になっている方か", "whatFor", "例：薬の卸・注文、税務、機器の保守")}
+        <label className="block text-xs text-slate-600">
+          院内の担当
+          <select value={c.staffInCharge} onChange={(e) => set({ staffInCharge: e.target.value })} className="mt-0.5 h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-sm">
+            <option value="">（決めていない）</option>
+            {c.staffInCharge && !staffNames.includes(c.staffInCharge) && <option>{c.staffInCharge}</option>}
+            {staffNames.map((n) => (
+              <option key={n}>{n}</option>
+            ))}
+          </select>
+        </label>
+        {field("連絡のしかた", "howToContact", "例：注文はFAX、急ぎは携帯")}
+        {value.name && !handed && (
+          <div className="sm:col-span-3">
+            <button
+              type="button"
+              onClick={() => {
+                setC((p) => handOver(p, new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" })));
+                setHanded(true);
+              }}
+              className="min-h-[40px] rounded-full border border-[#5F735D] bg-white px-4 text-sm text-[#3C4F3D] active:scale-95 transition-transform"
+            >
+              🔁 先方の担当の方が変わった
+            </button>
+            <span className="ml-2 text-[11px] text-slate-500">今の {value.name} 様を「前の担当」に残して、新しい方を入れる欄を空けます（会社の住所・電話はそのまま）</span>
+          </div>
+        )}
+        {handed && <p className="sm:col-span-3 text-xs font-medium text-[#3C4F3D]">上の「お名前・部署・携帯・メール」に新しい方を入れて、保存してください。名刺の写真からも入れられます。</p>}
+        {c.past.length > 0 && (
+          <details className="sm:col-span-3 text-xs text-slate-600">
+            <summary className="cursor-pointer">前の担当（{c.past.length}人）</summary>
+            <ul className="mt-1 space-y-0.5">
+              {c.past.map((x, i) => (
+                <li key={i}>
+                  {x.until && `〜${x.until}　`}
+                  {[x.dept, x.name && `${x.name} 様`].filter(Boolean).join(" ")}
+                  {x.memo && `（${x.memo}）`}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </div>
       <div className="flex flex-wrap gap-3 text-sm">
-        <span className="text-xs text-slate-600">送る：</span>
+        <span className="text-xs text-slate-600">年賀状・お歳暮など（送る方だけ印）：</span>
         {GIFT_KINDS.map((k) => (
           <label key={k.id} className="inline-flex items-center gap-1">
             <input type="checkbox" className="h-4 w-4" checked={c.sends[k.id]} onChange={(e) => set({ sends: { ...c.sends, [k.id]: e.target.checked } })} />

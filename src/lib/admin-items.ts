@@ -105,7 +105,7 @@ export const ADMIN_ITEMS: readonly AdminItem[] = [
   { key: "operations", label: "📋 業務チェック管理", href: "/admin/operations", delegable: true, reason: "業務手順", contentPrefixes: ["operations_"] },
   { key: "staff-members", label: "👥 スタッフ管理", href: "/admin/staff-members", delegable: true, reason: "名簿（タスクの担当者候補・個人シートの入口）と氏名の変更（氏名のみ・連絡先は含まない）", contentKeys: ["staff_members"] },
   // 第37便: 年賀状・暑中見舞い・お歳暮・お中元の名簿と毎年の記録（マルチタスク業務）。取引先の住所が入るため任された人だけ
-  { key: "gifts", label: "🎁 ごあいさつ・贈り物名簿", href: "/admin/gifts", delegable: true, reason: "年賀状・暑中見舞い・お歳暮・お中元の送付先と記録" },
+  { key: "gifts", label: "📇 関係先の名簿（取引先・年賀状）", href: "/admin/gifts", delegable: true, reason: "スタッフ以外で関わる方（取引先・連携先・士業など）の連絡先・院内の担当・先方の担当の移り変わりと、年賀状・暑中見舞い・お歳暮・お中元の記録" },
   { key: "task-categories", label: "🏷️ タスクの設定（分類・リンク）", href: "/admin/task-categories", delegable: true, reason: "タスクの分類と、あわせて使う場所のリンク", contentKeys: ["task_category_config", "task_related_links"] },
   // 197: 1on1の事前アンケートの質問。1on1は「個人の記録」の系統なので院長のみ（183 B-2・/admin/portal の🤝1on1タブと同じ扱い）
   {

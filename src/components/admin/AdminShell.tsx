@@ -54,7 +54,7 @@ const extra = (key: string): MenuItemLike => EXTRA_MENU_ITEMS.find((i) => i.key 
 /** 第46便: メニューを探すときに、名前のほかに当てる言葉（説明＋よく使う言い方） */
 const SEARCH_WORDS: Record<string, string> = {
   ...Object.fromEntries(ADMIN_ITEMS.map((i) => [i.key, i.reason])),
-  gifts: "年賀状 暑中見舞い お歳暮 お中元 名簿 名刺 住所 送り先 取引先 ごあいさつ",
+  gifts: "関係先 取引先 業者 連絡先 担当 年賀状 暑中見舞い お歳暮 お中元 名簿 名刺 住所 送り先 ごあいさつ 贈り物",
   "staff-members": "スタッフ 名簿 職員 入職 退職 個人シート",
   "x:staff-contacts": "住所 電話 緊急連絡先",
   "x:doc-tasks": "書類 手続き",

@@ -16,7 +16,11 @@ export const isGiftKind = (v: unknown): v is GiftKind => GIFT_KINDS.some((k) => 
 export const giftKindLabel = (k: GiftKind) => GIFT_KINDS.find((x) => x.id === k)?.label ?? k;
 export const isGoods = (k: GiftKind) => GIFT_KINDS.find((x) => x.id === k)?.gift === true;
 
-export const GIFT_CATEGORIES = ["金融機関", "コンサル・経営", "取引先", "医療連携", "団体", "士業", "その他"] as const;
+// 第49便: スタッフ以外で関わるすべての方の名簿に（区分を広げた。前の区分の値もそのまま使える）
+export const GIFT_CATEGORIES = ["取引先・業者", "医療連携", "金融機関", "士業", "コンサル・経営", "団体・行政", "設備・保守", "取引先", "団体", "その他"] as const;
+
+/** 第49便: 先方の前の担当（担当が変わったときに残す） */
+export type PastPerson = { name: string; dept: string; until: string; memo: string };
 export const HONORIFICS = ["様", "御中", "先生"] as const;
 
 export type GiftContact = {
@@ -36,6 +40,11 @@ export type GiftContact = {
   memo: string;
   sends: Record<GiftKind, boolean>;
   archived: boolean; // 今はおつきあいがない（名簿には残す）
+  // 第49便
+  whatFor: string; // どんなことでお世話になっている方か（例：薬の卸・注文）
+  howToContact: string; // 連絡のしかた（例：注文はFAX、急ぎは携帯）
+  staffInCharge: string; // 院内の担当（スタッフ名簿の名前）
+  past: PastPerson[]; // 先方の前の担当
 };
 
 export type GiftRecord = {
@@ -110,6 +119,16 @@ export function normalizeContact(v: unknown): GiftContact | null {
     memo: str(o.memo, 1000),
     sends,
     archived: o.archived === true,
+    whatFor: str(o.whatFor, 200),
+    howToContact: str(o.howToContact, 300),
+    staffInCharge: str(o.staffInCharge, 60),
+    past: (Array.isArray(o.past) ? o.past : [])
+      .map((x) => {
+        const q = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
+        return { name: str(q.name, 60), dept: str(q.dept, 120), until: /^\d{4}-\d{2}-\d{2}$/.test(str(q.until, 10)) ? str(q.until, 10) : "", memo: str(q.memo, 300) };
+      })
+      .filter((x) => x.name || x.dept)
+      .slice(0, 30),
   };
 }
 
@@ -191,7 +210,26 @@ export const SEED_CONTACTS: Omit<GiftContact, "id">[] = [
   memo,
   sends: { nenga: true, shochu: true, oseibo: false, ochugen: false },
   archived: false,
+  whatFor: "",
+  howToContact: "",
+  staffInCharge: "",
+  past: [],
 }));
+
+/** 第49便: 先方の担当が変わった — 今の方を「前の担当」に移し、新しい方を入れる欄を空ける（会社の電話・住所はそのまま） */
+export function handOver(c: GiftContact, today: string): GiftContact {
+  if (!c.name && !c.dept) return c;
+  return {
+    ...c,
+    past: [{ name: c.name, dept: c.dept, until: today, memo: [c.mobile, c.email].filter(Boolean).join(" ") }, ...c.past].slice(0, 30),
+    name: "",
+    kana: "",
+    dept: "",
+    mobile: "",
+    email: "",
+    cardDate: "",
+  };
+}
 
 // ─── 第47便: 年賀状などの「送り先リスト」をつくる（印刷・宛名印刷ソフト用のファイル） ───
 
