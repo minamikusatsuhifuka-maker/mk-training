@@ -270,7 +270,6 @@ export function AdminShell({
       <>
         {searchBox}
         {menu.top && link(menu.top)}
-        {menu.setup && link(menu.setup)}
         <div className="pb-2 mb-1 border-b border-slate-700" data-admin-favorites>
           <div className="flex items-center justify-between px-2 py-1.5">
             <span className="text-xs font-semibold text-teal-300">
@@ -314,6 +313,8 @@ export function AdminShell({
             <div className="space-y-1 pl-1">{g.items.map(link)}</div>
           </details>
         ))}
+        {/* 第46便: 設定の入口は、ふつうの管理画面と同じく、いちばん下に */}
+        {menu.setup && <div className="mt-2 border-t border-slate-700 pt-2">{link(menu.setup)}</div>}
       </>
     );
   };
