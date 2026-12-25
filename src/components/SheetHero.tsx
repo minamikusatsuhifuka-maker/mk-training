@@ -12,6 +12,7 @@ import { SHEET_COLORS, sheetColorStyle, type SheetColor, type SheetTheme } from 
 import { CharacterSVG, MotionCharacter } from "@/components/CharacterNotification";
 import { CHARACTER_CHOICES, loadCharacterOrderedChoices, type CharacterChoice } from "@/lib/character-order";
 import { autoMascotForYm, currentYm, loadMascotDuty } from "@/lib/mascot-duty";
+import { PortalDog } from "@/components/portal-dog/PortalDog";
 import type { CharacterSvgType } from "@/types/portal";
 
 // 押したときに話すひとこと（ブックと学びの3ステップから）
@@ -64,7 +65,7 @@ export function SheetHero({
   }, []);
 
   const type: CharacterSvgType = theme.character || duty;
-  const label = choices.find((x) => x.type === type)?.label ?? "";
+  const label = theme.character ? (choices.find((x) => x.type === type)?.label ?? "") : "";
   const said = tap < 0 ? message : TAP_LINES[tap % TAP_LINES.length];
   const onTap = () => {
     setTap((t) => t + 1);
@@ -83,7 +84,7 @@ export function SheetHero({
         >
           {/* 押したときは一度大きく跳ねる（key を変えてアニメーションをやり直す） */}
           <div key={bounce} style={bounce > 0 ? { animation: "sheetHeroJump 0.5s ease-out" } : undefined}>
-            <MotionCharacter svgType={type} size={68} />
+            {theme.character ? <MotionCharacter svgType={type} size={68} /> : <PortalDog size={64} label="当院のチワワ" />}
           </div>
         </button>
         <div className="min-w-0 flex-1">
@@ -135,8 +136,8 @@ export function SheetHero({
                 onClick={() => onTheme({ ...theme, character: "" })}
                 className={`flex flex-col items-center rounded-xl border p-1.5 ${theme.character === "" ? "border-2 border-[var(--sheet-btn)] bg-[var(--sheet-band)]" : "border-gray-100 hover:bg-gray-50"}`}
               >
-                <CharacterSVG type={duty} size={44} />
-                <span className="text-[11px] leading-tight text-gray-700">今月の当番</span>
+                <PortalDog size={40} label="当院のチワワ" />
+                <span className="text-[11px] leading-tight text-gray-700">当院のチワワ</span>
               </button>
               {choices.map((ch) => {
                 const on = ch.type === theme.character;

@@ -513,34 +513,46 @@ html, body {
   [data-mascot-stage] * { animation: none !important; transition: none !important; }
 }
 
-/* 第50便: ポータルのシンボル犬（PortalDog）の動き */
+/* 第50便→第53便: ポータルのシンボル犬（PortalDog）の動き。歩く・かぐ・伏せは横向き */
 .pd-root svg g { transform-box: view-box; }
 .pd-eyes { transform-origin: 50px 60px; animation: pdBlink 4.2s infinite; }
-.pd-tail { transform-origin: 64px 112px; animation: pdWag 0.5s ease-in-out infinite alternate; }
-.pd-head { transform-origin: 50px 84px; animation: pdBreathe 3s ease-in-out infinite; }
-.pd-body { transform-origin: 50px 124px; animation: pdBody 3s ease-in-out infinite; }
+.pd-tail { animation: pdWag 0.5s ease-in-out infinite alternate; }
+.pd-head { animation: pdBreathe 3s ease-in-out infinite; }
+.pd-body { animation: pdBody 3s ease-in-out infinite; }
 .pd-ear-l { transform-origin: 38px 40px; animation: pdEar 5.5s infinite; }
 .pd-ear-r { transform-origin: 62px 40px; animation: pdEar 7s 1.3s infinite; }
-.pd-walk .pd-leg-a { animation: pdStep 0.42s ease-in-out infinite alternate; }
-.pd-walk .pd-leg-b { animation: pdStep 0.42s ease-in-out infinite alternate-reverse; }
-.pd-walk .pd-head { animation: pdNod 0.42s ease-in-out infinite alternate; }
-.pd-walk .pd-tail { animation-duration: 0.3s; }
+/* 歩く：対角の足が2本ずつ前後に振れる・体が小さく上下・頭も少しゆれる */
+.pd-walk .pd-leg-a { animation: pdGait 0.46s ease-in-out infinite alternate; }
+.pd-walk .pd-leg-b { animation: pdGait 0.46s ease-in-out infinite alternate-reverse; }
+.pd-walk .pd-body-side { animation: pdTrot 0.23s ease-in-out infinite alternate; }
+.pd-walk .pd-head { animation: pdNod 0.46s ease-in-out infinite alternate; }
+.pd-walk .pd-tail { animation-duration: 0.32s; }
+/* においをかぐ：頭を下げて、くんくん */
+.pd-sniff .pd-head-side { animation: pdSniffHead 0.9s ease-in-out infinite; }
+.pd-sniff .pd-tail { animation-duration: 0.25s; }
+g.pd-sniff { animation: pdFloat 1.2s ease-out infinite; }
+/* 伏せ：ゆっくり呼吸して眠る */
+.pd-lie .pd-body { animation: pdBody 3.6s ease-in-out infinite; }
+.pd-lie .pd-head { animation: pdBreathe 3.6s ease-in-out infinite; }
+.pd-lie .pd-eyes, .pd-lie .pd-tail, .pd-lie .pd-ear { animation: none; }
+.pd-lie .pd-zz { animation: pdZz 2.4s ease-in-out infinite; }
 .pd-happy { animation: pdHop 0.7s ease-out 3; }
 .pd-happy .pd-tail { animation-duration: 0.18s; }
 .pd-happy .pd-hearts { animation: pdFloat 1.6s ease-out infinite; }
-.pd-curious .pd-head { animation: pdTilt 2.6s ease-in-out infinite; }
+.pd-curious .pd-head { transform-origin: 50px 84px; animation: pdTilt 2.6s ease-in-out infinite; }
 .pd-sleepy .pd-head { animation: pdSway 4s ease-in-out infinite; }
 .pd-sleepy .pd-eyes, .pd-sleepy .pd-tail, .pd-sleepy .pd-ear { animation: none; }
 .pd-sleepy .pd-zz { animation: pdZz 2.4s ease-in-out infinite; }
 .pd-sulky .pd-tail { animation: none; }
-.pd-sulky .pd-head { animation: pdSway 6s ease-in-out infinite; }
 @keyframes pdBlink { 0%, 93%, 100% { transform: scaleY(1); } 95.5% { transform: scaleY(0.1); } }
 @keyframes pdWag { from { transform: rotate(-12deg); } to { transform: rotate(14deg); } }
 @keyframes pdBreathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.2px); } }
 @keyframes pdBody { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.02, 0.985); } }
 @keyframes pdEar { 0%, 88%, 94%, 100% { transform: rotate(0); } 91% { transform: rotate(-9deg); } }
-@keyframes pdStep { from { transform: translateY(0); } to { transform: translateY(-2.6px); } }
-@keyframes pdNod { from { transform: translateY(0) rotate(-1.5deg); } to { transform: translateY(1.4px) rotate(1.5deg); } }
+@keyframes pdGait { from { transform: rotate(-20deg); } to { transform: rotate(20deg); } }
+@keyframes pdTrot { from { transform: translateY(0); } to { transform: translateY(-1.8px); } }
+@keyframes pdNod { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(1.2px) rotate(2deg); } }
+@keyframes pdSniffHead { 0%, 100% { transform: rotate(14deg) translate(2px, 7px); } 50% { transform: rotate(18deg) translate(3px, 9px); } }
 @keyframes pdHop { 0%, 100% { transform: translateY(0); } 35% { transform: translateY(-14%); } }
 @keyframes pdFloat { 0% { opacity: 0; transform: translateY(6px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
 @keyframes pdTilt { 0%, 100% { transform: rotate(0); } 40%, 60% { transform: rotate(-9deg); } }

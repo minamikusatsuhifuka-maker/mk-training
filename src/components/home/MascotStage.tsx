@@ -53,6 +53,8 @@ export function MascotStage() {
   const [faceLeft, setFaceLeft] = useState(false);
   // 第50便: 歩いているあいだ（足を動かす）・なでた直後（跳ねて喜ぶ）
   const [walking, setWalking] = useState(false);
+  // 第53便: 止まったら、ときどき地面のにおいをかぐ（犬らしい動き）
+  const [sniffing, setSniffing] = useState(false);
   const [glad, setGlad] = useState(0);
   const [gladOn, setGladOn] = useState(false);
   const [away, setAway] = useState(false); // トイレ中
@@ -113,7 +115,14 @@ export function MascotStage() {
         return next;
       });
       setWalking(true);
-      setTimeout(() => setWalking(false), 2400);
+      setSniffing(false);
+      setTimeout(() => {
+        setWalking(false);
+        if (Math.random() < 0.4) {
+          setSniffing(true);
+          setTimeout(() => setSniffing(false), 1800);
+        }
+      }, 2400);
     }, 4500);
     return () => clearInterval(t);
   }, [sleeping, away]);
@@ -262,7 +271,7 @@ export function MascotStage() {
               <PortalDog
                 key={glad}
                 size={92}
-                pose={walking && !sleeping ? "walk" : "sit"}
+                pose={sleeping ? "lie" : gladOn ? "sit" : walking ? "walk" : sniffing ? "sniff" : "sit"}
                 mood={sleeping ? "sleepy" : gladOn ? "happy" : mood === "sulky" || mood === "hungry" ? "sulky" : "idle"}
                 label="チワワをなでる"
               />

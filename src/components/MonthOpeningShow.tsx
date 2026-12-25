@@ -9,13 +9,10 @@
 // - 当月スローガンが未設定なら、スローガンのくだりは出さない（146-B単独ONなら何も出ない）。
 
 import { useCallback, useEffect, useState } from "react";
-import { CharacterSVG } from "@/components/CharacterNotification";
-import { loadCharacterOrderedChoices } from "@/lib/character-order";
 import {
   currentYm,
   loadMascotDuty,
   mascotForYm,
-  mascotLabel,
 } from "@/lib/mascot-duty";
 import {
   formatYmJa,
@@ -24,6 +21,7 @@ import {
   type MonthlySlogan,
 } from "@/lib/monthly-slogan";
 import type { CharacterSvgType } from "@/types/portal";
+import { PortalDog } from "@/components/portal-dog/PortalDog";
 
 const SEEN_PREFIX = "mk_month_opening_";
 const PARADE_MS = 5200;
@@ -64,7 +62,6 @@ export function MonthOpeningShow({
   const [open, setOpen] = useState(false);
   const [phase, setPhase] = useState<Phase>("parade");
   const [reduced, setReduced] = useState(false);
-  const [cast, setCast] = useState<CharacterSvgType[]>([]);
   const [duty, setDuty] = useState<CharacterSvgType | null>(null);
   const [slogan, setSlogan] = useState<MonthlySlogan | null>(null);
 
@@ -81,10 +78,9 @@ export function MonthOpeningShow({
     let cancelled = false;
 
     (async () => {
-      const [dutyStore, slogans, choices] = await Promise.all([
+      const [dutyStore, slogans] = await Promise.all([
         loadMascotDuty(),
         sloganEnabled ? loadMonthlySlogans() : Promise.resolve([]),
-        loadCharacterOrderedChoices(),
       ]);
       if (cancelled) return;
 
@@ -96,7 +92,6 @@ export function MonthOpeningShow({
       setReduced(rm);
       setDuty(mascotForYm(dutyStore, ym));
       setSlogan(thisMonthSlogan);
-      setCast(choices.map((c) => c.type));
       // 行進は146-AがONのときだけ。動きを減らす設定なら行進を飛ばす
       setPhase(mascotEnabled && !rm ? "parade" : "slogan");
       setOpen(true);
@@ -140,15 +135,10 @@ export function MonthOpeningShow({
             {formatYmJa(ym)}のはじまりです
           </p>
           <div className="relative h-24 overflow-hidden">
-            {cast.map((type, i) => (
-              <div
-                key={type}
-                className="absolute top-2 mascot-parade"
-                style={{ animationDelay: `${i * 0.18}s` }}
-              >
-                <CharacterSVG type={type} size={52} />
-              </div>
-            ))}
+            {/* 第53便: 当院のチワワが横切る（月ごとの当番はやめた） */}
+            <div className="absolute top-2 mascot-parade">
+              <PortalDog pose="walk" size={64} label="当院のチワワ" />
+            </div>
           </div>
         </div>
       ) : (
@@ -156,15 +146,9 @@ export function MonthOpeningShow({
           {duty && (
             <div className="flex flex-col items-center">
               <div className={reduced ? "" : "mascot-card-bounce"}>
-                <CharacterSVG type={duty} size={76} />
+                <PortalDog mood="happy" size={84} label="当院のチワワ" />
               </div>
-              <p className="text-xs text-gray-600 mt-2">
-                {formatYmJa(ym)}の当番は{" "}
-                <span className="font-medium text-gray-800">
-                  {mascotLabel(duty)}
-                </span>{" "}
-                です
-              </p>
+              <p className="text-xs text-gray-600 mt-2">{formatYmJa(ym)}も、いっしょにがんばろうね</p>
             </div>
           )}
 

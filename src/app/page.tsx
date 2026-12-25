@@ -53,16 +53,15 @@ import {
 import { WeeklyQuestionSection } from "@/components/WeeklyQuestionSection";
 import { MonthlySloganSection } from "@/components/MonthlySloganSection";
 import { MonthOpeningShow } from "@/components/MonthOpeningShow";
+import { PortalDog } from "@/components/portal-dog/PortalDog";
 import { MonthlyDigestSection } from "@/components/MonthlyDigestSection";
 import { AnniversarySection } from "@/components/AnniversarySection";
 import { DocTasksHomeAlert } from "@/components/DocTasksHomeAlert";
 import { seasonalThemeFor } from "@/lib/seasonal";
-import { CharacterSVG } from "@/components/CharacterNotification";
 import {
   currentYm as currentMascotYm,
   loadMascotDuty,
   mascotForYm,
-  mascotLabel,
 } from "@/lib/mascot-duty";
 import { GanttSummarySection } from "@/components/GanttSummarySection";
 import { ClinicMetricsSection } from "@/components/ClinicMetricsSection";
@@ -563,7 +562,7 @@ export default function PortalHome() {
   const sectionNodes: Record<HomeSectionKey, React.ReactNode> = {
     today_word: (
       <section className="px-4 py-5 border-b border-gray-100">
-        {/* 146-A: 当番マスコットはあいさつの横に常駐（文字に重ねない） */}
+        {/* 146-A→第53便: 当院のチワワはあいさつの横に常駐（文字に重ねない） */}
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-xl font-medium text-gray-900 leading-snug">
@@ -575,12 +574,8 @@ export default function PortalHome() {
           </div>
           {featureFlags.mascot_duty && dutyMascot && (
             <div className="shrink-0 text-center">
-              <CharacterSVG type={dutyMascot} size={44} />
-              <p className="text-[10px] text-gray-600 mt-0.5 leading-tight">
-                今月の当番
-                <br />
-                {mascotLabel(dutyMascot)}
-              </p>
+              {/* 第53便: 今月の当番はやめ、当院のチワワをいつも出す */}
+              <PortalDog size={48} label="当院のチワワ" />
             </div>
           )}
         </div>
@@ -1056,7 +1051,7 @@ export default function PortalHome() {
         </div>
       </header>
 
-      {/* 第34便: みんなのホームの上 — 大きな日付・今月の当番マスコット（みんなで育てる）・今日の予定・今週の締切 */}
+      {/* 第34便: みんなのホームの上 — 大きな日付・当院のチワワ（みんなで育てる）・今日の予定・今週の締切 */}
       <MascotStage />
       {/* 第40便: 未読の連絡（あるときだけ） */}
       <MessagesHomeEntry />
