@@ -571,3 +571,12 @@ g.pd-sniff { animation: pdFloat 1.2s ease-out infinite; }
   .garden-fall, .garden-twinkle { animation: none !important; }
   .garden-fall { display: none; }
 }
+
+/* 第57便: クリスマスツリーの星がきらきら */
+.xmas-star-glow { animation: xmasGlow 1.8s ease-in-out infinite; }
+.xmas-sparkle path { transform-box: fill-box; transform-origin: center; animation: xmasSparkle 1.4s ease-in-out infinite; }
+@keyframes xmasGlow { 0%, 100% { transform: scale(0.85); opacity: 0.6; } 50% { transform: scale(1.15); opacity: 1; } }
+@keyframes xmasSparkle { 0%, 100% { transform: scale(0.3); opacity: 0; } 50% { transform: scale(1.2); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .xmas-star-glow, .xmas-sparkle path { animation: none !important; }
+}
