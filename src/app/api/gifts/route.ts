@@ -4,8 +4,7 @@
 // 第39便（2026-12-24 院長の決定）: 見られるのは院長と「gifts」を任された人だけ。ほかのスタッフには 404（あることも伏せる）。
 import { NextResponse } from "next/server";
 import { requireLogin } from "@/lib/require-login";
-import { isAdminUser } from "@/lib/admin-role";
-import { isActiveAccountId, loadDelegatedItems } from "@/lib/admin-delegation-server";
+import { canManageGifts } from "@/lib/gifts-server";
 import { serverGetContentRow, serverPutContentRow } from "@/lib/content-store-server";
 import { GIFT_BOOK_KEY, normalizeBook } from "@/lib/gifts";
 
@@ -16,10 +15,7 @@ const NO_STORE = { "Cache-Control": "no-store" };
 async function gate() {
   const g = await requireLogin();
   if (g.response) return { response: g.response, user: null, canManage: false };
-  if (!(await isActiveAccountId(g.user.id))) {
-    return { response: NextResponse.json({ error: "Not Found" }, { status: 404, headers: NO_STORE }), user: null, canManage: false };
-  }
-  const canManage = isAdminUser(g.user) || (await loadDelegatedItems(g.user.id).catch(() => [] as string[])).includes("gifts");
+  const canManage = await canManageGifts(g.user);
   if (!canManage) {
     return { response: NextResponse.json({ error: "Not Found" }, { status: 404, headers: NO_STORE }), user: null, canManage: false };
   }
@@ -31,9 +27,11 @@ async function load() {
   return normalizeBook(row?.data ?? null);
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   const g = await gate();
   if (g.response) return g.response;
+  // 第52便: スタッフの画面の左のメニューに入口を出すかの確かめ（中身は返さない）
+  if (new URL(req.url).searchParams.get("probe") === "1") return NextResponse.json({ ok: true }, { headers: NO_STORE });
   return NextResponse.json({ book: await load(), canManage: g.canManage }, { headers: NO_STORE });
 }
 

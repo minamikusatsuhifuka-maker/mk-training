@@ -156,7 +156,8 @@ export type GatedItemKey =
   | "/admin/people-training"
   | "/staff-contacts"
   | "/director-retrospective"
-  | "/staff-growth";
+  | "/staff-growth"
+  | "/gifts";
 export type GatedItem = { key: GatedItemKey; href: string; label: string };
 export const GATED_ITEMS: GatedItem[] = [
   { key: "/doc-tasks", href: "/doc-tasks", label: "📋 書類進捗" },
@@ -165,6 +166,8 @@ export const GATED_ITEMS: GatedItem[] = [
   { key: "/staff-contacts", href: "/staff-contacts", label: "📇 スタッフ連絡先" },
   { key: "/director-retrospective", href: "/director-retrospective", label: "🧭 院長の振り返り記録" },
   { key: "/staff-growth", href: "/staff-growth", label: "📄 スタッフ個人シート" },
+  // 第52便: 関係先の名簿（院長と任された人だけ）
+  { key: "/gifts", href: "/gifts", label: "📇 関係先の名簿（取引先・年賀状）" },
 ];
 export const GATED_ITEM_BY_KEY = new Map<string, GatedItem>(GATED_ITEMS.map((g) => [g.key, g]));
 export const isGatedKey = (key: string): key is GatedItemKey => GATED_ITEM_BY_KEY.has(key);
@@ -668,6 +671,7 @@ export const RECOMMENDED_PLACEMENT: Record<string, string[]> = {
     "/admin/people-training/guide",
     "/admin/people-training",
     "/director-retrospective",
+    "/gifts",
   ],
 };
 

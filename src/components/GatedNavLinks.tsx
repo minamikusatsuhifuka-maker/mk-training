@@ -53,6 +53,8 @@ export function useGatedAccess(): GatedAccess {
     probeOk("/api/staff-contacts?probe=1").then((r) => r && set({ "/staff-contacts": {} }));
     probeOk("/api/director-retrospective?probe=1").then((r) => r && set({ "/director-retrospective": {} }));
     probeOk("/api/growth/karte?probe=1").then((r) => r && set({ "/staff-growth": {} }));
+    // 第52便: 📇 関係先の名簿（院長と任された人だけ）
+    probeOk("/api/gifts?probe=1").then((r) => r && set({ "/gifts": {} }));
     return () => {
       cancelled = true;
     };
