@@ -4,9 +4,8 @@
 // - 院長が送った写真（COVER_PHOTO）を大きく出す。まだ無いときは、やわらかい色の面に日付だけ
 // - ポータルのシンボル（院長の愛犬がモデルのブラックタンチワワ）が添えて、ひとこと言う（ログイン前なので、予定・締切など院内の情報は出さない）
 // 写真は public/ に置く（ログイン前でも見える必要があるため。院内の情報が写っていないものにする）
-import { CharacterSVG } from "@/components/CharacterNotification";
-import { CHARACTER_CHOICES } from "@/lib/character-order";
-import { PORTAL_SYMBOL } from "@/lib/portal-symbol";
+// 第50便: シンボル犬は全身で動く（PortalDog）。いつも同じ子
+import { PortalDogCover } from "@/components/portal-dog/PortalDogCover";
 
 /** 表紙の写真（public/ からのパス）。null のあいだは写真なし */
 export const COVER_PHOTO: string | null = null;
@@ -21,8 +20,6 @@ function greeting(): string {
 }
 
 export function LoginCover() {
-  const type = PORTAL_SYMBOL;
-  const name = CHARACTER_CHOICES.find((c) => c.type === type)?.label ?? "";
   const now = new Date();
   const ymd = now.toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
   const dow = new Date(`${ymd}T12:00:00+09:00`).getUTCDay();
@@ -41,11 +38,8 @@ export function LoginCover() {
         </p>
       </div>
       <div className="absolute bottom-5 left-5 right-5 flex items-end gap-3">
-        <div className="shrink-0" style={{ animation: "mascotIdleBob 2.4s ease-in-out infinite" }}>
-          <CharacterSVG type={type} size={88} />
-        </div>
+        <PortalDogCover />
         <p className="mb-3 rounded-xl bg-white/95 px-3 py-2 text-sm text-gray-800 shadow-sm" suppressHydrationWarning>
-          {name && <span className="mr-1 text-xs text-gray-500">{name}</span>}
           {greeting()}
         </p>
       </div>

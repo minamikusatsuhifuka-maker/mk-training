@@ -9,14 +9,11 @@
 // - 「わたしの画面へ」で個人シートへ
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CharacterSVG } from "@/components/CharacterNotification";
+import { PortalDog } from "@/components/portal-dog/PortalDog";
 import { GardenScene } from "@/components/home/GardenScene";
-import { PORTAL_SYMBOL } from "@/lib/portal-symbol";
-import { CHARACTER_CHOICES } from "@/lib/character-order";
 import { dots, gardenOf, mascotMoodOf, type MascotCare, type MascotMood } from "@/lib/mascot-care";
 import { jstTodayYmd } from "@/lib/library";
 import { loadTasks, type StaffTask } from "@/lib/staff-tasks";
-import type { CharacterSvgType } from "@/types/portal";
 
 type CareView = MascotCare & { feedersToday?: number };
 type Ev = { title: string; start: string; allDay: boolean };
@@ -44,17 +41,20 @@ const MOOD_LINE: Record<MascotMood, string> = {
 export function MascotStage() {
   const [now, setNow] = useState(() => new Date());
   const today = jstTodayYmd();
-  // 第42便（2026-12-24 院長の決定）: 今月の当番をやめ、院長の愛犬がモデルのブラックタンチワワをいつも出す
-  const type: CharacterSvgType = PORTAL_SYMBOL;
+  // 第42便→第50便: 今月の当番をやめ、院長の愛犬がモデルのブラックタンチワワ（PortalDog）をいつも出す
   const [care, setCare] = useState<CareView | null>(null);
   const [fedToday, setFedToday] = useState(false);
   const [events, setEvents] = useState<Ev[] | null>(null);
   const [tasks, setTasks] = useState<StaffTask[]>([]);
   const [lineIdx, setLineIdx] = useState(0);
   const [reaction, setReaction] = useState("");
-  const [jump, setJump] = useState(0);
+  const [, setJump] = useState(0);
   const [x, setX] = useState(30); // 立ち位置（%）
   const [faceLeft, setFaceLeft] = useState(false);
+  // 第50便: 歩いているあいだ（足を動かす）・なでた直後（跳ねて喜ぶ）
+  const [walking, setWalking] = useState(false);
+  const [glad, setGlad] = useState(0);
+  const [gladOn, setGladOn] = useState(false);
   const [away, setAway] = useState(false); // トイレ中
   const [busy, setBusy] = useState(false);
   const reduced = useRef(false);
@@ -101,7 +101,6 @@ export function MascotStage() {
   const mood: MascotMood = care ? mascotMoodOf(care, now) : "normal";
   const garden = gardenOf(care ?? { feedTotal: 0, petTotal: 0 });
   const sleeping = mood === "sleep";
-  const name = CHARACTER_CHOICES.find((c) => c.type === type)?.label ?? "";
 
   // 歩く（寝ている・トイレ中・動きを減らす設定のときは歩かない）
   useEffect(() => {
@@ -113,6 +112,8 @@ export function MascotStage() {
         setFaceLeft(next < prev);
         return next;
       });
+      setWalking(true);
+      setTimeout(() => setWalking(false), 2400);
     }, 4500);
     return () => clearInterval(t);
   }, [sleeping, away]);
@@ -194,7 +195,12 @@ export function MascotStage() {
                 ? "むにゃむにゃ……（寝ているみたい）"
                 : "えへへ、うれしいな"
         );
-        if (res !== "sleeping") setJump((n) => n + 1);
+        if (res !== "sleeping") {
+          setJump((n) => n + 1);
+          setGlad((n) => n + 1);
+          setGladOn(true);
+          setTimeout(() => setGladOn(false), 2400);
+        }
         setTimeout(() => setReaction(""), 5000);
       } finally {
         setBusy(false);
@@ -240,7 +246,6 @@ export function MascotStage() {
           aria-live="polite"
           title="押すと次のひとこと"
         >
-          {name && <span className="mr-1 text-xs text-gray-500">{name}</span>}
           {away ? "ちょっとトイレにいってくるね……すぐ戻るよ！" : said}
         </button>
 
@@ -249,28 +254,19 @@ export function MascotStage() {
           <button
             type="button"
             onClick={() => act("pet")}
-            aria-label={`${name || "マスコット"}をなでる`}
+            aria-label="チワワをなでる"
             className="absolute bottom-3 focus:outline-none"
             style={{ left: `${x}%`, transition: "left 2.4s ease-in-out" }}
           >
-            <div
-              key={jump}
-              style={{
-                transform: faceLeft ? "scaleX(-1)" : undefined,
-                animation:
-                  jump > 0
-                    ? "sheetHeroJump 0.5s ease-out"
-                    : sleeping
-                      ? undefined
-                      : mood === "sulky"
-                        ? undefined
-                        : "mascotIdleBob 2.4s ease-in-out infinite",
-                filter: sleeping ? "saturate(0.6)" : mood === "sulky" ? "grayscale(0.4)" : undefined,
-              }}
-            >
-              <CharacterSVG type={type} size={84} />
+            <div style={{ transform: faceLeft ? "scaleX(-1)" : undefined, filter: mood === "sulky" ? "grayscale(0.3)" : undefined }}>
+              <PortalDog
+                key={glad}
+                size={92}
+                pose={walking && !sleeping ? "walk" : "sit"}
+                mood={sleeping ? "sleepy" : gladOn ? "happy" : mood === "sulky" || mood === "hungry" ? "sulky" : "idle"}
+                label="チワワをなでる"
+              />
             </div>
-            {sleeping && <span className="absolute -right-3 -top-2 text-sm font-bold text-[#5F735D]">Zzz</span>}
           </button>
         )}
         {away && (

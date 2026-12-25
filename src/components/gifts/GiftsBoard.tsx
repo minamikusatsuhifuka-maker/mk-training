@@ -4,7 +4,7 @@
 // - 見る・「送った」「届いた」を押す：ログインしているスタッフ全員
 // - 名簿を直す・その年の行をつくる・品物と金額：院長と任された人（canManage・サーバーでも判定）
 // 画面の作り：いちばん上で種類（年賀状・暑中見舞い・お歳暮・お中元）を大きく選ぶ → 年 → 進み具合 → 1件ずつのカード
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { loadStaffMembers } from "@/lib/staff-tasks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +18,6 @@ import {
   isGoods,
   lastYear,
   newId,
-  rowsToAdd,
   listCsv,
   listPrintHtml,
   safeShopUrl,
@@ -34,9 +33,6 @@ const KIND_LOOK: Record<GiftKind, { icon: string; on: string }> = {
   oseibo: { icon: "🎁", on: "bg-[#7F624E] text-white" },
   ochugen: { icon: "🍉", on: "bg-[#5F735D] text-white" },
 };
-
-type View = "records" | "contacts";
-type Show = "all" | "todo" | "done";
 
 function jstYm(): [number, number] {
   const s = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
@@ -85,10 +81,9 @@ function blankContact(): GiftContact {
 export function GiftsBoard() {
   const [book, setBook] = useState<GiftBook | null>(null);
   const [canManage, setCanManage] = useState(false);
-  const [view, setView] = useState<View>("contacts");
-  const [kind, setKind] = useState<GiftKind>(() => seasonKind());
+  // 第51便: 名簿と記録を1つの画面に（種類を選ぶと、その年の「送った・届いた」を名簿のカードでつける）
   const [year, setYear] = useState(() => currentYearFor(seasonKind()));
-  const [show, setShow] = useState<Show>("all");
+  const [onlyTodo, setOnlyTodo] = useState(false);
   const [q, setQ] = useState("");
   const [msg, setMsg] = useState("");
   const [editing, setEditing] = useState<GiftContact | null>(null);
@@ -205,13 +200,6 @@ export function GiftsBoard() {
     );
   };
 
-  /** その年の行から外す */
-  const removeRecord = (rec: GiftRecord, who: string) => {
-    if (!book) return;
-    if (!window.confirm(`${who} を、${rec.year}年の${giftKindLabel(rec.kind)}から外しますか？（名簿には残ります）`)) return;
-    commit({ ...book, records: book.records.filter((r) => r.id !== rec.id) }, "外しました");
-  };
-
   /** 名簿から消す（その方の記録もいっしょに消す） */
   const removeContact = (c: GiftContact) => {
     if (!book) return;
@@ -221,14 +209,11 @@ export function GiftsBoard() {
     setEditing(null);
   };
 
-  /** 名簿の1件を保存（記録の画面から足したときは、その年の行もつくる） */
+  /** 名簿の1件を保存 */
   const saveContact = (c: GiftContact) => {
     if (!book) return;
     const exists = book.contacts.some((x) => x.id === c.id);
-    let next: GiftBook = { ...book, contacts: exists ? book.contacts.map((x) => (x.id === c.id ? c : x)) : [...book.contacts, c] };
-    if (!exists && view === "records" && c.sends[kind]) {
-      next = { ...next, records: [...next.records, ...rowsToAdd(next, year, kind).filter((r) => r.contactId === c.id)] };
-    }
+    const next: GiftBook = { ...book, contacts: exists ? book.contacts.map((x) => (x.id === c.id ? c : x)) : [...book.contacts, c] };
     commit(next, exists ? "直しました" : "名簿に足しました");
     setEditing(null);
   };
@@ -240,27 +225,24 @@ export function GiftsBoard() {
     return () => clearTimeout(t);
   }, [editing]);
 
-  const contactById = useMemo(() => new Map((book?.contacts ?? []).map((c) => [c.id, c])), [book]);
-
   if (!book) return <div className="p-4 text-sm text-gray-600">{msg || "読み込み中…"}</div>;
 
-  const goods = isGoods(kind);
-  const all = book.records.filter((r) => r.year === year && r.kind === kind);
-  const sent = all.filter((r) => r.sent).length;
-  const recv = all.filter((r) => r.received).length;
-  const pct = all.length ? Math.round((sent / all.length) * 100) : 0;
-  const toAdd = rowsToAdd(book, year, kind);
-  const total = all.reduce((s, r) => s + (r.amount ?? 0), 0);
+  const k: GiftKind | null = listKind === "all" ? null : listKind;
+  const goods = k ? isGoods(k) : false;
+  const recOf = (cid: string) => (k ? book.records.find((r) => r.year === year && r.kind === k && r.contactId === cid) : undefined);
+  /** その年・種類の「送った」「届いた」（行がなければ、ここでつくる） */
+  const tickFor = (c: GiftContact, field: "sent" | "received") => {
+    if (!k) return;
+    const r = recOf(c.id);
+    if (r) return tick(r, field);
+    const nr: GiftRecord = { id: newId("gr"), year, kind: k, contactId: c.id, sent: false, received: false, item: "", amount: null, memo: "", [field]: true };
+    commit({ ...book, records: [...book.records, nr] }, field === "sent" ? "「送った」にしました" : goods ? "「いただいた」にしました" : "「届いた」にしました");
+  };
   const match = (c: GiftContact | undefined) => !q.trim() || (c && `${c.org}${c.name}${c.kana}${c.address}`.includes(q.trim()));
-  const rows = all
-    .filter((r) => (show === "todo" ? !r.sent : show === "done" ? r.sent : true))
-    .filter((r) => match(contactById.get(r.contactId)))
-    .sort((a, b) => Number(a.sent) - Number(b.sent) || (contactById.get(a.contactId)?.org ?? "").localeCompare(contactById.get(b.contactId)?.org ?? "", "ja"));
-
-  const pickKind = (k: GiftKind) => {
-    setKind(k);
-    setYear(currentYearFor(k));
-    setShow("all");
+  const pickKind = (v: GiftKind | "all") => {
+    setListKind(v);
+    if (v !== "all") setYear(currentYearFor(v));
+    setOnlyTodo(false);
   };
 
   /** 第48便: 送り先リストを印刷・ファイルにする（名簿の画面から） */
@@ -300,27 +282,6 @@ export function GiftsBoard() {
         <p className="text-sm text-gray-600">取引先・連携先・士業など、スタッフ以外で関わる方の名簿です。だれに・どう連絡するか、院内の担当、年賀状やお歳暮もここで分かります。</p>
       </header>
 
-      {/* いちばん上：見るもの */}
-      <div className="grid grid-cols-2 gap-2 rounded-full bg-gray-100 p-1 text-sm" role="tablist">
-        {(
-          [
-            ["contacts", `📇 名簿（${book.contacts.filter((c) => !c.archived).length}件）`],
-            ["records", "📮 年賀状・お歳暮の記録"],
-          ] as [View, string][]
-        ).map(([v, label]) => (
-          <button
-            key={v}
-            type="button"
-            role="tab"
-            aria-selected={view === v}
-            onClick={() => setView(v)}
-            className={`min-h-[40px] rounded-full ${view === v ? "bg-white font-semibold text-gray-900 shadow-sm" : "text-gray-600"}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
       {msg && (
         <p className="rounded-lg bg-gray-800 px-3 py-2 text-sm text-white" role="status">
           {msg}
@@ -340,267 +301,7 @@ export function GiftsBoard() {
         />
       )}
 
-      {view === "records" && (
-        <>
-          {/* 種類 */}
-          <div className="grid grid-cols-4 gap-2">
-            {GIFT_KINDS.map((k) => (
-              <button
-                key={k.id}
-                type="button"
-                onClick={() => pickKind(k.id)}
-                aria-pressed={kind === k.id}
-                className={`flex min-h-[64px] flex-col items-center justify-center rounded-xl border text-xs sm:text-sm ${
-                  kind === k.id ? `${KIND_LOOK[k.id].on} border-transparent` : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
-                }`}
-              >
-                <span className="text-xl" aria-hidden="true">
-                  {KIND_LOOK[k.id].icon}
-                </span>
-                {k.label}
-              </button>
-            ))}
-          </div>
-
-          {/* 年と進み具合 */}
-          <div className="rounded-xl border border-gray-200 bg-white p-3 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1">
-                <button type="button" onClick={() => setYear((y) => y - 1)} className="h-9 w-9 rounded-full border border-gray-300 text-gray-700" aria-label="前の年">
-                  ‹
-                </button>
-                <span className="min-w-[8.5em] text-center font-semibold text-gray-900">
-                  {year}年の{giftKindLabel(kind)}
-                </span>
-                <button type="button" onClick={() => setYear((y) => y + 1)} className="h-9 w-9 rounded-full border border-gray-300 text-gray-700" aria-label="次の年">
-                  ›
-                </button>
-              </div>
-              {year !== currentYearFor(kind) && (
-                <button type="button" onClick={() => setYear(currentYearFor(kind))} className="text-xs text-gray-600 underline underline-offset-2">
-                  今年の分へ
-                </button>
-              )}
-            </div>
-            {all.length > 0 && (
-              <>
-                <div className="flex justify-between text-xs text-gray-700">
-                  <span>
-                    送った <b className="text-base">{sent}</b> / {all.length}件
-                  </span>
-                  <span>
-                    {goods ? "いただいた" : "届いた"} {recv}件
-                    {goods && canManage && total > 0 ? `　合計 ${total.toLocaleString()}円` : ""}
-                  </span>
-                </div>
-                <div className="h-2.5 rounded-full bg-gray-100" aria-hidden="true">
-                  <div className="h-2.5 rounded-full bg-[#5F735D] transition-all" style={{ width: `${pct}%` }} />
-                </div>
-              </>
-            )}
-          </div>
-
-          {canManage && (
-            <div className="flex justify-end">
-              <Button size="sm" variant="outline" className="min-h-[40px] active:scale-95 transition-transform" onClick={() => setEditing({ ...blankContact(), sends: { ...emptySends(), [kind]: true } })}>
-                ＋ 送り先を1件たす
-              </Button>
-            </div>
-          )}
-
-          {/* 第47便: 注文サイトへのリンク（お歳暮・お中元はサイトから直接送る） */}
-          {goods && (book.shops.some((x) => x.kind === kind) || canManage) && (
-            <div className="rounded-xl border border-gray-200 bg-white p-3 space-y-2" data-gifts-shops>
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-semibold text-gray-900">🛒 {giftKindLabel(kind)}を注文するサイト</p>
-                {canManage && (
-                  <button type="button" onClick={() => setShopEdit((v) => !v)} className="text-xs text-[#5F735D] underline underline-offset-2">
-                    {shopEdit ? "閉じる" : "✏️ リンクを足す・直す"}
-                  </button>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {book.shops
-                  .filter((x) => x.kind === kind)
-                  .map((x) => (
-                    <span key={x.id} className="inline-flex items-center gap-1">
-                      <a
-                        href={x.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-[40px] items-center rounded-full bg-[#5F735D] px-4 text-sm font-medium text-white active:scale-95 transition-transform"
-                      >
-                        {x.label} を開く ↗
-                      </a>
-                      {shopEdit && (
-                        <button
-                          type="button"
-                          aria-label={`${x.label} のリンクを消す`}
-                          onClick={() => commit({ ...book, shops: book.shops.filter((y) => y.id !== x.id) }, "リンクを消しました")}
-                          className="h-8 w-8 rounded-full border border-gray-300 text-gray-600"
-                        >
-                          ×
-                        </button>
-                      )}
-                    </span>
-                  ))}
-                {!book.shops.some((x) => x.kind === kind) && !shopEdit && (
-                  <p className="text-xs text-gray-600">いつも注文しているサイトを入れておくと、ここから開けます。</p>
-                )}
-              </div>
-              {shopEdit && (
-                <form
-                  className="flex flex-wrap gap-2"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const url = safeShopUrl(shopUrl);
-                    if (!url) {
-                      setStatus("error");
-                      setStatusText("https:// で始まるアドレスを入れてください");
-                      return;
-                    }
-                    const label = shopLabel.trim() || new URL(url).hostname;
-                    commit({ ...book, shops: [...book.shops, { id: newId("gs"), kind, label, url }] }, "リンクを足しました");
-                    setShopLabel("");
-                    setShopUrl("");
-                  }}
-                >
-                  <Input value={shopLabel} onChange={(e) => setShopLabel(e.target.value)} placeholder="名前（例：高島屋オンライン）" className="h-10 max-w-[14rem] text-sm" />
-                  <Input value={shopUrl} onChange={(e) => setShopUrl(e.target.value)} placeholder="https://…（サイトのアドレス）" inputMode="url" className="h-10 min-w-[14rem] flex-1 text-sm" />
-                  <Button type="submit" size="sm" className="min-h-[40px] active:scale-95 transition-transform">
-                    足す
-                  </Button>
-                </form>
-              )}
-            </div>
-          )}
-
-          {/* 行をつくる（院長と任された人） */}
-          {toAdd.length > 0 && canManage && (
-            <div className="rounded-xl border border-[#CCD8CA] bg-[#EFF3EE] p-3 text-sm text-gray-800">
-              名簿で「{giftKindLabel(kind)}」を送る方のうち、{toAdd.length}件の行がまだありません。
-              <Button
-                size="sm"
-                className="ml-2"
-                onClick={() => saveBook({ ...book, records: [...book.records, ...toAdd] }, `${toAdd.length}件の行をつくりました`)}
-              >
-                {year}年の行をつくる
-              </Button>
-            </div>
-          )}
-
-          {all.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-gray-300 p-6 text-center text-sm text-gray-600">
-              {year}年の{giftKindLabel(kind)}は、まだ始まっていません。
-              {!canManage && <span className="block mt-1 text-xs">院長か担当の人が始めると、ここに送り先が並びます。</span>}
-              {canManage && toAdd.length === 0 && (
-                <span className="block mt-1 text-xs">「📇 名簿」で、送る方に「{giftKindLabel(kind)}」の印をつけてください。</span>
-              )}
-            </div>
-          ) : (
-            <>
-              <div className="flex flex-wrap items-center gap-2">
-                {(
-                  [
-                    ["all", "すべて"],
-                    ["todo", "まだ送っていない"],
-                    ["done", "送った"],
-                  ] as [Show, string][]
-                ).map(([s, label]) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => setShow(s)}
-                    aria-pressed={show === s}
-                    className={`min-h-[36px] rounded-full px-3 text-xs ${show === s ? "bg-gray-800 text-white" : "border border-gray-300 bg-white text-gray-700"}`}
-                  >
-                    {label}
-                  </button>
-                ))}
-                <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="名前・会社でさがす" className="h-9 max-w-[14rem] text-sm" />
-              </div>
-
-              <ul className="space-y-2">
-                {rows.map((r) => {
-                  const c = contactById.get(r.contactId);
-                  return (
-                    <li key={r.id} className={`rounded-xl border bg-white p-3 ${r.sent ? "border-gray-200" : "border-[#CCD8CA]"}`}>
-                      <div className="flex items-start gap-3">
-                        <div className="min-w-0 flex-1">
-                          <p className="font-medium text-gray-900">{c ? addressee(c) : "（名簿から外れた方）"}</p>
-                          {c && (
-                            <p className="mt-0.5 text-xs text-gray-600">
-                              {c.zip && `〒${c.zip} `}
-                              {c.address || <span className="text-amber-700">住所がまだありません</span>}
-                            </p>
-                          )}
-                          {r.memo && <p className="mt-0.5 text-xs text-amber-700">📝 {r.memo}</p>}
-                          {canManage && (
-                            <div className="mt-1.5 flex flex-wrap gap-3 text-xs">
-                              {c && (
-                                <button type="button" onClick={() => setEditing(c)} className="min-h-[32px] text-[#5F735D] underline underline-offset-2 active:opacity-60">
-                                  宛先・住所を直す
-                                </button>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => removeRecord(r, c ? addressee(c) : "この方")}
-                                className="min-h-[32px] text-gray-500 underline underline-offset-2 active:opacity-60"
-                              >
-                                この年から外す
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                        <div className="flex shrink-0 flex-col gap-1.5 sm:flex-row">
-                          <ToggleButton on={r.sent} label="送った" onClick={() => tick(r, "sent")} />
-                          <ToggleButton on={r.received} label={goods ? "いただいた" : "届いた"} onClick={() => tick(r, "received")} />
-                        </div>
-                      </div>
-                      {canManage && (
-                        <div className={`mt-2 grid gap-2 ${goods ? "sm:grid-cols-3" : ""}`}>
-                          {goods && (
-                            <Input
-                              value={r.item}
-                              placeholder="品物"
-                              onChange={(e) => setLocal(r.id, { item: e.target.value })}
-                              onBlur={() => void saveBook(book, "保存しました")}
-                              className="h-9 text-sm"
-                            />
-                          )}
-                          {goods && (
-                            <Input
-                              inputMode="numeric"
-                              value={r.amount ?? ""}
-                              placeholder="金額（円）"
-                              onChange={(e) => {
-                                const t = e.target.value.replace(/[^\d]/g, "");
-                                setLocal(r.id, { amount: t === "" ? null : Number(t) });
-                              }}
-                              onBlur={() => void saveBook(book, "保存しました")}
-                              className="h-9 text-sm"
-                            />
-                          )}
-                          <Input
-                            value={r.memo}
-                            placeholder="メモ（喪中など）"
-                            onChange={(e) => setLocal(r.id, { memo: e.target.value })}
-                            onBlur={() => void saveBook(book, "保存しました")}
-                            className="h-9 text-sm"
-                          />
-                        </div>
-                      )}
-                      {!canManage && goods && r.item && <p className="mt-1 text-xs text-gray-600">品物：{r.item}</p>}
-                    </li>
-                  );
-                })}
-              </ul>
-            </>
-          )}
-        </>
-      )}
-
-      {view === "contacts" && (
+      {(
         <section className="space-y-3">
           {book.contacts.length === 0 && canManage && (
             <div className="rounded-xl border border-[#CCD8CA] bg-[#EFF3EE] p-4 text-sm">
@@ -620,7 +321,7 @@ export function GiftsBoard() {
               <button
                 key={k}
                 type="button"
-                onClick={() => setListKind(k)}
+                onClick={() => pickKind(k)}
                 aria-pressed={listKind === k}
                 className={`min-h-[40px] rounded-full px-4 text-sm active:scale-95 transition-transform ${listKind === k ? "bg-[#5F735D] font-semibold text-white" : "border border-gray-300 bg-white text-gray-700"}`}
               >
@@ -648,9 +349,50 @@ export function GiftsBoard() {
               const title = `${giftKindLabel(listKind)} 送り先リスト`;
               return (
                 <div className="rounded-xl border border-[#CCD8CA] bg-[#EFF3EE] p-3 space-y-2" data-gifts-list>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                  {/* 第51便: 年を選ぶ・進み具合（名簿のカードで「送った・届いた」をつける） */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button type="button" onClick={() => setYear((y) => y - 1)} className="h-9 w-9 rounded-full border border-gray-300 bg-white text-gray-700" aria-label="前の年">
+                      ‹
+                    </button>
+                    <span className="min-w-[9em] text-center font-semibold text-gray-900">
+                      {year}年の{giftKindLabel(listKind)}
+                    </span>
+                    <button type="button" onClick={() => setYear((y) => y + 1)} className="h-9 w-9 rounded-full border border-gray-300 bg-white text-gray-700" aria-label="次の年">
+                      ›
+                    </button>
+                    {year !== currentYearFor(listKind) && (
+                      <button type="button" onClick={() => setYear(currentYearFor(listKind))} className="text-xs text-gray-600 underline underline-offset-2">
+                        今年の分へ
+                      </button>
+                    )}
+                  </div>
+                  {list.length > 0 &&
+                    (() => {
+                      const done = list.filter((c) => recOf(c.id)?.sent).length;
+                      const got = list.filter((c) => recOf(c.id)?.received).length;
+                      return (
+                        <>
+                          <div className="flex flex-wrap justify-between gap-2 text-xs text-gray-700">
+                            <span>
+                              送った <b className="text-base">{done}</b> / {list.length}件
+                            </span>
+                            <span>
+                              {goods ? "いただいた" : "届いた"} {got}件
+                            </span>
+                          </div>
+                          <div className="h-2.5 rounded-full bg-white" aria-hidden="true">
+                            <div className="h-2.5 rounded-full bg-[#5F735D] transition-all" style={{ width: `${Math.round((done / list.length) * 100)}%` }} />
+                          </div>
+                          <label className="inline-flex items-center gap-2 text-xs text-gray-700">
+                            <input type="checkbox" className="h-4 w-4" checked={onlyTodo} onChange={(e) => setOnlyTodo(e.target.checked)} />
+                            まだ送っていない方だけ出す
+                          </label>
+                        </>
+                      );
+                    })()}
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#CCD8CA] pt-2">
                     <p className="text-sm font-semibold text-gray-900">
-                      📝 {giftKindLabel(listKind)}を送る方：{list.length}件
+                      📝 送り先リスト：{list.length}件
                     </p>
                     {list.length > 0 && (
                       <div className="flex flex-wrap gap-2">
@@ -668,10 +410,77 @@ export function GiftsBoard() {
                 </div>
               );
             })()}
+          {/* 第47便: 注文サイトへのリンク（お歳暮・お中元はサイトから直接送る） */}
+          {k && goods && (book.shops.some((x) => x.kind === k) || canManage) && (
+            <div className="rounded-xl border border-gray-200 bg-white p-3 space-y-2" data-gifts-shops>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-gray-900">🛒 {giftKindLabel(k)}を注文するサイト</p>
+                {canManage && (
+                  <button type="button" onClick={() => setShopEdit((v) => !v)} className="text-xs text-[#5F735D] underline underline-offset-2">
+                    {shopEdit ? "閉じる" : "✏️ リンクを足す・直す"}
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {book.shops
+                  .filter((x) => x.kind === k)
+                  .map((x) => (
+                    <span key={x.id} className="inline-flex items-center gap-1">
+                      <a
+                        href={x.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[40px] items-center rounded-full bg-[#5F735D] px-4 text-sm font-medium text-white active:scale-95 transition-transform"
+                      >
+                        {x.label} を開く ↗
+                      </a>
+                      {shopEdit && (
+                        <button
+                          type="button"
+                          aria-label={`${x.label} のリンクを消す`}
+                          onClick={() => commit({ ...book, shops: book.shops.filter((y) => y.id !== x.id) }, "リンクを消しました")}
+                          className="h-8 w-8 rounded-full border border-gray-300 text-gray-600"
+                        >
+                          ×
+                        </button>
+                      )}
+                    </span>
+                  ))}
+                {!book.shops.some((x) => x.kind === k) && !shopEdit && (
+                  <p className="text-xs text-gray-600">いつも注文しているサイトを入れておくと、ここから開けます。</p>
+                )}
+              </div>
+              {shopEdit && (
+                <form
+                  className="flex flex-wrap gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const url = safeShopUrl(shopUrl);
+                    if (!url) {
+                      setStatus("error");
+                      setStatusText("https:// で始まるアドレスを入れてください");
+                      return;
+                    }
+                    const label = shopLabel.trim() || new URL(url).hostname;
+                    commit({ ...book, shops: [...book.shops, { id: newId("gs"), kind: k, label, url }] }, "リンクを足しました");
+                    setShopLabel("");
+                    setShopUrl("");
+                  }}
+                >
+                  <Input value={shopLabel} onChange={(e) => setShopLabel(e.target.value)} placeholder="名前（例：高島屋オンライン）" className="h-10 max-w-[14rem] text-sm" />
+                  <Input value={shopUrl} onChange={(e) => setShopUrl(e.target.value)} placeholder="https://…（サイトのアドレス）" inputMode="url" className="h-10 min-w-[14rem] flex-1 text-sm" />
+                  <Button type="submit" size="sm" className="min-h-[40px] active:scale-95 transition-transform">
+                    足す
+                  </Button>
+                </form>
+              )}
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center gap-2">
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="名前・会社・住所でさがす" className="h-9 max-w-xs text-sm" />
             {canManage && (
-              <Button size="sm" variant="outline" onClick={() => setEditing(blankContact())}>
+              <Button size="sm" variant="outline" onClick={() => setEditing(k ? { ...blankContact(), sends: { ...emptySends(), [k]: true } } : blankContact())}>
                 ＋ 1件たす
               </Button>
             )}
@@ -682,6 +491,7 @@ export function GiftsBoard() {
             {book.contacts
               .filter((c) => listKind === "all" || (c.sends[listKind] && !c.archived))
               .filter((c) => !staffFilter || c.staffInCharge === staffFilter)
+              .filter((c) => !onlyTodo || !k || !recOf(c.id)?.sent)
               .filter((c) => match(c) || (q.trim() && `${c.address}${c.memo}${c.whatFor}${c.staffInCharge}${c.past.map((x) => x.name).join("")}`.includes(q.trim())))
               .sort((a, b) => Number(a.archived) - Number(b.archived))
               .map((c) => {
@@ -743,6 +553,43 @@ export function GiftsBoard() {
                         )}
                       </div>
                     </div>
+                    {/* 第51便: 種類を選んでいるときは、その年の「送った・届いた」をここでつける */}
+                    {k &&
+                      (() => {
+                        const r = recOf(c.id);
+                        return (
+                          <div className="mt-2 border-t border-gray-100 pt-2" data-gift-tick>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-xs text-gray-600">
+                                {year}年の{giftKindLabel(k)}：
+                              </span>
+                              <ToggleButton on={!!r?.sent} label="送った" onClick={() => tickFor(c, "sent")} />
+                              <ToggleButton on={!!r?.received} label={goods ? "いただいた" : "届いた"} onClick={() => tickFor(c, "received")} />
+                            </div>
+                            {r && canManage && (
+                              <div className={`mt-2 grid gap-2 ${goods ? "sm:grid-cols-3" : ""}`}>
+                                {goods && (
+                                  <Input value={r.item} placeholder="品物" onChange={(e) => setLocal(r.id, { item: e.target.value })} onBlur={() => void saveBook(book, "保存しました")} className="h-9 text-sm" />
+                                )}
+                                {goods && (
+                                  <Input
+                                    inputMode="numeric"
+                                    value={r.amount ?? ""}
+                                    placeholder="金額（円）"
+                                    onChange={(e) => {
+                                      const t = e.target.value.replace(/[^\d]/g, "");
+                                      setLocal(r.id, { amount: t === "" ? null : Number(t) });
+                                    }}
+                                    onBlur={() => void saveBook(book, "保存しました")}
+                                    className="h-9 text-sm"
+                                  />
+                                )}
+                                <Input value={r.memo} placeholder="メモ（喪中など）" onChange={(e) => setLocal(r.id, { memo: e.target.value })} onBlur={() => void saveBook(book, "保存しました")} className="h-9 text-sm" />
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
                   </li>
                 );
               })}

@@ -1,0 +1,31 @@
+"use client";
+
+// 第50便: 表紙（ログイン前）のチワワ。押すと跳ねて喜ぶ。ときどき首をかしげる
+import { useEffect, useState } from "react";
+import { PortalDog, type DogMood } from "./PortalDog";
+
+export function PortalDogCover() {
+  const [mood, setMood] = useState<DogMood>("idle");
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (mood !== "idle") {
+      const t = setTimeout(() => setMood("idle"), mood === "happy" ? 2400 : 3200);
+      return () => clearTimeout(t);
+    }
+    const t = setTimeout(() => setMood("curious"), 9000);
+    return () => clearTimeout(t);
+  }, [mood, n]);
+  return (
+    <button
+      type="button"
+      aria-label="チワワをなでる"
+      onClick={() => {
+        setN((x) => x + 1);
+        setMood("happy");
+      }}
+      className="shrink-0 focus:outline-none"
+    >
+      <PortalDog key={n} mood={mood} size={112} />
+    </button>
+  );
+}
