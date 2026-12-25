@@ -51,6 +51,16 @@ function writeOpen(v: Record<string, boolean>): void {
 const adminNav = ADMIN_ITEMS.filter((i) => !i.hidden).map((i) => ({ key: i.key, label: i.label, href: i.href }));
 const extra = (key: string): MenuItemLike => EXTRA_MENU_ITEMS.find((i) => i.key === key)!;
 
+/** 第46便: メニューを探すときに、名前のほかに当てる言葉（説明＋よく使う言い方） */
+const SEARCH_WORDS: Record<string, string> = {
+  ...Object.fromEntries(ADMIN_ITEMS.map((i) => [i.key, i.reason])),
+  gifts: "年賀状 暑中見舞い お歳暮 お中元 名簿 名刺 住所 送り先 取引先 ごあいさつ",
+  "staff-members": "スタッフ 名簿 職員 入職 退職 個人シート",
+  "x:staff-contacts": "住所 電話 緊急連絡先",
+  "x:doc-tasks": "書類 手続き",
+};
+const norm = (v: string) => v.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
+
 export function AdminShell({
   children,
   isAdmin,
@@ -170,6 +180,8 @@ export function AdminShell({
   // 第14便: 自分で選べる「⭐ よく使う」（この人に見えている項目から・院長の振り分けはそのまま）
   const fav = useNavFavorites("admin");
   const [favEditing, setFavEditing] = useState(false);
+  // 第46便: メニューを探す（名前・説明・よく使う言い方に当てる）
+  const [query, setQuery] = useState("");
   const visibleItems = menu.groups.flatMap((g) => g.items);
   const favItems = fav.keys
     .map((k) => visibleItems.find((i) => i.key === k))
@@ -212,8 +224,51 @@ export function AdminShell({
         {lookLabel(item.label, adminLook)}
       </Link>
     );
+    const q = norm(query);
+    const searchBox = (
+      <div className="pb-2">
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="🔎 メニューを探す（例：年賀状）"
+          aria-label="メニューを探す"
+          className="w-full rounded-md bg-slate-700 px-3 py-2 text-sm text-white placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-teal-400"
+        />
+      </div>
+    );
+    if (q) {
+      const hits = [menu.top, menu.setup, ...visibleItems]
+        .filter((i): i is MenuItemLike => !!i)
+        .filter((i) => norm(`${i.label}${SEARCH_WORDS[i.key] ?? ""}`).includes(q));
+      return (
+        <>
+          {searchBox}
+          {hits.length > 0 ? (
+            <div className="space-y-1" data-admin-menu-search>
+              {hits.map((i) => (
+                <Link
+                  key={i.href}
+                  href={i.href}
+                  onClick={() => {
+                    setQuery("");
+                    if (variant === "mobile") setMenuOpen(false);
+                  }}
+                  className={linkCls(pathname === i.href)}
+                >
+                  {lookLabel(i.label, adminLook)}
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="px-2 py-2 text-xs text-slate-400">見つかりません。ほかの言葉でも探せます。</p>
+          )}
+        </>
+      );
+    }
     return (
       <>
+        {searchBox}
         {menu.top && link(menu.top)}
         {menu.setup && link(menu.setup)}
         <div className="pb-2 mb-1 border-b border-slate-700" data-admin-favorites>

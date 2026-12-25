@@ -119,6 +119,16 @@ export const ADMIN_PURPOSE_CARDS: PurposeCard[] = [
     ],
   },
   {
+    icon: "🏢",
+    title: "院の事務・おつきあい",
+    desc: "年賀状・暑中見舞い・お歳暮・お中元の送り先と送った記録（名刺の写真や郵便番号から住所を入れられます）、書類の進み具合。見られるのは院長と任された人だけです。",
+    share: "admin",
+    links: [
+      { label: "🎁 ごあいさつ・贈り物名簿", href: "/admin/gifts" },
+      { label: "📋 書類進捗ボード", href: "/doc-tasks" },
+    ],
+  },
+  {
     icon: "📚",
     title: "学びの中身を整える",
     desc: "疾患・薬剤・クイズ・美容などの研修コンテンツ。スタッフの学習画面に出ます。",
