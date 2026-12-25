@@ -88,12 +88,16 @@ export const metadata: Metadata = {
     nocache: true,
     googleBot: { index: false, follow: false },
   },
+  // 第45便: iPad・スマホのホーム画面に追加したとき、アプリのように全画面で開く
+  applicationName: "スタッフポータル",
+  appleWebApp: { capable: true, title: "スタッフポータル", statusBarStyle: "default" },
+  icons: { apple: "/apple-touch-icon.png", icon: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }] },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#1D9E75",
+  themeColor: "#5F735D",
 };
 
 export default function RootLayout({
