@@ -18,7 +18,7 @@ export const giftKindLabel = (k: GiftKind) => GIFT_KINDS.find((x) => x.id === k)
 export const isGoods = (k: GiftKind) => GIFT_KINDS.find((x) => x.id === k)?.gift === true;
 
 // 第49便: スタッフ以外で関わるすべての方の名簿に（区分を広げた。前の区分の値もそのまま使える）
-export const GIFT_CATEGORIES = ["取引先・業者", "医療連携", "金融機関", "士業", "コンサル・経営", "団体・行政", "設備・保守", "取引先", "団体", "その他"] as const;
+export const GIFT_CATEGORIES = ["取引先・業者", "医療連携", "金融機関", "士業", "アチーブメント株式会社", "コンサル・経営", "団体・行政", "設備・保守", "取引先", "団体", "その他"] as const;
 
 /** 第49便: 先方の前の担当（担当が変わったときに残す） */
 export type PastPerson = { name: string; dept: string; until: string; memo: string };
