@@ -17,7 +17,7 @@ const hm = (iso: string) => (iso ? new Date(iso).toLocaleTimeString("ja-JP", { t
 
 export function WeatherStrip({ variant = "home" }: { variant?: "home" | "cover" }) {
   // 第74便: 天気は1回だけ取り、庭の景色とも同じものを使う
-  const { weather: w, failed, loadFailed } = useWeather();
+  const { weather: w, failed, loadFailed, fresh } = useWeather();
 
   const cover = variant === "cover";
   const box = cover ? "text-[13px]" : "rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm";
@@ -41,8 +41,9 @@ export function WeatherStrip({ variant = "home" }: { variant?: "home" | "cover" 
       </div>
     );
   }
-  const big = w.warnings.list.filter((x) => x.level >= 2);
-  const small = w.warnings.list.filter((x) => x.level === 1);
+  // 第78便: 警報・注意報は、いま取れたものだけを「いま出ている」として出す（前回の内容は出さない）
+  const big = fresh ? w.warnings.list.filter((x) => x.level >= 2) : [];
+  const small = fresh ? w.warnings.list.filter((x) => x.level === 1) : [];
   const f = w.forecast;
   return (
     <div className="space-y-1.5" data-weather>
@@ -86,7 +87,12 @@ export function WeatherStrip({ variant = "home" }: { variant?: "home" | "cover" 
               {x.name}
             </span>
           ))}
-          {!w.warnings.ok && <span className="text-[11px] text-amber-800">警報・注意報：取得できていません</span>}
+          {fresh && !w.warnings.ok && <span className="text-[11px] text-amber-800">警報・注意報：取得できていません</span>}
+          {!fresh && (
+            <a href={w.links.jma} target="_blank" rel="noopener noreferrer" className="text-[11px] text-amber-800 underline underline-offset-2">
+              {loadFailed ? "警報・注意報：取得できません（気象庁で確認↗）" : "警報・注意報：最新を確認中…"}
+            </a>
+          )}
           {cover && w.fetchedAt && (
             <span className="text-[11px] opacity-80">
               {hm(w.fetchedAt)}更新{loadFailed ? "（前回の内容）" : ""}
