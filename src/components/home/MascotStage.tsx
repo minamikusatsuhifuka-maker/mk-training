@@ -19,16 +19,9 @@ import { loadTasks, type StaffTask } from "@/lib/staff-tasks";
 type CareView = MascotCare & { feedersToday?: number };
 type Ev = { title: string; start: string; allDay: boolean };
 
-const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
 
 function daysLeft(today: string, due: string): number {
   return Math.round((new Date(`${due}T00:00:00+09:00`).getTime() - new Date(`${today}T00:00:00+09:00`).getTime()) / 86400000);
-}
-
-function greetingOf(hour: number): string {
-  if (hour < 10) return "おはようございます";
-  if (hour < 17) return "こんにちは";
-  return "おつかれさまです";
 }
 
 const MOOD_LINE: Record<MascotMood, string> = {
@@ -223,28 +216,18 @@ export function MascotStage() {
     [busy]
   );
 
-  const hour = Number(now.toLocaleString("en-US", { timeZone: "Asia/Tokyo", hour: "numeric", hourCycle: "h23" }));
-  const d = new Date(`${today}T00:00:00+09:00`);
-
   return (
     <section className="px-4 pt-4" data-mascot-stage aria-label="今日のようす">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <p className="text-2xl font-bold text-gray-900">
-            {Number(today.slice(5, 7))}月{Number(today.slice(8, 10))}日（{WEEK[d.getDay()]}）
-          </p>
-          <p className="text-xs text-gray-600">{greetingOf(hour)}</p>
-        </div>
-        <Link
-          href="/my-growth"
-          className="inline-flex min-h-[40px] items-center rounded-full border border-gray-300 bg-white px-4 text-sm text-gray-800 hover:bg-gray-50"
-        >
-          わたしの画面へ →
-        </Link>
-      </div>
-
+      {/* 第72便: 日付・時間・あいさつはホームの見出しに一本化（ここでは出さない）。
+          PCでは「チワワと庭」と「今日の予定・今週の締切」を横に並べ、業務の情報が下に隠れないようにする */}
+      <div className="grid gap-3 lg:grid-cols-5">
+      <div className="lg:col-span-2">
       {/* マスコットの舞台 */}
-      <div className="relative mt-3 overflow-hidden rounded-2xl border border-[#CCD8CA] bg-[#EFF3EE]" style={{ minHeight: 190 }}>
+      <div className="relative overflow-hidden rounded-2xl border border-[#CCD8CA] bg-[#EFF3EE]" style={{ minHeight: 168 }}>
+        {/* 第72便: 街への入口（街の専用画面は準備中） */}
+        <span className="absolute right-2 top-2 z-10 rounded-full bg-white/90 px-2 py-0.5 text-[11px] text-gray-600 shadow-sm" title="街の専用画面は準備中です">
+          🏘 街へ（準備中）
+        </span>
         {/* 第35便: みんなで育てる庭（お世話でレベルが上がると、芝生・花・木・家がふえる） */}
         <GardenScene level={garden.level} season={gardenSeasonOf(today)} />
 
@@ -323,8 +306,9 @@ export function MascotStage() {
         )}
       </div>
 
+      </div>
       {/* 今日の予定・今週の締切 */}
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+      <div className="grid content-start gap-2 sm:grid-cols-2 lg:col-span-3 lg:grid-cols-1">
         <div className="rounded-xl border border-gray-200 bg-white p-3">
           <p className="text-sm font-semibold text-gray-900">今日の予定</p>
           {events === null ? (
@@ -359,6 +343,7 @@ export function MascotStage() {
             </ul>
           )}
         </Link>
+      </div>
       </div>
     </section>
   );

@@ -55,6 +55,8 @@ import { MonthlySloganSection } from "@/components/MonthlySloganSection";
 import { MonthOpeningShow } from "@/components/MonthOpeningShow";
 import { PortalDog } from "@/components/portal-dog/PortalDog";
 import { WeatherStrip } from "@/components/WeatherStrip";
+import { HomeHeader } from "@/components/home/HomeHeader";
+import { HomeCategoryTiles } from "@/components/home/HomeCategoryTiles";
 import { dogDayOf } from "@/lib/portal-dog-days";
 import { MonthlyDigestSection } from "@/components/MonthlyDigestSection";
 import { AnniversarySection } from "@/components/AnniversarySection";
@@ -1045,27 +1047,19 @@ export default function PortalHome() {
             ))}
           </div>
         )}
-        <div className="relative">
-          <p className="text-base font-medium text-gray-900">南草津皮フ科</p>
-          <p className="text-xs font-semibold tracking-wider text-gray-600">STAFF PORTAL</p>
-        </div>
-        <div className="relative flex items-center gap-3">
-        </div>
+        {/* 第72便: 名称・理念・キャッチコピー・日付と時間・あいさつ（ここに一本化） */}
+        <HomeHeader />
       </header>
 
       {/* 第34便: みんなのホームの上 — 大きな日付・当院のチワワ（みんなで育てる）・今日の予定・今週の締切 */}
       {/* 第71便: 草津市の天気・警報（警報のときは目立つ帯） */}
-      <div className="mb-3">
+      <div className="px-4 pt-3">
         <WeatherStrip />
       </div>
       <MascotStage />
       {/* 第40便: 未読の連絡（あるときだけ） */}
       <MessagesHomeEntry />
 
-      {/* 第22便④: このページの意図を一言で（上から読む順番） */}
-      <p className="px-4 pt-3 text-xs text-gray-600" data-home-intent>
-        毎日の入口です。上から「今日やること」→「探す・よく使う」→「院内の新着」の順に並んでいます。
-      </p>
 
       {/* 第22便②: 今日やること＝ホームの主役。知らせが無い日は「ありません」と出す（:has で判定・globals.css） */}
       <section className="px-4 pt-3" data-home-today>
@@ -1142,6 +1136,8 @@ export default function PortalHome() {
       {/* 第21便: はじめての3ステップ（閉じたら出ない）／🔎 探す・⭐ よく使う */}
       <FirstTimeGuide />
       <HomeLauncher />
+      {/* 第72便: 9つのカテゴリー（押すと、そのカテゴリーの既存の機能が開く） */}
+      <HomeCategoryTiles />
 
       {/* ②〜⑦ 管理画面「ポータル管理→レイアウト」で設定した順・表示設定で描画
           第22便③: シンプル表示では、毎日見るもの（一言・今月の目標・新着・知らせ）だけを出し、
