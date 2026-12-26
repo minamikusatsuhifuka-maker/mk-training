@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { loadNavConfig } from "@/lib/nav-load";
+import { getContentObject } from "@/lib/content-store";
 import { PREPARING_KEY, normalizePreparing } from "@/lib/preparing";
 import { plainLabel, useStaffView, useUiLook } from "@/lib/ui-mode";
-import { getContentObject } from "@/lib/content-store";
 import {
-  NAV_CONFIG_KEY,
   resolveNav,
   navLabelOverride,
-  type NavConfig,
   type ResolvedCategory,
 } from "@/lib/nav";
 import { DEFAULT_FEATURE_FLAGS } from "@/lib/feature-flags";
@@ -28,7 +27,7 @@ export function usePageTitle(navKey: string, defaultTitle: string): string {
 
   useEffect(() => {
     let active = true;
-    getContentObject<NavConfig>(NAV_CONFIG_KEY)
+    loadNavConfig()
       .then((cfg) => {
         if (!active) return;
         const override = navLabelOverride(cfg, navKey);
@@ -55,7 +54,7 @@ export function useResolvedNav(): ResolvedCategory[] {
   useEffect(() => {
     let active = true;
     Promise.all([
-      getContentObject<NavConfig>(NAV_CONFIG_KEY).catch(() => null),
+      loadNavConfig().catch(() => null),
       fetchViewerFlags().catch(() => ({ flags: DEFAULT_FEATURE_FLAGS, previewIds: [] as string[], preview: false })),
       getContentObject<unknown>(PREPARING_KEY).catch(() => null),
     ])

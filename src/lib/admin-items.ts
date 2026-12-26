@@ -88,7 +88,7 @@ export const ADMIN_ITEMS: readonly AdminItem[] = [
     reason: "どの画面をスタッフに見せるか（機能スイッチを含む＝機能設定）",
     contentKeys: ["portal_preparing", "growth_intro_mode"],
   },
-  { key: "nav", label: "🧭 スタッフのメニューの並び", href: "/admin/nav", delegable: true, reason: "メニューの並びと表示名", contentKeys: ["portal_nav_config"] },
+  { key: "nav", label: "🧭 スタッフのメニューの並び", href: "/admin/nav", delegable: true, reason: "メニューの並びと表示名", contentKeys: ["portal_nav_config", "portal_nav_config_v2"] },
   { key: "knowledge-system", label: "🏛️ 組織知識ベース管理", href: "/admin/knowledge-system", delegable: true, reason: "研修コンテンツ", contentPrefixes: ["org_"] },
   { key: "ai-background", label: "🧭 背景情報・理念管理", href: "/admin/ai-background", delegable: false, reason: "AIに注入する背景情報（AI設定）" },
   { key: "knowledge", label: "📚 知識ベース管理", href: "/admin/knowledge", delegable: true, reason: "研修コンテンツ", contentKeys: ["knowledge_docs"] },

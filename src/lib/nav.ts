@@ -3,9 +3,16 @@
 // content_store(portal_nav_config) は「その上の配置情報」。設定が無い/壊れていればマスターにフォールバックする。
 
 import { AI_INCHO_URL } from "./external-links";
+import { PORTAL_CATEGORIES, navCategoryOf, navRankOf } from "./portal-categories";
 import type { PortalFlagId, FeatureFlags } from "./feature-flags";
 
-export const NAV_CONFIG_KEY = "portal_nav_config";
+/**
+ * 第73便: 左のメニューを、ホームの9つのカテゴリーと同じ分け方に組み直した。保存先を新しくした。
+ * 前の並び（portal_nav_config）は消さずに残し、新しい保存がまだ無いあいだは、前の保存の
+ * 「非表示」「表示名の上書き」「外部リンク」だけを引き継いで、新しい分け方で出す（migrateLegacyNavConfig）。
+ */
+export const NAV_CONFIG_KEY = "portal_nav_config_v2";
+export const LEGACY_NAV_CONFIG_KEY = "portal_nav_config";
 export const UNCATEGORIZED_ID = "uncategorized";
 export const UNCATEGORIZED_LABEL = "未分類";
 
@@ -31,14 +38,9 @@ export type MasterItem = {
 };
 
 export const MASTER_CATEGORIES: MasterCategory[] = [
+  // 第73便: ホームの9つのカテゴリーと同じ分け方（正本は portal-categories.ts）。いちばん上はホーム・お知らせ・連絡・予定の共通
   { id: "home", label: "ホーム" },
-  // 第3便 §4: 目的別の整理 — 成長・1on1まわり（ポートフォリオ・行動例・教え・道しるべ）をひとまとまりに
-  { id: "growth", label: "成長・1on1" },
-  { id: "philosophy", label: "理念・想い" },
-  { id: "medical", label: "医療知識" },
-  { id: "beauty", label: "当院の美容" },
-  { id: "work", label: "業務・接遇" },
-  { id: "test", label: "確認テスト" },
+  ...PORTAL_CATEGORIES.map((c) => ({ id: c.id, label: `${c.icon} ${c.name}` })),
 ];
 
 // key = ルート（既存メニューの安定ID）。ルートは変更しない。
@@ -144,6 +146,37 @@ export const MASTER_ITEMS: MasterItem[] = [
   { key: "/case-study", href: "/case-study", label: "🏥 症例学習", featureId: "group_learning", categoryId: "test" },
   { key: "/roleplay", href: "/roleplay", label: "🎭 ロールプレイ", featureId: "group_learning", categoryId: "test" },
 ];
+
+// 第73便: 所属と並びを9つのカテゴリーに合わせる（項目の key・ルート・機能スイッチは変えない）
+for (const m of MASTER_ITEMS) {
+  m.categoryId = navCategoryOf(m.key, m.categoryId === "test" ? "learn" : "daily");
+  delete m.preferCategoryLabel;
+}
+MASTER_ITEMS.sort((a, b) => navRankOf(a.key) - navRankOf(b.key));
+
+/** 第73便: 前の保存（portal_nav_config）から、非表示・表示名の上書き・外部リンクだけを引き継いだ新しい設定 */
+export function migrateLegacyNavConfig(old: unknown): NavConfig | null {
+  if (!old || typeof old !== "object") return null;
+  const o = old as Partial<NavConfig>;
+  const items = Array.isArray(o.items) ? o.items : [];
+  const byKey = new Map(items.filter((x) => x && typeof x.key === "string").map((x) => [x.key, x]));
+  const cats = MASTER_CATEGORIES.map((c, i) => ({ id: c.id, label: c.label, order: i }));
+  const catIds = new Set(cats.map((c) => c.id));
+  return {
+    categories: cats,
+    items: MASTER_ITEMS.map((m, i) => {
+      const prev = byKey.get(m.key);
+      return {
+        key: m.key,
+        categoryId: m.categoryId,
+        order: i,
+        ...(prev?.hidden ? { hidden: true } : {}),
+        ...(prev?.labelOverride ? { labelOverride: prev.labelOverride } : {}),
+      };
+    }),
+    links: (Array.isArray(o.links) ? o.links : []).map((l) => ({ ...l, categoryId: catIds.has(l.categoryId) ? l.categoryId : "apps" })),
+  };
+}
 
 // 262: 任された人（指名された人・管理者）にだけ出る項目。
 // 見られるかどうかは各機能のサーバーの判定（probe・許可されていないと404）で決まり、ナビの設定では変えない。

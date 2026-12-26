@@ -8,139 +8,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useResolvedNav } from "@/lib/use-nav";
 import { filterNavForViewer, useGatedAccess } from "@/components/GatedNavLinks";
-
-type Soon = { soon: string };
-type Ext = { ext: string; label: string };
-type Entry = string | Soon | Ext; // string = 左のメニューの行き先（href）
-
-const ALWAYS: Record<string, string> = {
-  "/profile": "👤 マイプロフィール",
-  "/profile#needs-survey": "🌱 5つの基本的欲求サーベイ",
-};
-
-export const HOME_CATEGORIES: { id: string; icon: string; name: string; desc: string; tone: string; entries: Entry[] }[] = [
-  {
-    id: "daily",
-    icon: "📋",
-    name: "日常業務",
-    desc: "予定・タスク・締切・年間計画",
-    tone: "bg-[#EFF3EE] border-[#CCD8CA]",
-    entries: ["/calendar", "/tasks", "/doc-tasks", "/gantt", "/notices", "/messages", "/chorei", "/operations", "/reception", "/clerk", "/medical-fees", { soon: "休診時の段取り" }],
-  },
-  {
-    id: "apps",
-    icon: "🧩",
-    name: "院内アプリ",
-    desc: "チームボード・経費精算・申請など",
-    tone: "bg-[#F3EEEA] border-[#DCCFC6]",
-    entries: [{ soon: "チームボード" }, { soon: "経費精算" }, { soon: "各種申請" }, { soon: "ロッカー・下駄箱の抽選" }, { soon: "院内アプリの登録（管理画面から足せるようにします）" }],
-  },
-  {
-    id: "growth",
-    icon: "🌱",
-    name: "人材育成",
-    desc: "ポートフォリオ・1on1・サーベイ・目標",
-    tone: "bg-[#EEF2EC] border-[#C9D6C4]",
-    entries: [
-      "/my-growth",
-      "/one-on-one",
-      "/one-on-one/presurvey",
-      "/one-on-one/booking",
-      "/profile#needs-survey",
-      "/self-review",
-      "/michishirube",
-      "/growth-actions",
-      "/growth-builder",
-      "/expert",
-      "/hr",
-      "/staff-growth",
-      "/admin/people-training",
-      "/admin/people-training/guide",
-    ],
-  },
-  {
-    id: "research",
-    icon: "📰",
-    name: "リサーチ",
-    desc: "毎朝8時のA.I.R.タイムズ",
-    tone: "bg-[#F1EFF4] border-[#D6D0DE]",
-    entries: [{ soon: "A.I.R.タイムズ（毎朝8時のリサーチ・全スタッフ／院長／医師／幹部）" }, { soon: "過去の記事" }],
-  },
-  {
-    id: "learn",
-    icon: "📚",
-    name: "学び",
-    desc: "薬剤・禁忌・施術・研修資料・アチーブメント",
-    tone: "bg-[#F4F0E8] border-[#E0D6C3]",
-    entries: [
-      "/ai-chat",
-      "/drugs",
-      "/contraindications",
-      "/interactions",
-      "/pregnancy",
-      "/age-restrictions",
-      "/biologics",
-      "/bioscore",
-      "/diseases",
-      "/cosmetic",
-      "/skincare",
-      "/counseling",
-      "/counselor",
-      "/case-study",
-      "/roleplay",
-      "/quiz",
-      "/progress",
-      "/library",
-      "library-manual",
-      "/manual-drafts",
-      "/benkyokai",
-      "/knowledge",
-      "/achievement",
-      "/quotes",
-    ],
-  },
-  {
-    id: "safety",
-    icon: "🛡",
-    name: "安全管理",
-    desc: "気象・防災・ヒヤリハット・診療状況",
-    tone: "bg-[#F5EDEC] border-[#E2CDCA]",
-    entries: [
-      "/hiyari-report",
-      { ext: "https://www.jma.go.jp/bosai/warning/#area_type=class20s&area_code=2520200&lang=ja", label: "⚠️ 草津市の警報・注意報（気象庁）" },
-      { ext: "https://www.city.kusatsu.shiga.jp/", label: "🏠 草津市の避難情報（草津市）" },
-      { soon: "診療状況・緊急連絡（確認済みボタンつき）" },
-    ],
-  },
-  {
-    id: "plaza",
-    icon: "💌",
-    name: "みんなの広場",
-    desc: "ありがとう・紙飛行機・気づき・イベント",
-    tone: "bg-[#F6EEF0] border-[#E4CFD4]",
-    entries: ["/thanks", "/kizuki", "/events", "/members"],
-  },
-  {
-    id: "links",
-    icon: "🔗",
-    name: "外部連携",
-    desc: "Googleカレンダー・Chatworkなど",
-    tone: "bg-[#ECF0F3] border-[#CBD5DC]",
-    entries: [
-      "/calendar",
-      { ext: "https://www.chatwork.com/", label: "💬 Chatworkを開く" },
-      { soon: "Google Drive・フォーム・スプレッドシートの入口" },
-    ],
-  },
-  {
-    id: "history",
-    icon: "🏛",
-    name: "歴史と未来",
-    desc: "理念・院長の想い・当院の歩み・ビジョン",
-    tone: "bg-[#F2F0EA] border-[#DAD5C8]",
-    entries: ["/philosophy", "/ayumi", "/goals", "/corporate-book", { soon: "美容棟・未来のビジョン" }],
-  },
-];
+import { ALWAYS_ENTRIES, PORTAL_CATEGORIES as HOME_CATEGORIES } from "@/lib/portal-categories";
 
 export function HomeCategoryTiles() {
   const gated = useGatedAccess();
@@ -150,7 +18,7 @@ export function HomeCategoryTiles() {
     const m = new Map<string, { href: string; label: string }>();
     for (const i of sections.flatMap((x) => x.items)) m.set(i.key, { href: i.href, label: i.label });
     for (const g of bottom) m.set(g.key, { href: g.href, label: g.label });
-    for (const [href, label] of Object.entries(ALWAYS)) m.set(href, { href, label });
+    for (const [href, label] of Object.entries(ALWAYS_ENTRIES)) m.set(href, { href, label });
     return m;
   }, [resolved, gated]);
   const [open, setOpen] = useState("");

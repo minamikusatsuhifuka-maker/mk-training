@@ -24,6 +24,7 @@ const ADMIN_ONLY_KEYS = new Set<string>([
   // 公開範囲・導線
   "portal_feature_flags",
   "portal_nav_config",
+  "portal_nav_config_v2", // 第73便: 9つのカテゴリーに組み直した左のメニュー
   "portal_home_layout",
   // 166: クイックアクセスの表示項目・並び順／サイドメニューの既定開閉
   "portal_quick_access",

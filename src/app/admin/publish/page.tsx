@@ -8,12 +8,12 @@
 // ページの到達可否は proxy.ts（/admin/<項目>・院長のみ）、書き込みは content-store-policy（院長のみ）が判定する。
 
 import { useEffect, useMemo, useState } from "react";
+import { loadNavConfig } from "@/lib/nav-load";
 import Link from "next/link";
 import { HomeCalendarWordsCard } from "@/components/admin/HomeCalendarWordsCard";
 import {
   MASTER_CATEGORIES,
   MASTER_ITEMS,
-  NAV_CONFIG_KEY,
   navLabelOverride,
   type MasterItem,
   type NavConfig,
@@ -74,7 +74,7 @@ export default function PublishAdminPage() {
     Promise.all([
       getFeatureFlags(),
       getContentObject<unknown>(PREPARING_KEY).catch(() => null),
-      getContentObject<NavConfig>(NAV_CONFIG_KEY).catch(() => null),
+      loadNavConfig().catch(() => null),
     ])
       .then(([f, p, c]) => {
         setFlags(f);

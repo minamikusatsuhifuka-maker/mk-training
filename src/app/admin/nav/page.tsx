@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { loadNavConfig } from "@/lib/nav-load";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import Link from "next/link";
 import {
-  getContentObject,
   saveContentObject,
   deleteContent,
 } from "@/lib/content-store";
@@ -307,7 +307,7 @@ export default function AdminNavPage() {
   };
 
   useEffect(() => {
-    getContentObject<NavConfig>(NAV_CONFIG_KEY)
+    loadNavConfig()
       .then((cfg) => {
         const edit = configToEdit(cfg);
         setState(edit);
