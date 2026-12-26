@@ -259,7 +259,20 @@ export function GiftsBoard() {
     const nr: GiftRecord = { id: newId("gr"), year, kind: k, contactId: c.id, sent: false, received: false, item: "", amount: null, memo: "", [field]: true };
     commit({ ...book, records: [...book.records, nr] }, field === "sent" ? "「送った」にしました" : goods ? "「いただいた」にしました" : "「届いた」にしました");
   };
-  const match = (c: GiftContact | undefined) => !q.trim() || (c && `${c.org}${c.name}${c.kana}${c.address}`.includes(q.trim()));
+  // 第63便: 何でもさがせる（会社・お名前・ふりがな・部署・区分・住所・電話・メール・メモ・院内の担当・前の担当）
+  //   全角/半角・ひらがな/カタカナ・スペース・ハイフンのちがいは気にしない
+  const fold = (v: string) =>
+    v
+      .normalize("NFKC")
+      .toLowerCase()
+      .replace(/[\u3041-\u3096]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 0x60))
+      .replace(/[\s\u3000\-‐‑–—―−ー]/g, "");
+  const qf = fold(q);
+  const match = (c: GiftContact) =>
+    !qf ||
+    fold(
+      [c.org, c.dept, c.name, c.kana, c.category, c.address, c.zip, c.tel, c.mobile, c.email, c.memo, c.whatFor, c.howToContact, c.staffInCharge, ...c.past.map((x) => `${x.name}${x.dept}`)].join(" ")
+    ).includes(qf);
   const pickKind = (v: GiftKind | "all") => {
     setListKind(v);
     if (v !== "all") setYear(currentYearFor(v));
@@ -336,6 +349,25 @@ export function GiftsBoard() {
               </Button>
             </div>
           )}
+          {/* 第63便: さがす（いちばん上・何でも当たる） */}
+          <div className="relative">
+            <Input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="🔎 さがす（会社・お名前・ふりがな・電話・住所・院内の担当など）"
+              aria-label="名簿をさがす"
+              className="h-11 w-full text-base"
+            />
+            {qf && (
+              <p className="mt-1 text-xs text-gray-600">
+                「{q.trim()}」で {book.contacts.filter((c) => match(c)).length}件
+                <button type="button" onClick={() => setQ("")} className="ml-2 underline underline-offset-2">
+                  消す
+                </button>
+              </p>
+            )}
+          </div>
           {/* 第48便: 送る種類でしぼる → そのまま院内で書く送り先リストになる */}
           <div className="flex flex-wrap gap-2" role="group" aria-label="送る種類でしぼる">
             {([["all", "すべて"], ...GIFT_KINDS.map((k) => [k.id, `${KIND_LOOK[k.id].icon} ${k.label}`])] as [GiftKind | "all", string][]).map(([k, label]) => (
@@ -499,7 +531,6 @@ export function GiftsBoard() {
           )}
 
           <div className="flex flex-wrap items-center gap-2">
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="名前・会社・住所でさがす" className="h-9 max-w-xs text-sm" />
             {canManage && (
               <Button size="sm" variant="outline" onClick={() => setEditing(k ? { ...blankContact(), sends: { ...emptySends(), [k]: true } } : blankContact())}>
                 ＋ 1件たす
@@ -513,7 +544,7 @@ export function GiftsBoard() {
               .filter((c) => listKind === "all" || (c.sends[listKind] && !c.archived))
               .filter((c) => !staffFilter || c.staffInCharge === staffFilter)
               .filter((c) => !onlyTodo || !k || !recOf(c.id)?.sent)
-              .filter((c) => match(c) || (q.trim() && `${c.address}${c.memo}${c.whatFor}${c.staffInCharge}${c.past.map((x) => x.name).join("")}`.includes(q.trim())))
+              .filter((c) => match(c))
               // 第61便: 五十音順（ふりがな→会社名→お名前）。今はおつきあいのない方は下
               .sort((a, b) => Number(a.archived) - Number(b.archived) || (a.kana || a.org || a.name).localeCompare(b.kana || b.org || b.name, "ja"))
               .map((c) => {
@@ -526,9 +557,22 @@ export function GiftsBoard() {
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-[11px] text-gray-500">{c.category}{c.archived ? "・今はおつきあいなし" : ""}</p>
-                        <p className="font-medium text-gray-900">{addressee(c) || "（宛名なし）"}</p>
-                        {c.whatFor && <p className="text-xs text-gray-700">{c.whatFor}</p>}
+                        {/* 第63便: 名刺と同じ並び（1段目 会社名／2段目 部署・役職／3段目 お名前）。区分は小さな札に */}
+                        <div className="flex flex-wrap items-center gap-1">
+                          {c.category && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-600">{c.category}</span>}
+                          {c.archived && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-500">今はおつきあいなし</span>}
+                        </div>
+                        {c.org && <p className="mt-1 text-base font-semibold leading-snug text-gray-900">{c.org}</p>}
+                        {c.dept && <p className="text-xs text-gray-600">{c.dept}</p>}
+                        {c.name ? (
+                          <p className={c.org ? "text-sm text-gray-900" : "mt-1 text-base font-semibold text-gray-900"}>
+                            {c.name} {c.honorific || "様"}
+                            {c.kana && <span className="ml-2 text-[11px] text-gray-500">{c.kana}</span>}
+                          </p>
+                        ) : (
+                          !c.org && <p className="mt-1 text-sm text-gray-500">（宛名なし）</p>
+                        )}
+                        {c.whatFor && <p className="mt-0.5 text-xs text-gray-700">{c.whatFor}</p>}
                         <p className="mt-0.5 flex flex-wrap gap-x-3 text-sm">
                           {c.tel && (
                             <a href={`tel:${c.tel.replace(/[^\d+]/g, "")}`} className="text-[#3C4F3D] underline underline-offset-2">
