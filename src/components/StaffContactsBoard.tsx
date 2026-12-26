@@ -30,6 +30,7 @@ import {
 } from "@/lib/staff-contacts";
 import type { EmploymentStatus } from "@/lib/staff-contacts";
 import { FAMILY_NOTICE } from "@/lib/staff-growth";
+import { foldForSearch } from "@/lib/text-normalize";
 import { normalizePersonName } from "@/lib/staff-sheet";
 import { loadProfilesIndex } from "@/lib/staff-profiles";
 import type { StaffProfileIndexEntry } from "@/lib/staff-profiles";
@@ -60,6 +61,17 @@ export function StaffContactsBoard({
   const [autoOpened, setAutoOpened] = useState(false);
   const [showRetired, setShowRetired] = useState(false);
   const [expanded, setExpanded] = useState("");
+  // 第67便: 保存した人のカードへ移動して、少しのあいだ色をつける
+  const [flashId, setFlashId] = useState("");
+  useEffect(() => {
+    if (!flashId) return;
+    const t1 = setTimeout(() => document.querySelector(`[data-staff-contact-id="${flashId}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
+    const t2 = setTimeout(() => setFlashId(""), 3000);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [flashId]);
   /** "" = 閉じている / "new" = 新規登録 / それ以外 = そのidを編集中 */
   const [editing, setEditing] = useState("");
 
@@ -96,10 +108,17 @@ export function StaffContactsBoard({
   );
 
   // 氏名は空白の有無で揺れるため、正規化名の一致も「同じ人」とみなす（統合はしない・開くだけ）
+  // 第67便: 職種（スタッフの自己紹介の役割）もさがせる・表に出す
+  const roleOf = useMemo(() => new Map(members.map((m) => [m.userId, m.role ?? ""])), [members]);
   const hitsName = useCallback(
-    (c: StaffContact, q: string) =>
-      matchStaffContact(c, q) || normalizePersonName(c.name) === normalizePersonName(q),
-    []
+    (c: StaffContact, q: string) => {
+      if (!q.trim()) return true;
+      if (matchStaffContact(c, q) || normalizePersonName(c.name) === normalizePersonName(q)) return true;
+      // 第67便: 関係先の名簿と同じさがし方（全角/半角・ひらがな/カタカナ・スペース・ハイフンを気にしない）
+      const qf = foldForSearch(q);
+      return foldForSearch([c.name, c.kana, c.address, c.phoneMobile, c.phoneHome, c.privateEmail, c.memo, roleOf.get(c.userId) ?? ""].join(" ")).includes(qf);
+    },
+    [roleOf]
   );
 
   const visible = useMemo(() => {
@@ -152,10 +171,13 @@ export function StaffContactsBoard({
         const created = await createStaffContact(input);
         setContacts((prev) => [...prev, created]);
         flash("💾 連絡先を登録しました");
+        setKeyword("");
+        setFlashId(created.id);
       } else {
         const saved = await patchStaffContact(id, input);
         setContacts((prev) => prev.map((c) => (c.id === id ? saved : c)));
         flash("💾 連絡先を更新しました");
+        setFlashId(id);
       }
       setEditing("");
     } catch (e) {
@@ -252,9 +274,18 @@ export function StaffContactsBoard({
           type="search"
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
-          placeholder="氏名・電話番号・住所などで検索"
-          className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm min-h-[44px]"
+          placeholder="🔎 さがす（氏名・ふりがな・職種・電話・住所など）"
+          aria-label="スタッフ連絡先をさがす"
+          className="w-full rounded-md border border-gray-300 px-3 py-2 text-base min-h-[44px]"
         />
+        {keyword.trim() && (
+          <p className="text-xs text-gray-600">
+            「{keyword.trim()}」で {visible.length}人
+            <button type="button" onClick={() => setKeyword("")} className="ml-2 underline underline-offset-2">
+              消す
+            </button>
+          </p>
+        )}
         <label className="flex items-center gap-2 text-[11px] text-gray-700 min-h-[36px]">
           <input
             type="checkbox"
@@ -312,7 +343,8 @@ export function StaffContactsBoard({
           {visible.map((c) => (
             <li
               key={c.id}
-              className="rounded-xl border border-gray-200 bg-white overflow-hidden"
+              data-staff-contact-id={c.id}
+              className={`rounded-xl border border-gray-200 bg-white overflow-hidden transition-shadow ${flashId === c.id ? "ring-4 ring-teal-300" : ""}`}
             >
               {editing === c.id ? (
                 <div className="p-3">
@@ -328,36 +360,67 @@ export function StaffContactsBoard({
                 </div>
               ) : (
                 <>
-                  {/* 一覧は氏名と主要な連絡先だけ（169-3-3） */}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setExpanded((v) => (v === c.id ? "" : c.id))
-                    }
-                    className="w-full text-left px-3 py-2.5 min-h-[52px] flex items-center justify-between gap-2 hover:bg-gray-50"
-                  >
-                    <span className="min-w-0">
-                      <span className="text-sm font-medium text-gray-900">
-                        {c.name}
-                      </span>
+                  {/* 第67便: 関係先の名簿と同じ並び（札／氏名・ふりがな／電話・メール／住所／くわしく） */}
+                  <div className="px-3 py-2.5 space-y-1">
+                    <div className="flex flex-wrap items-center gap-1">
+                      {roleOf.get(c.userId) && (
+                        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-600">{roleOf.get(c.userId)}</span>
+                      )}
                       {testIds.has(c.userId) && (
-                        <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded-full bg-violet-100 text-violet-900" data-test-seed-badge>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-violet-100 text-violet-900" data-test-seed-badge>
                           🧪 検証用
                         </span>
                       )}
                       {isRetired(c) && (
-                        <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded border border-gray-300 bg-gray-50 text-gray-600">
-                          退職
-                        </span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded border border-gray-300 bg-gray-50 text-gray-600">退職</span>
                       )}
-                      <span className="block text-[11px] text-gray-600 truncate">
-                        {c.phoneMobile || c.phoneHome || "電話番号の登録なし"}
-                      </span>
-                    </span>
-                    <span className="text-xs text-gray-400 shrink-0">
-                      {expanded === c.id ? "▲" : "▼"}
-                    </span>
-                  </button>
+                    </div>
+                    <p className="text-base font-semibold text-gray-900">
+                      {c.name}
+                      {c.kana && <span className="ml-2 text-[11px] font-normal text-gray-500">{c.kana}</span>}
+                    </p>
+                    <p className="flex flex-wrap gap-x-3 text-sm">
+                      {c.phoneMobile && (
+                        <a href={`tel:${c.phoneMobile.replace(/[^\d+]/g, "")}`} className="text-teal-800 underline underline-offset-2">
+                          📱 {c.phoneMobile}
+                        </a>
+                      )}
+                      {c.phoneHome && (
+                        <a href={`tel:${c.phoneHome.replace(/[^\d+]/g, "")}`} className="text-teal-800 underline underline-offset-2">
+                          ☎ {c.phoneHome}
+                        </a>
+                      )}
+                      {c.privateEmail && (
+                        <a href={`mailto:${c.privateEmail}`} className="text-teal-800 underline underline-offset-2">
+                          ✉ {c.privateEmail}
+                        </a>
+                      )}
+                      {!c.phoneMobile && !c.phoneHome && !c.privateEmail && <span className="text-xs text-gray-500">電話番号の登録なし</span>}
+                    </p>
+                    <p className="text-xs text-gray-600">{c.address || "住所：まだありません"}</p>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setExpanded((v) => (v === c.id ? "" : c.id))}
+                        aria-expanded={expanded === c.id}
+                        className="px-3 py-2 border border-gray-300 text-gray-700 rounded-full text-xs hover:bg-gray-50 min-h-[40px]"
+                      >
+                        {expanded === c.id ? "▲ とじる" : "▼ くわしく（緊急連絡先など）"}
+                      </button>
+                      {canEdit && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditing(c.id);
+                            setMsg("");
+                          }}
+                          className="px-3 py-2 border border-teal-300 text-teal-800 rounded-full text-xs hover:bg-teal-50 min-h-[40px]"
+                        >
+                          ✏️ 直す
+                        </button>
+                      )}
+                    </div>
+                  </div>
 
                   {expanded === c.id && (
                     <div className="px-3 pb-3 border-t border-gray-100 pt-2 space-y-2">
@@ -365,16 +428,6 @@ export function StaffContactsBoard({
 
                       {canEdit && (
                         <div className="flex flex-wrap gap-2 pt-1">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditing(c.id);
-                              setMsg("");
-                            }}
-                            className="px-3 py-2 border border-teal-300 text-teal-800 rounded-full text-xs hover:bg-teal-50 min-h-[40px]"
-                          >
-                            ✏️ 編集
-                          </button>
                           {isAdmin && (
                             <button
                               type="button"

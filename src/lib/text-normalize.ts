@@ -56,3 +56,12 @@ export function normZip(v: string): string {
 export function normEmail(v: string): string {
   return (v ?? "").normalize("NFKC").replace(SPACES, "").toLowerCase();
 }
+
+/** 第67便: さがすときのそろえ方（全角/半角・ひらがな/カタカナ・スペース・ハイフンのちがいを気にしない） */
+export function foldForSearch(v: string): string {
+  return (v ?? "")
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\u3041-\u3096]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 0x60))
+    .replace(/[\s\u3000\-‐‑–—―−ー]/g, "");
+}
