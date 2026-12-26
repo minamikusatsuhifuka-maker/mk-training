@@ -1,3 +1,4 @@
+import { normAddress, normEmail, normKana, normName, normTel, normText } from "@/lib/text-normalize";
 // スタッフ連絡先（指示書169）— 型・正規化・クライアント呼び出し
 //
 // 【この機能が扱うもの】
@@ -128,9 +129,9 @@ function normalizeEmergency(raw: unknown): EmergencyContact[] {
     .map((v) => {
       const g = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
       return {
-        name: text(g.name, NAME_MAX).trim(),
-        relation: text(g.relation, RELATION_MAX).trim(),
-        phone: text(g.phone, PHONE_MAX).trim(),
+        name: normName(text(g.name, NAME_MAX)),
+        relation: normText(text(g.relation, RELATION_MAX)),
+        phone: normTel(text(g.phone, PHONE_MAX)),
         memo: text(g.memo, MEMO_MAX),
       };
     })
@@ -166,17 +167,18 @@ export function normalizeStaffContact(
 ): StaffContact | null {
   if (!raw || typeof raw !== "object") return null;
   const g = raw as Record<string, unknown>;
-  const name = text(g.name, NAME_MAX).trim();
+  // 第59便: 入れ方にかかわらず同じ形にそろえる（text-normalize）
+  const name = normName(text(g.name, NAME_MAX));
   if (!name) return null; // 氏名が無い行は表示できない
   return {
     id,
     userId: text(g.userId, 100),
     name,
-    kana: text(g.kana, NAME_MAX).trim(),
-    address: text(g.address, ADDRESS_MAX).trim(),
-    phoneMobile: text(g.phoneMobile, PHONE_MAX).trim(),
-    phoneHome: text(g.phoneHome, PHONE_MAX).trim(),
-    privateEmail: text(g.privateEmail, EMAIL_MAX).trim(),
+    kana: normKana(text(g.kana, NAME_MAX)),
+    address: normAddress(text(g.address, ADDRESS_MAX)),
+    phoneMobile: normTel(text(g.phoneMobile, PHONE_MAX)),
+    phoneHome: normTel(text(g.phoneHome, PHONE_MAX)),
+    privateEmail: normEmail(text(g.privateEmail, EMAIL_MAX)),
     birthday: ymd(g.birthday),
     joinedOn: ymd(g.joinedOn),
     employment: normalizeEmployment(g.employment),

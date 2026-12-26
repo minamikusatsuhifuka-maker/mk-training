@@ -20,6 +20,7 @@ import {
   newId,
   listCsv,
   listPrintHtml,
+  normalizeContact,
   safeShopUrl,
   type GiftBook,
   type GiftContact,
@@ -210,8 +211,10 @@ export function GiftsBoard() {
   };
 
   /** 名簿の1件を保存 */
-  const saveContact = (c: GiftContact) => {
+  const saveContact = (raw: GiftContact) => {
     if (!book) return;
+    // 第59便: 保存する前に表記をそろえる（全角/半角・スペース・ハイフン）
+    const c = normalizeContact(raw) ?? raw;
     const exists = book.contacts.some((x) => x.id === c.id);
     const next: GiftBook = { ...book, contacts: exists ? book.contacts.map((x) => (x.id === c.id ? c : x)) : [...book.contacts, c] };
     commit(next, exists ? "直しました" : "名簿に足しました");

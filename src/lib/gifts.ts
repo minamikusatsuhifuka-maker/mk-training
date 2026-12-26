@@ -1,3 +1,4 @@
+import { normAddress, normEmail, normKana, normName, normTel, normText, normZip } from "@/lib/text-normalize";
 // 第37便: 🎁 ごあいさつ・贈り物名簿（年賀状・暑中見舞い・お歳暮・お中元）
 // 第39便（院長の決定）: 見る・直すのは、院長と「委任の設定」で「gifts」を任された人だけ（/api/gifts・/api/admin/gifts）。
 // 保存先は content_store の gift_book（SERVER_ONLY_KEYS＝ふつうの読み書きAPIからは読めない）。
@@ -105,16 +106,17 @@ export function normalizeContact(v: unknown): GiftContact | null {
   return {
     id,
     category: str(o.category, 30),
-    org: str(o.org, 120),
-    name: str(o.name, 60),
+    // 第59便: 入れ方にかかわらず同じ形にそろえる（text-normalize）
+    org: normText(str(o.org, 120)),
+    name: normName(str(o.name, 60)),
     honorific: str(o.honorific, 10),
-    dept: str(o.dept, 120),
-    zip: str(o.zip, 10),
-    address: str(o.address, 300),
-    tel: str(o.tel, 30),
-    mobile: str(o.mobile, 30),
-    email: str(o.email, 120),
-    kana: str(o.kana, 60),
+    dept: normText(str(o.dept, 120)),
+    zip: normZip(str(o.zip, 10)),
+    address: normAddress(str(o.address, 300)),
+    tel: normTel(str(o.tel, 30)),
+    mobile: normTel(str(o.mobile, 30)),
+    email: normEmail(str(o.email, 120)),
+    kana: normKana(str(o.kana, 60)),
     cardDate: /^\d{4}-\d{2}-\d{2}$/.test(str(o.cardDate, 10)) ? str(o.cardDate, 10) : "",
     memo: str(o.memo, 1000),
     sends,
@@ -125,7 +127,7 @@ export function normalizeContact(v: unknown): GiftContact | null {
     past: (Array.isArray(o.past) ? o.past : [])
       .map((x) => {
         const q = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
-        return { name: str(q.name, 60), dept: str(q.dept, 120), until: /^\d{4}-\d{2}-\d{2}$/.test(str(q.until, 10)) ? str(q.until, 10) : "", memo: str(q.memo, 300) };
+        return { name: normName(str(q.name, 60)), dept: normText(str(q.dept, 120)), until: /^\d{4}-\d{2}-\d{2}$/.test(str(q.until, 10)) ? str(q.until, 10) : "", memo: str(q.memo, 300) };
       })
       .filter((x) => x.name || x.dept)
       .slice(0, 30),
