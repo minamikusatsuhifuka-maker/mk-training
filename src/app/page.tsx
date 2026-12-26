@@ -217,7 +217,7 @@ const SECTION_CATEGORY: Record<string, HomeSectionKey[]> = {
 };
 
 export default function PortalHome() {
-  const [look] = useUiLook();
+  useUiLook();
   // データ
   const [news, setNews] = useState<NewsItem[]>(DEFAULT_NEWS);
   // キャラ選択肢（表示順は管理画面の character_order・失敗時は既定順のまま）
@@ -565,8 +565,7 @@ export default function PortalHome() {
     <>
       {/* 第22便②: 今日やること＝ホームの主役。知らせが無い日は「ありません」と出す（:has で判定・globals.css） */}
       <section data-home-today>
-        <div className="h-full rounded-xl border border-teal-200 bg-teal-50/50 p-3">
-          <h2 className="text-sm font-semibold text-teal-900">{look === "simple" ? "今日やること" : "☀️ 今日やること"}</h2>
+        <div>
           <div className="today-list">
         {/* 第9便→第31便: サーベイ。修正が必要な人には、直し終わるまでいちばん上に出す */}
         <div className="mt-2 empty:hidden">

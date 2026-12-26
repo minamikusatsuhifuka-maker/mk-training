@@ -45,7 +45,7 @@ export function TodaySummary({ children }: { children: React.ReactNode }) {
           </span>
         </span>
       </button>
-      <div ref={ref} hidden={!open} className="px-1 pb-1 [&_[data-home-today]>div]:border-0 [&_[data-home-today]>div]:bg-transparent [&_[data-home-today]_h2]:hidden">
+      <div ref={ref} hidden={!open} className="px-3 pb-3">
         {children}
       </div>
     </div>
