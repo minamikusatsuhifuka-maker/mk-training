@@ -85,6 +85,8 @@ export function GiftsBoard() {
   // 第51便: 名簿と記録を1つの画面に（種類を選ぶと、その年の「送った・届いた」を名簿のカードでつける）
   const [year, setYear] = useState(() => currentYearFor(seasonKind()));
   const [onlyTodo, setOnlyTodo] = useState(false);
+  // 第61便: 保存した方のカードへ移動して、少しのあいだ色をつける（足した方が見つからない、をなくす）
+  const [flashId, setFlashId] = useState("");
   const [q, setQ] = useState("");
   const [msg, setMsg] = useState("");
   const [editing, setEditing] = useState<GiftContact | null>(null);
@@ -219,7 +221,23 @@ export function GiftsBoard() {
     const next: GiftBook = { ...book, contacts: exists ? book.contacts.map((x) => (x.id === c.id ? c : x)) : [...book.contacts, c] };
     commit(next, exists ? "直しました" : "名簿に足しました");
     setEditing(null);
+    // しぼり込みで隠れてしまうときは、しぼり込みを外して見えるようにする
+    if (listKind !== "all" && !(c.sends[listKind] && !c.archived)) setListKind("all");
+    if (staffFilter && c.staffInCharge !== staffFilter) setStaffFilter("");
+    setOnlyTodo(false);
+    setQ("");
+    setFlashId(c.id);
   };
+
+  useEffect(() => {
+    if (!flashId) return;
+    const t1 = setTimeout(() => document.querySelector(`[data-contact-id="${flashId}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
+    const t2 = setTimeout(() => setFlashId(""), 3000);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [flashId]);
 
   // 直す欄を開いたら、その欄までスクロール
   useEffect(() => {
@@ -496,11 +514,16 @@ export function GiftsBoard() {
               .filter((c) => !staffFilter || c.staffInCharge === staffFilter)
               .filter((c) => !onlyTodo || !k || !recOf(c.id)?.sent)
               .filter((c) => match(c) || (q.trim() && `${c.address}${c.memo}${c.whatFor}${c.staffInCharge}${c.past.map((x) => x.name).join("")}`.includes(q.trim())))
-              .sort((a, b) => Number(a.archived) - Number(b.archived))
+              // 第61便: 五十音順（ふりがな→会社名→お名前）。今はおつきあいのない方は下
+              .sort((a, b) => Number(a.archived) - Number(b.archived) || (a.kana || a.org || a.name).localeCompare(b.kana || b.org || b.name, "ja"))
               .map((c) => {
                 const last = lastYear(book.records, c.id, null, "sent");
                 return (
-                  <li key={c.id} className={`rounded-xl border bg-white p-3 ${c.archived ? "border-dashed border-gray-300 opacity-60" : "border-gray-200"}`}>
+                  <li
+                    key={c.id}
+                    data-contact-id={c.id}
+                    className={`rounded-xl border bg-white p-3 transition-shadow ${c.archived ? "border-dashed border-gray-300 opacity-60" : "border-gray-200"} ${flashId === c.id ? "ring-4 ring-[#9FBF9A]" : ""}`}
+                  >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="text-[11px] text-gray-500">{c.category}{c.archived ? "・今はおつきあいなし" : ""}</p>
