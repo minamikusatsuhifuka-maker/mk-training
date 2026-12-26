@@ -33,16 +33,20 @@ export function HomeCategoryTiles() {
             type="button"
             onClick={() => setOpen((v) => (v === c.id ? "" : c.id))}
             aria-expanded={open === c.id}
-            className={`flex min-h-[84px] items-center gap-3 rounded-2xl border p-3 text-left transition-transform active:scale-[0.98] ${c.tone} ${
-              open === c.id ? "ring-2 ring-[#5F735D]" : "hover:brightness-[0.98]"
+            className={`group flex h-[84px] items-center gap-3 rounded-2xl border bg-white px-3 text-left shadow-sm transition active:scale-[0.98] ${
+              open === c.id ? "border-[#789480] ring-2 ring-[#789480]" : "border-[#E3DED6] hover:border-[#789480] hover:shadow"
             }`}
           >
-            <span className="text-3xl leading-none" aria-hidden="true">
+            {/* 第74便: アイコンの大きさ・高さ・角丸・余白をそろえる。色は丸の中だけ（文字は濃い色で読みやすく） */}
+            <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border text-2xl ${c.tone}`} aria-hidden="true">
               {c.icon}
             </span>
-            <span className="min-w-0">
-              <span className="block text-base font-bold text-gray-900">{c.name}</span>
-              <span className="block text-[12px] leading-snug text-gray-700">{c.desc}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[15px] font-bold text-[#38443E]">{c.name}</span>
+              <span className="block truncate text-[12px] text-[#4A5650]">{c.desc}</span>
+            </span>
+            <span className={`shrink-0 text-lg text-[#789480] transition-transform ${open === c.id ? "rotate-90" : "group-hover:translate-x-0.5"}`} aria-hidden="true">
+              ›
             </span>
           </button>
         ))}

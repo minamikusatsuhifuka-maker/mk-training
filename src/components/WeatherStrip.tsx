@@ -3,8 +3,7 @@
 // 第71便: 草津市の天気・気温・警報・注意報・地震（気象庁）。表紙とホームで使う
 // - ふだんは1行。警報（レベル3）以上は目立つ帯、注意報は小さな札
 // - 取れなかったものは「取得できていません」と出す（正常とは表示しない）
-import { useEffect, useState } from "react";
-import type { WeatherInfo } from "@/lib/weather-server";
+import { useWeather } from "@/lib/use-weather";
 
 const icon = (code: string, text: string) => {
   const c = code.charAt(0);
@@ -17,26 +16,8 @@ const icon = (code: string, text: string) => {
 const hm = (iso: string) => (iso ? new Date(iso).toLocaleTimeString("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" }) : "");
 
 export function WeatherStrip({ variant = "home" }: { variant?: "home" | "cover" }) {
-  const [w, setW] = useState<WeatherInfo | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    const load = () =>
-      fetch("/api/weather", { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-        .then((j: WeatherInfo) => {
-          if (!alive) return;
-          setW(j);
-          setFailed(false);
-        })
-        .catch(() => alive && setFailed(true));
-    void load();
-    const t = setInterval(load, 15 * 60e3);
-    return () => {
-      alive = false;
-      clearInterval(t);
-    };
-  }, []);
+  // 第74便: 天気は1回だけ取り、庭の景色とも同じものを使う
+  const { weather: w, failed } = useWeather();
 
   const cover = variant === "cover";
   const box = cover ? "text-[13px]" : "rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm";

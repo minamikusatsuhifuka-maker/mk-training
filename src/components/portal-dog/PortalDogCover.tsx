@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { PortalDog, type DogMood } from "./PortalDog";
 import type { DogHat } from "@/lib/portal-dog-days";
 
-export function PortalDogCover({ hat = null }: { hat?: DogHat | null }) {
+export function PortalDogCover({ hat = null, asleep = false }: { hat?: DogHat | null; asleep?: boolean }) {
   const [mood, setMood] = useState<DogMood>("idle");
   const [n, setN] = useState(0);
   useEffect(() => {
@@ -26,7 +26,7 @@ export function PortalDogCover({ hat = null }: { hat?: DogHat | null }) {
       }}
       className="shrink-0 focus:outline-none"
     >
-      <PortalDog key={n} mood={mood} size={112} hat={hat} />
+      <PortalDog key={n} mood={asleep && mood !== "happy" ? "sleepy" : mood} pose={asleep && mood !== "happy" ? "lie" : "sit"} size={112} hat={hat} />
     </button>
   );
 }

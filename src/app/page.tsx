@@ -53,11 +53,9 @@ import {
 import { WeeklyQuestionSection } from "@/components/WeeklyQuestionSection";
 import { MonthlySloganSection } from "@/components/MonthlySloganSection";
 import { MonthOpeningShow } from "@/components/MonthOpeningShow";
-import { PortalDog } from "@/components/portal-dog/PortalDog";
 import { WeatherStrip } from "@/components/WeatherStrip";
 import { HomeHeader } from "@/components/home/HomeHeader";
 import { HomeCategoryTiles } from "@/components/home/HomeCategoryTiles";
-import { dogDayOf } from "@/lib/portal-dog-days";
 import { MonthlyDigestSection } from "@/components/MonthlyDigestSection";
 import { AnniversarySection } from "@/components/AnniversarySection";
 import { DocTasksHomeAlert } from "@/components/DocTasksHomeAlert";
@@ -562,42 +560,87 @@ export default function PortalHome() {
     }
   };
 
+  // 第74便: 今日やること（MascotStage の3列目に置く）
+  const todayNode = (
+    <>
+      {/* 第22便②: 今日やること＝ホームの主役。知らせが無い日は「ありません」と出す（:has で判定・globals.css） */}
+      <section data-home-today>
+        <div className="h-full rounded-xl border border-teal-200 bg-teal-50/50 p-3">
+          <h2 className="text-sm font-semibold text-teal-900">{look === "simple" ? "今日やること" : "☀️ 今日やること"}</h2>
+          <div className="today-list">
+        {/* 第9便→第31便: サーベイ。修正が必要な人には、直し終わるまでいちばん上に出す */}
+        <div className="mt-2 empty:hidden">
+          <SurveyHomeEntry />
+        </div>
+        <ScheduleReminderBanner />
+        <PresurveyAlertBanner />
+        {/* 228: お知らせ・イベント（未読・出欠の締切前の未回答） */}
+        <NoticesHomeBanner />
+        {/* 265: 年間計画の知らせ（手伝います・院長の判断。年間計画を見られる人の自分あてだけ） */}
+        <GanttAlerts compact />
+        {/* 成功の原則：今週の一歩（本人だけ・期間中だけ） */}
+        <WeeklyStepHomeCard />
+        {/* 第20便: みんなのタスク（自分の担当を先に。超過・今日・自分の担当が0なら出さない） */}
+        {taskAlert &&
+          ((taskAlert.mineOpen ?? 0) > 0 || taskAlert.overdue > 0 || taskAlert.today > 0) && (
+            <Link
+              href={(taskAlert.mineOpen ?? 0) > 0 ? "/tasks?mine=1" : "/tasks"}
+              className="mt-2 flex items-center gap-3 p-3 bg-white border border-gray-100 rounded-xl hover:bg-gray-50 active:bg-gray-100 transition-colors"
+            >
+              <span className="text-xl">📋</span>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-gray-900">みんなのタスク</p>
+                <p className="text-xs text-gray-600">
+                  {(taskAlert.mineOpen ?? 0) > 0
+                    ? `あなたの担当 ${taskAlert.mineOpen}件（押すと自分の分だけ開きます）`
+                    : "期限が近いタスクがあります"}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-end gap-1.5 flex-shrink-0">
+                {(taskAlert.mineOverdue ?? 0) > 0 && (
+                  <span className="text-xs px-2 py-1 rounded-full font-medium bg-red-50 text-red-700">
+                    自分 超過 {taskAlert.mineOverdue}件
+                  </span>
+                )}
+                {(taskAlert.mineToday ?? 0) > 0 && (
+                  <span className="text-xs px-2 py-1 rounded-full font-medium bg-yellow-50 text-yellow-700">
+                    自分 今日 {taskAlert.mineToday}件
+                  </span>
+                )}
+                {(taskAlert.mineOpen ?? 0) === 0 && taskAlert.overdue > 0 && (
+                  <span className="text-xs px-2 py-1 rounded-full font-medium bg-red-50 text-red-700">
+                    超過 {taskAlert.overdue}件
+                  </span>
+                )}
+                {(taskAlert.mineOpen ?? 0) === 0 && taskAlert.today > 0 && (
+                  <span className="text-xs px-2 py-1 rounded-full font-medium bg-yellow-50 text-yellow-700">
+                    今日 {taskAlert.today}件
+                  </span>
+                )}
+              </div>
+            </Link>
+          )}
+        {/* スタッフのポートフォリオ §1: 私のポートフォリオの入口（シートを開ける人だけ） */}
+        <div className="mt-2 empty:hidden">
+          <MySheetHomeCard />
+        </div>
+        {/* 第22便⑥: 12〜1月だけ「今年のふりかえり」（書き終えたら消える） */}
+        <YearReviewHomeEntry />
+        {/* 第11便: 事務長代行（指名された人）の入口 */}
+        <div className="mt-2 empty:hidden">
+          <DeputyHomeEntry />
+        </div>
+          </div>
+          <p className="today-empty mt-1 text-sm text-gray-600">今日のあなたあての知らせはありません。</p>
+        </div>
+      </section>
+    </>
+  );
+
   // セクション単位のJSX（管理画面「レイアウト」タブの並び順・表示設定に従って描画順を決める）
   const sectionNodes: Record<HomeSectionKey, React.ReactNode> = {
-    today_word: (
-      <section className="px-4 py-5 border-b border-gray-100">
-        {/* 146-A→第53便: 当院のチワワはあいさつの横に常駐（文字に重ねない） */}
-        <div className="flex items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-xl font-medium text-gray-900 leading-snug">
-              おはようございます
-            </p>
-            <p className="text-sm text-gray-600 mt-1">
-              本日の診療も、四方よしの精神で。
-            </p>
-          </div>
-          {featureFlags.mascot_duty && dutyMascot && (
-            <div className="shrink-0 text-center">
-              {/* 第53便: 今月の当番はやめ、当院のチワワをいつも出す */}
-              <PortalDog size={48} label="当院のチワワ" hat={dogDayOf(new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" }))?.hat ?? null} />
-            </div>
-          )}
-        </div>
-
-        {/* 161: 未取得（未ログイン・通信失敗）のときは枠ごと出さない */}
-        {todayWord.text && (
-          <div className="mt-4 p-4 bg-teal-50 rounded-xl border border-teal-100">
-            <p className="text-xs font-medium text-teal-600 mb-2">今日の一言</p>
-            <p className="text-sm text-teal-900 leading-relaxed max-w-prose">
-              {todayWord.text}
-            </p>
-            {todayWord.author && (
-              <p className="text-xs text-teal-600 mt-2">— {todayWord.author}</p>
-            )}
-          </div>
-        )}
-      </section>
-    ),
+    // 第74便: あいさつ・「本日の診療も、四方よしの精神で。」は見出しに、今日の一言はチワワの吹き出しに一本化（ここでは重ねて出さない）
+    today_word: null,
     // 141: 当月未設定なら null（カードごと非表示）
     monthly_slogan: <MonthlySloganSection />,
     // 146-C: 前月分の分かち愛ダイジェスト（投稿0件なら null）
@@ -1053,85 +1096,14 @@ export default function PortalHome() {
 
       {/* 第34便: みんなのホームの上 — 大きな日付・当院のチワワ（みんなで育てる）・今日の予定・今週の締切 */}
       {/* 第71便: 草津市の天気・警報（警報のときは目立つ帯） */}
+      {/* 第74便: 上から 緊急・連絡 → 日付と時間・あいさつ・理念（見出し） → 天気・警報 → 今日の予定／今日やること／締切／チワワ → 探す → 9つのカテゴリー */}
+      {/* 第40便: 未読の連絡（あるときだけ） */}
+      <MessagesHomeEntry />
       <div className="px-4 pt-3">
         <WeatherStrip />
       </div>
-      <MascotStage />
-      {/* 第40便: 未読の連絡（あるときだけ） */}
-      <MessagesHomeEntry />
+      <MascotStage side={todayNode} todayWord={todayWord.text ? { text: todayWord.text, author: todayWord.author || undefined } : undefined} />
 
-
-      {/* 第22便②: 今日やること＝ホームの主役。知らせが無い日は「ありません」と出す（:has で判定・globals.css） */}
-      <section className="px-4 pt-3" data-home-today>
-        <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-3">
-          <h2 className="text-sm font-semibold text-teal-900">{look === "simple" ? "今日やること" : "☀️ 今日やること"}</h2>
-          <div className="today-list">
-        {/* 第9便→第31便: サーベイ。修正が必要な人には、直し終わるまでいちばん上に出す */}
-        <div className="mt-2 empty:hidden">
-          <SurveyHomeEntry />
-        </div>
-        <ScheduleReminderBanner />
-        <PresurveyAlertBanner />
-        {/* 228: お知らせ・イベント（未読・出欠の締切前の未回答） */}
-        <NoticesHomeBanner />
-        {/* 265: 年間計画の知らせ（手伝います・院長の判断。年間計画を見られる人の自分あてだけ） */}
-        <GanttAlerts compact />
-        {/* 成功の原則：今週の一歩（本人だけ・期間中だけ） */}
-        <WeeklyStepHomeCard />
-        {/* 第20便: みんなのタスク（自分の担当を先に。超過・今日・自分の担当が0なら出さない） */}
-        {taskAlert &&
-          ((taskAlert.mineOpen ?? 0) > 0 || taskAlert.overdue > 0 || taskAlert.today > 0) && (
-            <Link
-              href={(taskAlert.mineOpen ?? 0) > 0 ? "/tasks?mine=1" : "/tasks"}
-              className="mt-2 flex items-center gap-3 p-3 bg-white border border-gray-100 rounded-xl hover:bg-gray-50 active:bg-gray-100 transition-colors"
-            >
-              <span className="text-xl">📋</span>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-900">みんなのタスク</p>
-                <p className="text-xs text-gray-600">
-                  {(taskAlert.mineOpen ?? 0) > 0
-                    ? `あなたの担当 ${taskAlert.mineOpen}件（押すと自分の分だけ開きます）`
-                    : "期限が近いタスクがあります"}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center justify-end gap-1.5 flex-shrink-0">
-                {(taskAlert.mineOverdue ?? 0) > 0 && (
-                  <span className="text-xs px-2 py-1 rounded-full font-medium bg-red-50 text-red-700">
-                    自分 超過 {taskAlert.mineOverdue}件
-                  </span>
-                )}
-                {(taskAlert.mineToday ?? 0) > 0 && (
-                  <span className="text-xs px-2 py-1 rounded-full font-medium bg-yellow-50 text-yellow-700">
-                    自分 今日 {taskAlert.mineToday}件
-                  </span>
-                )}
-                {(taskAlert.mineOpen ?? 0) === 0 && taskAlert.overdue > 0 && (
-                  <span className="text-xs px-2 py-1 rounded-full font-medium bg-red-50 text-red-700">
-                    超過 {taskAlert.overdue}件
-                  </span>
-                )}
-                {(taskAlert.mineOpen ?? 0) === 0 && taskAlert.today > 0 && (
-                  <span className="text-xs px-2 py-1 rounded-full font-medium bg-yellow-50 text-yellow-700">
-                    今日 {taskAlert.today}件
-                  </span>
-                )}
-              </div>
-            </Link>
-          )}
-        {/* スタッフのポートフォリオ §1: 私のポートフォリオの入口（シートを開ける人だけ） */}
-        <div className="mt-2 empty:hidden">
-          <MySheetHomeCard />
-        </div>
-        {/* 第22便⑥: 12〜1月だけ「今年のふりかえり」（書き終えたら消える） */}
-        <YearReviewHomeEntry />
-        {/* 第11便: 事務長代行（指名された人）の入口 */}
-        <div className="mt-2 empty:hidden">
-          <DeputyHomeEntry />
-        </div>
-          </div>
-          <p className="today-empty mt-1 text-sm text-gray-600">今日のあなたあての知らせはありません。</p>
-        </div>
-      </section>
 
       {/* 第21便: はじめての3ステップ（閉じたら出ない）／🔎 探す・⭐ よく使う */}
       <FirstTimeGuide />

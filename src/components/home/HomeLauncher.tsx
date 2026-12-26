@@ -165,8 +165,8 @@ export function HomeLauncher() {
         )}
       </div>
 
-      {/* ⭐ よく使う */}
-      <div>
+      {/* ⭐ よく使う（第74便: PC・タブレットは左のメニューの「よく使う」に一本化。スマホだけここに出す） */}
+      <div className="md:hidden">
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-xs font-semibold tracking-wider text-teal-800">
             {look === "simple" ? "よく使う" : "⭐ よく使う"}

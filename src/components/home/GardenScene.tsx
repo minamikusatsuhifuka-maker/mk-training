@@ -1,6 +1,10 @@
 import type React from "react";
+import type { DayPhase } from "@/lib/day-phase";
+import type { SkyKind } from "@/lib/use-weather";
 // 第35便: みんなで育てる庭（マスコットの舞台の背景）
 // レベルが上がるほど、芝生が広がり、花・木・家がふえる。色はやわらかいセージ系でそろえる。
+// 第74便: 時間帯（朝・昼・夕方・夜）と実際の天気（晴れ・くもり・雨・雪）で空と景色が変わる。
+//   天気が取れていないときは、雨・雪・太陽・月と星を出さない（推測した天気を見せない）
 // 第56便: 季節とイベントで景色が変わる（春＝桜・夏＝ひまわり・秋＝紅葉・冬＝雪／クリスマス・お正月・ハロウィン）。日付は日本時間
 export type GardenSeason =
   "spring" | "summer" | "autumn" | "winter" | "xmas" | "newyear" | "halloween";
@@ -50,15 +54,15 @@ const LOOK: Record<
   },
   winter: {
     sky: "#E9EEF3",
-    ground: "#F7F8FA",
-    grass: "#EEF2F5",
+    ground: "#E9E6DE",
+    grass: "#D3DCCB",
     leaf: "#A9B9A6",
     sun: null,
   },
   xmas: {
     sky: "#DDE5EE",
-    ground: "#F7F8FA",
-    grass: "#EEF2F5",
+    ground: "#E9E6DE",
+    grass: "#D3DCCB",
     leaf: "#7E9C83",
     sun: null,
   },
@@ -82,14 +86,26 @@ export function GardenScene({
   level,
   season = "spring",
   tree = true,
+  phase = "day",
+  sky = null,
 }: {
   tree?: boolean;
+  /** 第74便: 日本時間の時間帯 */
+  phase?: DayPhase;
+  /** 第74便: 実際の天気（取れていないときは null） */
+  sky?: SkyKind | null;
   level: number;
   season?: GardenSeason;
 }) {
   const L = Math.max(1, Math.min(9, level));
   const look = LOOK[season];
-  const snowy = season === "winter" || season === "xmas";
+  // 第74便: 雪の景色は、実際に雪のときだけ
+  const snowy = sky === "snow";
+  const night = phase === "night";
+  const dusk = phase === "evening";
+  const skyFill =
+    phase === "night" ? "#2B3752" : phase === "evening" ? "#E7B9A0" : phase === "morning" ? "#F5E6DA" : sky === "cloudy" || sky === "rain" || sky === "snow" ? "#DCDFE2" : look.sky;
+  const horizon = phase === "night" ? "#3B4866" : phase === "evening" ? "#F0CDA8" : phase === "morning" ? "#F7D9BE" : skyFill;
   const grassW = Math.min(400, 120 + (L - 1) * 40); // 芝生の幅（まん中から広がる）
   const gx = (400 - grassW) / 2;
   const flowerColors =
@@ -98,7 +114,7 @@ export function GardenScene({
       : season === "autumn" || season === "halloween"
         ? ["#E0A26A", "#C97B5A", "#E8C36A"]
         : ["#E6B7C1", "#F3D98B", "#C9B6E4", "#F2C6A8"];
-  const flowers = snowy
+  const flowers = snowy || season === "winter" || season === "xmas"
     ? []
     : Array.from({ length: Math.min(14, (L - 1) * 2) }, (_, i) => {
         const x = gx + 10 + ((i * 53) % Math.max(20, grassW - 20));
@@ -130,11 +146,32 @@ export function GardenScene({
           y="0"
           width="400"
           height="190"
-          fill={look.sky}
+          fill={skyFill}
           style={{ transition: "fill 1s ease" }}
         />
-        {look.sun && L >= 2 && (
-          <circle cx="365" cy="70" r="14" fill={look.sun} />
+        <rect x="0" y="110" width="400" height="60" fill={horizon} opacity="0.7" />
+        {/* 太陽（晴れの朝と昼だけ）・月と星（晴れの夜だけ） */}
+        {sky === "clear" && phase === "day" && <circle cx="365" cy="70" r="14" fill={look.sun ?? "#F6E3A6"} />}
+        {sky === "clear" && phase === "morning" && <circle cx="60" cy="118" r="16" fill="#F6C48A" />}
+        {sky === "clear" && night && (
+          <g>
+            <circle cx="340" cy="52" r="11" fill="#F4EDC9" />
+            <circle cx="345" cy="48" r="10" fill="#2B3752" />
+            {[
+              [40, 30], [90, 60], [140, 24], [200, 50], [250, 22], [300, 80], [380, 30], [170, 90], [60, 90],
+            ].map(([x, y], i) => (
+              <circle key={i} cx={x} cy={y} r="1.3" fill="#FFF8DD" className="garden-twinkle" style={{ animationDelay: `${(i * 0.4) % 1.6}s` }} />
+            ))}
+          </g>
+        )}
+        {/* 雲（くもり・雨・雪のとき） */}
+        {(sky === "cloudy" || sky === "rain" || sky === "snow") && (
+          <g fill={night ? "#4A5672" : "#C9CED4"} opacity="0.9">
+            <ellipse cx="90" cy="50" rx="40" ry="14" />
+            <ellipse cx="120" cy="44" rx="28" ry="12" />
+            <ellipse cx="290" cy="64" rx="46" ry="15" />
+            <ellipse cx="320" cy="58" rx="26" ry="11" />
+          </g>
         )}
         {/* お正月：初日の出と山 */}
         {season === "newyear" && (
@@ -285,7 +322,22 @@ export function GardenScene({
           </g>
         )}
         {/* 春は花びら、冬は雪がふる */}
-        {(snowy || season === "spring" || season === "autumn") &&
+        {/* 第74便: 雨（実際に雨のとき） */}
+        {sky === "rain" &&
+          Array.from({ length: 22 }, (_, i) => (
+            <line
+              key={`r${i}`}
+              x1={(i * 19 + 7) % 400}
+              y1={-10}
+              x2={((i * 19 + 7) % 400) - 4}
+              y2={2}
+              stroke={night ? "#9FB2CC" : "#8198AD"}
+              strokeWidth="1.2"
+              className="garden-rain"
+              style={{ animationDelay: `${(i * 0.17) % 1.2}s` }}
+            />
+          ))}
+        {(snowy || ((season === "spring" || season === "autumn") && sky !== "rain")) &&
           Array.from({ length: 14 }, (_, i) => (
             <circle
               key={`p${i}`}
@@ -301,6 +353,23 @@ export function GardenScene({
                 animationDuration: `${6 + (i % 4)}s`,
               }}
             />
+          ))}
+        {/* 第74便: 夕方・夜は景色を暗くし、窓と街灯に明かり */}
+        {(night || dusk) && <rect x="0" y={night ? 0 : 120} width="400" height={night ? 190 : 70} fill="#1E2A40" opacity={night ? 0.3 : 0.12} />}
+        {(night || dusk) &&
+          houses.map((h, i) => (
+            <g key={`w${i}`}>
+              <rect x={h.x + 6} y="137" width="7" height="7" fill="#F6D58A" />
+              <rect x={h.x - 13} y="137" width="7" height="7" fill="#F6D58A" opacity="0.85" />
+            </g>
+          ))}
+        {(night || dusk) &&
+          [20, 205, 385].map((x) => (
+            <g key={`l${x}`}>
+              <rect x={x - 1} y="132" width="2" height="28" fill="#6B6E73" />
+              <circle cx={x} cy="131" r="3.2" fill="#F8E3A0" />
+              <circle cx={x} cy="131" r="10" fill="#F8E3A0" opacity="0.25" />
+            </g>
           ))}
       </svg>
       {/* 第57便: クリスマスツリーは背景と別に、いつも全体が見える大きさで置く（横に広い画面でも上が切れない） */}

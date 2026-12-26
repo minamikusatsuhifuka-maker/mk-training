@@ -1,4 +1,5 @@
 "use client";
+import type React from "react";
 
 // 第34便: みんなのホーム（全員共通）のいちばん上
 // - 大きな日付と曜日・あいさつ
@@ -12,7 +13,10 @@ import Link from "next/link";
 import { PortalDog } from "@/components/portal-dog/PortalDog";
 import { dogDayOf } from "@/lib/portal-dog-days";
 import { GardenScene, gardenSeasonOf } from "@/components/home/GardenScene";
-import { dots, gardenOf, mascotMoodOf, type MascotCare, type MascotMood } from "@/lib/mascot-care";
+import { IndoorScene } from "@/components/home/IndoorScene";
+import { jstHour, phaseOf } from "@/lib/day-phase";
+import { skyKindOf, tempOf, useWeather } from "@/lib/use-weather";
+import { gardenOf, mascotMoodOf, type MascotCare, type MascotMood } from "@/lib/mascot-care";
 import { jstTodayYmd } from "@/lib/library";
 import { loadTasks, type StaffTask } from "@/lib/staff-tasks";
 
@@ -32,7 +36,7 @@ const MOOD_LINE: Record<MascotMood, string> = {
   normal: "今日もよろしくね！",
 };
 
-export function MascotStage() {
+export function MascotStage({ side, todayWord }: { side?: React.ReactNode; todayWord?: { text: string; author?: string } } = {}) {
   const [now, setNow] = useState(() => new Date());
   const today = jstTodayYmd();
   // 第42便→第50便: 今月の当番をやめ、院長の愛犬がモデルのブラックタンチワワ（PortalDog）をいつも出す
@@ -97,6 +101,23 @@ export function MascotStage() {
   const mood: MascotMood = care ? mascotMoodOf(care, now) : "normal";
   const garden = gardenOf(care ?? { feedTotal: 0, petTotal: 0 });
   const sleeping = mood === "sleep";
+  // 第74便: 時間帯・実際の天気・気温で、過ごす場所を変える（夜・雨・雪・寒い日・お昼寝は室内）
+  const { weather } = useWeather();
+  const sky = skyKindOf(weather);
+  const temp = tempOf(weather);
+  const phase = phaseOf(jstHour(now));
+  const cold = temp !== null && temp <= 6;
+  const indoor = phase === "night" || sky === "rain" || sky === "snow" || cold || sleeping;
+  const onBed = indoor && sleeping;
+  // 表紙（ログイン前）でも同じ庭の育ち具合を出せるよう、この端末に覚えておく
+  useEffect(() => {
+    if (!care) return;
+    try {
+      localStorage.setItem("portal_garden_level", String(garden.level));
+    } catch {
+      /* 保存できない端末では、表紙は既定の庭 */
+    }
+  }, [care, garden.level]);
 
   // 歩く（寝ている・トイレ中・動きを減らす設定のときは歩かない）
   useEffect(() => {
@@ -159,7 +180,10 @@ export function MascotStage() {
     // 第55便: 特別な日（クリスマス・お正月など）は、まずそのあいさつ
     const special = dogDayOf(today);
     if (special) out.push(special.line);
-    if (sleeping) return special ? [special.line, MOOD_LINE.sleep] : [MOOD_LINE.sleep];
+    // 第74便: 本日のメッセージ（今日の一言）は、チワワが伝える（ホームで1か所だけ）
+    const word = todayWord?.text ? `今日の一言：${todayWord.text}${todayWord.author ? `（${todayWord.author}）` : ""}` : "";
+    if (word) out.push(word);
+    if (sleeping) return [...out, MOOD_LINE.sleep];
     if (events && events.length > 0) {
       const timed = events.filter((e) => !e.allDay);
       out.push(
@@ -174,7 +198,7 @@ export function MascotStage() {
     if (soon) out.push(soon.left === 0 ? `「${soon.title}」は今日までだよ！` : `「${soon.title}」は、あと${soon.left}日だよ`);
     out.push(MOOD_LINE[mood]);
     return out;
-  }, [events, deadlines, mood, sleeping, today]);
+  }, [events, deadlines, mood, sleeping, today, todayWord?.text, todayWord?.author]);
 
   const said = reaction || lines[lineIdx % lines.length] || MOOD_LINE.normal;
 
@@ -220,8 +244,8 @@ export function MascotStage() {
     <section className="px-4 pt-4" data-mascot-stage aria-label="今日のようす">
       {/* 第72便: 日付・時間・あいさつはホームの見出しに一本化（ここでは出さない）。
           PCでは「チワワと庭」と「今日の予定・今週の締切」を横に並べ、業務の情報が下に隠れないようにする */}
-      <div className="grid gap-3 lg:grid-cols-5">
-      <div className="lg:col-span-2">
+      <div className="grid gap-3 lg:grid-cols-3">
+      <div className="order-3 lg:order-1">
       {/* マスコットの舞台 */}
       <div className="relative overflow-hidden rounded-2xl border border-[#CCD8CA] bg-[#EFF3EE]" style={{ minHeight: 168 }}>
         {/* 第72便: 街への入口（街の専用画面は準備中） */}
@@ -229,7 +253,11 @@ export function MascotStage() {
           🏘 街へ（準備中）
         </span>
         {/* 第35便: みんなで育てる庭（お世話でレベルが上がると、芝生・花・木・家がふえる） */}
-        <GardenScene level={garden.level} season={gardenSeasonOf(today)} />
+        {indoor ? (
+          <IndoorScene phase={phase} sky={sky} season={gardenSeasonOf(today)} cold={cold} />
+        ) : (
+          <GardenScene level={garden.level} season={gardenSeasonOf(today)} phase={phase} sky={sky} />
+        )}
 
         {/* 吹き出し */}
         <button
@@ -252,8 +280,8 @@ export function MascotStage() {
             type="button"
             onClick={() => act("pet")}
             aria-label="チワワをなでる"
-            className="absolute bottom-3 focus:outline-none"
-            style={{ left: `${x}%`, transition: "left 2.4s ease-in-out" }}
+            className="absolute focus:outline-none"
+            style={onBed ? { left: "66%", bottom: 40 } : { left: `${x}%`, bottom: 12, transition: "left 2.4s ease-in-out" }}
           >
             <div style={{ transform: faceLeft ? "scaleX(-1)" : undefined, filter: mood === "sulky" ? "grayscale(0.3)" : undefined }}>
               <PortalDog
@@ -282,7 +310,9 @@ export function MascotStage() {
           onClick={() => act("feed")}
           className="min-h-[44px] rounded-full bg-[#5F735D] px-4 text-sm font-medium text-white hover:bg-[#4F614D] disabled:opacity-50"
         >
-          {fedToday ? "今日のおやつはあげたよ" : "おやつをあげる"}
+          <span className="inline-flex items-center gap-1.5">
+            <Biscuit filled /> {fedToday ? "今日のおやつはあげたよ" : "おやつをあげる"}
+          </span>
         </button>
         <button
           type="button"
@@ -290,11 +320,14 @@ export function MascotStage() {
           onClick={() => act("pet")}
           className="min-h-[44px] rounded-full border border-[#CCD8CA] bg-white px-4 text-sm text-[#3C4F3D] hover:bg-[#EFF3EE] disabled:opacity-50"
         >
-          なでる
+          <span className="inline-flex items-center gap-1.5">
+            <Heart filled={false} /> なでる
+          </span>
         </button>
         {care && (
-          <span className="text-xs text-[#3C4F3D]">
-            おなか {dots(care.fullness)}　きげん {dots(care.mood)}
+          <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#3C4F3D]">
+            <CareMeter label="おなか" value={care.fullness} kind="biscuit" />
+            <CareMeter label="ごきげん" value={care.mood} kind="heart" />
           </span>
         )}
         {care && (
@@ -308,7 +341,7 @@ export function MascotStage() {
 
       </div>
       {/* 今日の予定・今週の締切 */}
-      <div className="grid content-start gap-2 sm:grid-cols-2 lg:col-span-3 lg:grid-cols-1">
+      <div className="order-1 grid content-start gap-2 sm:grid-cols-2 lg:order-2 lg:grid-cols-1">
         <div className="rounded-xl border border-gray-200 bg-white p-3">
           <p className="text-sm font-semibold text-gray-900">今日の予定</p>
           {events === null ? (
@@ -344,7 +377,35 @@ export function MascotStage() {
           )}
         </Link>
       </div>
+      {/* 第74便: 今日やること（ホームから受け取る）。PCでは3列目 */}
+      {side && <div className="order-2 min-w-0 lg:order-3">{side}</div>}
       </div>
     </section>
+  );
+}
+
+// 第74便: おなか＝ビスケット・ごきげん＝ハート。満たされた分は塗りつぶし、まだの分は輪郭だけ（色だけに頼らない）
+function Biscuit({ filled }: { filled: boolean }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
+      <rect x="2" y="3" width="16" height="14" rx="4" fill={filled ? "#C2A27A" : "none"} stroke="#8C6E58" strokeWidth="1.6" />
+      {filled && [[7, 8], [13, 8], [10, 12.5]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.1" fill="#8C6E58" />)}
+    </svg>
+  );
+}
+function Heart({ filled }: { filled: boolean }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M10 17 C3 12 1.5 9 1.5 6.5 A4 4 0 0 1 10 5 A4 4 0 0 1 18.5 6.5 C18.5 9 17 12 10 17 Z" fill={filled ? "#C27C7B" : "none"} stroke="#9E5F5E" strokeWidth="1.6" strokeLinejoin="round" />
+    </svg>
+  );
+}
+function CareMeter({ label, value, kind }: { label: string; value: number; kind: "biscuit" | "heart" }) {
+  const k = Math.max(0, Math.min(5, Math.round(value / 20)));
+  return (
+    <span className="inline-flex items-center gap-1" aria-label={`${label} 5つのうち${k}つ`}>
+      <span className="mr-0.5">{label}</span>
+      {Array.from({ length: 5 }, (_, i) => (kind === "biscuit" ? <Biscuit key={i} filled={i < k} /> : <Heart key={i} filled={i < k} />))}
+    </span>
   );
 }
