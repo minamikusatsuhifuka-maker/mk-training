@@ -40,6 +40,7 @@ export function ContactForm({
   const [zipMsg, setZipMsg] = useState("");
   const lastAutoAddress = useRef("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const camRef = useRef<HTMLInputElement>(null);
 
   /** 郵便番号（7けた）から住所を入れる。住所が空か、前に自動で入れたままのときだけ書きかえる */
   const lookupZip = async (zip: string, current: string) => {
@@ -120,6 +121,19 @@ export function ContactForm({
       {title && <p className="text-base font-bold text-gray-900">{title}</p>}
       {/* 第44便: 名刺の写真から読み取る（写真は保存しない） */}
       <div className="flex flex-wrap items-center gap-3 rounded-lg bg-[#EFF3EE] p-3">
+        {/* 第65便: 「カメラで撮る」と「取り込んだ写真から選ぶ」の2つ */}
+        <input
+          ref={camRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (f) void readCard(f);
+          }}
+        />
         <input
           ref={fileRef}
           type="file"
@@ -134,13 +148,21 @@ export function ContactForm({
         <button
           type="button"
           disabled={scan === "busy"}
-          onClick={() => fileRef.current?.click()}
+          onClick={() => camRef.current?.click()}
           className="min-h-[44px] rounded-full bg-[#5F735D] px-4 text-sm font-medium text-white transition-transform hover:bg-[#4F614D] active:scale-95 disabled:opacity-60"
         >
-          {scan === "busy" ? "読み取り中…" : "📷 名刺・はがき・書類の写真から読み取る"}
+          {scan === "busy" ? "読み取り中…" : "📷 カメラで撮る"}
+        </button>
+        <button
+          type="button"
+          disabled={scan === "busy"}
+          onClick={() => fileRef.current?.click()}
+          className="min-h-[44px] rounded-full border border-[#5F735D] bg-white px-4 text-sm font-medium text-[#3C4F3D] transition-transform active:scale-95 disabled:opacity-60"
+        >
+          🖼 取り込んだ写真から選ぶ
         </button>
         <span className={`text-xs ${scan === "error" ? "text-rose-700" : "text-[#3C4F3D]"}`} role="status" aria-live="polite">
-          {scanMsg || "その場で撮るか、撮ってある写真を選ぶと、会社名・お名前・住所・電話などが自動で入ります。はがき・封筒は差出人を読みます（写真は保存しません）"}
+          {scanMsg || "名刺・はがき・書類を撮るか、取り込んだ写真を選ぶと、会社名・お名前・住所・電話などが自動で入ります。はがき・封筒は差出人を読みます（写真は保存しません）"}
         </span>
       </div>
       {diffs.length > 0 && (
