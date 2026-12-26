@@ -3,7 +3,8 @@
 //   PUT { book, base } → 保存。base（読んだときの updatedAt）が今と違えば 409（ほかの人が先に直した）
 import { NextResponse } from "next/server";
 import { requireAdminItem } from "@/lib/admin-delegation-server";
-import { serverGetContentRow, serverPutContentRow } from "@/lib/content-store-server";
+import { serverPutContentRow } from "@/lib/content-store-server";
+import { loadGiftBook } from "@/lib/gifts-server";
 import { GIFT_BOOK_KEY, normalizeBook } from "@/lib/gifts";
 
 export const runtime = "nodejs";
@@ -11,8 +12,7 @@ export const dynamic = "force-dynamic";
 const NO_STORE = { "Cache-Control": "no-store" };
 
 async function load() {
-  const row = await serverGetContentRow(GIFT_BOOK_KEY).catch(() => null);
-  return normalizeBook(row?.data ?? null);
+  return loadGiftBook();
 }
 
 export async function GET() {

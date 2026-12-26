@@ -4,9 +4,9 @@
 // 第39便（2026-12-24 院長の決定）: 見られるのは院長と「gifts」を任された人だけ。ほかのスタッフには 404（あることも伏せる）。
 import { NextResponse } from "next/server";
 import { requireLogin } from "@/lib/require-login";
-import { canManageGifts } from "@/lib/gifts-server";
-import { serverGetContentRow, serverPutContentRow } from "@/lib/content-store-server";
-import { GIFT_BOOK_KEY, normalizeBook } from "@/lib/gifts";
+import { canManageGifts, loadGiftBook } from "@/lib/gifts-server";
+import { serverPutContentRow } from "@/lib/content-store-server";
+import { GIFT_BOOK_KEY } from "@/lib/gifts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,8 +23,7 @@ async function gate() {
 }
 
 async function load() {
-  const row = await serverGetContentRow(GIFT_BOOK_KEY).catch(() => null);
-  return normalizeBook(row?.data ?? null);
+  return loadGiftBook();
 }
 
 export async function GET(req: Request) {

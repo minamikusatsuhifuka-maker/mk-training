@@ -179,7 +179,33 @@ export async function fetchAllStaffContacts(
   const contacts = (data ?? [])
     .map((r) => normalizeStaffContact(r.id as string, r.data))
     .filter((c): c is StaffContact => c !== null);
+  // 第60便: 前に入れた分の表記がそろっていなければ、そろえた形で自動で保存し直す（更新日時・更新した人は変えない）
+  await tidyStaffContacts(admin, data ?? [], contacts).catch(() => {});
   return { contacts, tableMissing: false };
+}
+
+const TIDY_FIELDS = ["name", "kana", "address", "phoneMobile", "phoneHome", "privateEmail"] as const;
+
+async function tidyStaffContacts(
+  admin: StaffContactsAdminClient,
+  rows: { id: unknown; data: unknown }[],
+  contacts: StaffContact[]
+): Promise<void> {
+  const byId = new Map(contacts.map((c) => [c.id, c]));
+  for (const r of rows) {
+    const c = byId.get(r.id as string);
+    const raw = (r.data && typeof r.data === "object" ? r.data : {}) as Record<string, unknown>;
+    if (!c) continue;
+    const em = Array.isArray(raw.emergency) ? (raw.emergency as Record<string, unknown>[]) : [];
+    const differs =
+      TIDY_FIELDS.some((f) => typeof raw[f] === "string" && raw[f] !== c[f]) ||
+      em.some((e, i) => c.emergency[i] && ((typeof e?.name === "string" && e.name.trim() !== c.emergency[i].name) || (typeof e?.phone === "string" && e.phone.trim() !== c.emergency[i].phone)));
+    if (!differs) continue;
+    const next: Record<string, unknown> = { ...raw };
+    for (const f of TIDY_FIELDS) if (typeof raw[f] === "string") next[f] = c[f];
+    if (Array.isArray(raw.emergency)) next.emergency = em.map((e, i) => (c.emergency[i] ? { ...e, name: c.emergency[i].name, phone: c.emergency[i].phone } : e));
+    await admin.from(STAFF_CONTACTS_TABLE).update({ data: next }).eq("id", r.id as string).eq("record_type", CONTACT_TYPE);
+  }
 }
 
 export async function fetchStaffContactRow(

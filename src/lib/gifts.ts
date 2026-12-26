@@ -162,6 +162,20 @@ export function normalizeBook(v: unknown): GiftBook {
   return { contacts, records, shops, updatedAt: str(o.updatedAt, 40), updatedBy: str(o.updatedBy, 120) };
 }
 
+/** 第60便: 保存されている名簿の表記が、そろえた形とちがうか（ちがえば、読んだときに自動でそろえて保存し直す） */
+const TIDY_FIELDS = ["name", "kana", "org", "dept", "zip", "address", "tel", "mobile", "email"] as const;
+export function bookNeedsTidy(raw: unknown, book: GiftBook): boolean {
+  const list = raw && typeof raw === "object" && Array.isArray((raw as { contacts?: unknown }).contacts) ? ((raw as { contacts: unknown[] }).contacts as Record<string, unknown>[]) : [];
+  const byId = new Map(book.contacts.map((c) => [c.id, c]));
+  return list.some((r) => {
+    const c = r && typeof r.id === "string" ? byId.get(r.id) : undefined;
+    if (!c) return false;
+    if (TIDY_FIELDS.some((f) => typeof r[f] === "string" && r[f] !== c[f])) return true;
+    const past = Array.isArray(r.past) ? (r.past as Record<string, unknown>[]) : [];
+    return past.some((p, i) => c.past[i] && ((typeof p?.name === "string" && p.name !== c.past[i].name) || (typeof p?.dept === "string" && p.dept !== c.past[i].dept)));
+  });
+}
+
 /** 宛名（会社名・お名前・敬称） */
 export function addressee(c: GiftContact): string {
   const who = c.name ? `${c.name} ${c.honorific || "様"}` : c.org ? c.honorific || "御中" : "";
