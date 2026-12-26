@@ -12,10 +12,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { PortalDog } from "@/components/portal-dog/PortalDog";
 import { dogDayOf } from "@/lib/portal-dog-days";
-import { GardenScene, gardenSeasonOf } from "@/components/home/GardenScene";
-import { IndoorScene } from "@/components/home/IndoorScene";
-import { jstHour, phaseOf } from "@/lib/day-phase";
-import { skyKindOf, tempOf, useWeather } from "@/lib/use-weather";
+import { jstHour } from "@/lib/day-phase";
+import { PortalSceneBg, SLEEP_SPOT, usePortalScene } from "@/components/home/PortalScene";
 import { gardenOf, mascotMoodOf, type MascotCare, type MascotMood } from "@/lib/mascot-care";
 import { jstTodayYmd } from "@/lib/library";
 import { loadTasks, type StaffTask } from "@/lib/staff-tasks";
@@ -102,14 +100,10 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
   const garden = gardenOf(care ?? { feedTotal: 0, petTotal: 0 });
   const sleeping = mood === "sleep";
   // 第74便: 時間帯・実際の天気・気温で、過ごす場所を変える（夜・雨・雪・寒い日・お昼寝は室内）
-  const { weather } = useWeather();
-  const sky = skyKindOf(weather);
-  const temp = tempOf(weather);
-  const phase = phaseOf(jstHour(now));
-  const cold = temp !== null && temp <= 6;
-  const indoor = phase === "night" || sky === "rain" || sky === "snow" || cold || sleeping;
+  // 第77便: 表紙と同じ決め方（PortalScene）
+  const scene = usePortalScene(now, sleeping);
   // 第75便: 眠るときは暖炉の前のラグで
-  const onBed = indoor && sleeping;
+  const onBed = scene.indoor && sleeping;
   // 表紙（ログイン前）でも同じ庭の育ち具合を出せるよう、この端末に覚えておく
   useEffect(() => {
     if (!care) return;
@@ -251,19 +245,9 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
       <div className="grid gap-3 lg:grid-cols-3">
       <div className="order-3 lg:order-1">
       {/* マスコットの舞台 */}
-      <div className="relative overflow-hidden rounded-2xl border border-[#CCD8CA] bg-[#EFF3EE]" style={{ minHeight: 168 }}>
-        {/* 第72便: 街への入口（街の専用画面は準備中） */}
-        <span className="absolute right-2 top-2 z-10 rounded-full bg-white/90 px-2 py-0.5 text-[11px] text-gray-600 shadow-sm" title="街の専用画面は準備中です">
-          🏘 街へ（準備中）
-        </span>
-        {/* 第35便: みんなで育てる庭（お世話でレベルが上がると、芝生・花・木・家がふえる） */}
-        {indoor ? (
-          <IndoorScene phase={phase} sky={sky} season={gardenSeasonOf(today)} cold={cold} lightsOut={jstHour(now) >= 21 || jstHour(now) < 5} />
-        ) : (
-          <GardenScene level={garden.level} season={gardenSeasonOf(today)} phase={phase} sky={sky} />
-        )}
-
-        {/* 吹き出し */}
+      {/* 第77便: ひとことは景色の上の帯に出す（チワワ・家具・街への入口に重ならない） */}
+      <div className="overflow-hidden rounded-2xl border border-[#CCD8CA] bg-white">
+      <div className="flex items-start gap-2 border-b border-[#E3DED6] px-3 py-2">
         <button
           type="button"
           onClick={() => {
@@ -271,12 +255,21 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
             setLineIdx((i) => i + 1);
             if (!sleeping) setJump((n) => n + 1);
           }}
-          className="absolute left-3 top-3 w-fit max-w-[calc(100%-1.5rem)] rounded-xl bg-white/95 px-3 py-2 text-left text-sm text-gray-800 shadow-sm"
+          className="min-w-0 flex-1 text-left text-sm text-gray-800"
           aria-live="polite"
           title="押すと次のひとこと"
         >
+          <span className="mr-1" aria-hidden="true">🐶</span>
           {away ? "ちょっとトイレにいってくるね……すぐ戻るよ！" : said}
         </button>
+        {/* 第72便: 街への入口（街の専用画面は準備中） */}
+        <span className="shrink-0 rounded-full border border-[#E3DED6] bg-[#F7F5F0] px-2 py-0.5 text-[11px] text-gray-600" title="街の専用画面は準備中です">
+          🏘 街へ（準備中）
+        </span>
+      </div>
+      <div className="relative overflow-hidden bg-[#EFF3EE]" style={{ height: 176 }}>
+        {/* 第35便: みんなで育てる庭（お世話でレベルが上がると、芝生・花・木・家がふえる）／室内は暖炉の部屋 */}
+        <PortalSceneBg scene={scene} level={garden.level} />
 
         {/* マスコット本体（歩く・跳ねる・寝る） */}
         {!away && (
@@ -285,7 +278,7 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
             onClick={() => act("pet")}
             aria-label="チワワをなでる"
             className="absolute focus:outline-none"
-            style={onBed ? { left: "36%", bottom: 4 } : { left: `${x}%`, bottom: 12, transition: "left 2.4s ease-in-out" }}
+            style={onBed ? SLEEP_SPOT : { left: `${x}%`, bottom: 12, transition: "left 2.4s ease-in-out" }}
           >
             <div style={{ transform: faceLeft ? "scaleX(-1)" : undefined, filter: mood === "sulky" ? "grayscale(0.3)" : undefined }}>
               <PortalDog
@@ -304,6 +297,7 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
             トイレ中
           </span>
         )}
+      </div>
       </div>
 
       {/* お世話 */}

@@ -67,7 +67,9 @@ export function isCategoryCollapsed(
   settings: SidebarSettings,
   categoryId: string
 ): boolean {
-  return settings.collapsed[categoryId] ?? settings.allClosed ?? false;
+  // 第77便: 既定は「閉じる」（必要なカテゴリーだけ開く）。ホーム（共通）はいつも開く。今いるページのカテゴリーは開く
+  if (categoryId === "home") return false;
+  return settings.collapsed[categoryId] ?? settings.allClosed ?? true;
 }
 
 export async function loadSidebarSettings(): Promise<SidebarSettings> {

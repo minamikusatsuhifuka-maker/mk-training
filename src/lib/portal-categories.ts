@@ -137,7 +137,8 @@ export const PORTAL_CATEGORIES: { id: string; icon: string; name: string; desc: 
 
 
 /** 左のメニューのいちばん上に固定する共通の項目（ホーム・お知らせ・連絡・予定） */
-export const NAV_HOME_KEYS = ["/", "/notices", "/messages", "/calendar", "/onboarding"];
+// 第77便: 左のメニューの上はホームとお知らせだけ（連絡・カレンダーなどは「毎日の仕事」へ）
+export const NAV_HOME_KEYS = ["/", "/notices"];
 
 /** 左のメニューでの所属（ホーム固定 → 9カテゴリーの最初に出てくるところ → 見つからなければ fallback） */
 export function navCategoryOf(key: string, fallback: string): string {

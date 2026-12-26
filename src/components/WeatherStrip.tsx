@@ -3,7 +3,7 @@
 // 第71便: 草津市の天気・気温・警報・注意報・地震（気象庁）。表紙とホームで使う
 // - ふだんは1行。警報（レベル3）以上は目立つ帯、注意報は小さな札
 // - 取れなかったものは「取得できていません」と出す（正常とは表示しない）
-import { useWeather } from "@/lib/use-weather";
+import { reloadWeather, useWeather } from "@/lib/use-weather";
 
 const icon = (code: string, text: string) => {
   const c = code.charAt(0);
@@ -17,14 +17,27 @@ const hm = (iso: string) => (iso ? new Date(iso).toLocaleTimeString("ja-JP", { t
 
 export function WeatherStrip({ variant = "home" }: { variant?: "home" | "cover" }) {
   // 第74便: 天気は1回だけ取り、庭の景色とも同じものを使う
-  const { weather: w, failed } = useWeather();
+  const { weather: w, failed, loadFailed } = useWeather();
 
   const cover = variant === "cover";
   const box = cover ? "text-[13px]" : "rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm";
   if (!w) {
     return (
       <div className={box} data-weather>
-        {failed ? <span className="text-amber-800">天気・防災情報：取得できていません</span> : <span className="text-gray-500">天気を読みこんでいます…</span>}
+        {failed ? (
+          <span className="text-amber-800">
+            天気・防災情報を取得できませんでした。{" "}
+            <button type="button" onClick={reloadWeather} className="underline underline-offset-2">
+              もう一度
+            </button>
+            {" ／ "}
+            <a href="https://www.jma.go.jp/bosai/forecast/#area_type=offices&area_code=250000" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+              気象庁で見る↗
+            </a>
+          </span>
+        ) : (
+          <span className="text-gray-500">天気を読みこんでいます…</span>
+        )}
       </div>
     );
   }
@@ -74,12 +87,19 @@ export function WeatherStrip({ variant = "home" }: { variant?: "home" | "cover" 
             </span>
           ))}
           {!w.warnings.ok && <span className="text-[11px] text-amber-800">警報・注意報：取得できていません</span>}
+          {cover && w.fetchedAt && (
+            <span className="text-[11px] opacity-80">
+              {hm(w.fetchedAt)}更新{loadFailed ? "（前回の内容）" : ""}
+            </span>
+          )}
         </div>
         {!cover && (
           <p className="mt-0.5 text-[10px] text-gray-500">
             草津市（気温は大津）・{w.source}
             {f.reportedAt && ` ${hm(f.reportedAt)}発表`}
             {w.warnings.reportedAt && `・警報 ${hm(w.warnings.reportedAt)}更新`}
+            {w.fetchedAt && `・${hm(w.fetchedAt)}に取得`}
+            {loadFailed && <span className="text-amber-800">（最新の取得に失敗・前回の内容）</span>}
             <a href={w.links.jma} target="_blank" rel="noopener noreferrer" className="ml-2 underline underline-offset-2">
               警報・注意報
             </a>

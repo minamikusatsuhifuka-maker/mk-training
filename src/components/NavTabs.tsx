@@ -25,8 +25,8 @@ export function NavTabSwitch({ large = false }: { large?: boolean }) {
   );
   return (
     <div role="tablist" aria-label="メニューの切り替え" className="flex gap-1 rounded-lg bg-muted p-1" data-nav-tabs>
-      {btn("fav", "よく使う")}
-      {btn("all", "すべてのメニュー")}
+      {btn("fav", "⭐ お気に入り")}
+      {btn("all", "全メニュー")}
     </div>
   );
 }

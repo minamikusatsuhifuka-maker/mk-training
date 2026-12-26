@@ -59,10 +59,15 @@ export function jstHour(now: Date): number {
 
 export type MascotMood = "sleep" | "sulky" | "hungry" | "happy" | "normal";
 
+/** 第77便: 眠る時間（お昼休み12〜14時・夜20〜7時）。表紙とホームで同じ */
+export function isSleepHour(hour: number): boolean {
+  return (hour >= 12 && hour < 14) || hour >= 20 || hour < 7;
+}
+
 /** 画面に出す様子（お昼休み12〜14時と夜20〜7時は寝る／24時間だれもお世話しない・きげんが低いとすねる） */
 export function mascotMoodOf(c: MascotCare, now: Date): MascotMood {
   const hour = jstHour(now);
-  if ((hour >= 12 && hour < 14) || hour >= 20 || hour < 7) return "sleep";
+  if (isSleepHour(hour)) return "sleep";
   const sinceCare = (now.getTime() - new Date(c.lastCareAt).getTime()) / 3600000;
   if (sinceCare > 24 || c.mood < 25) return "sulky";
   if (c.fullness < 30) return "hungry";

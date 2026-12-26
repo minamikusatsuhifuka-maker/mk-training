@@ -4,7 +4,8 @@ import { NextResponse } from "next/server";
 import { loadWeather } from "@/lib/weather-server";
 
 export const runtime = "nodejs";
-export const revalidate = 300;
+// 第77便: ビルド時に固めない（毎回その時の気象庁のデータ。CDNで5分ためる）
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   const data = await loadWeather();

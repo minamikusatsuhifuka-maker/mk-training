@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { PORTAL_CATEGORIES } from "@/lib/portal-categories";
 import { PresurveyNavMark } from "@/components/OneOnOneSchedule";
 import { NoticesNavMark } from "@/components/notices/NoticesAlerts";
 import { usePathname } from "next/navigation";
@@ -31,125 +33,195 @@ function PreviewMark({ on }: { on?: true }) {
 }
 
 
+const toneOf = (id: string) => PORTAL_CATEGORIES.find((c) => c.id === id)?.tone ?? "bg-gray-50 border-gray-200";
+const splitIcon = (label: string): { icon: string; name: string } => {
+  const m = label.match(/^(\p{Extended_Pictographic}[\uFE0F\u200D\p{Extended_Pictographic}]*)\s*(.*)$/u);
+  return m ? { icon: m[1], name: m[2] || label } : { icon: "", name: label };
+};
+
+/** 第77便: 左のメニュー（ホームの9つのカテゴリーと同じ名前・アイコン・色・順番。カテゴリーを押すと中が開く） */
 export function Sidebar() {
   const pathname = usePathname();
   // 262: 任された人にだけ出る項目は、グループに置かれていればその中に、置かれていなければいちばん下に出す
   const gatedAccess = useGatedAccess();
   const { sections: navSections, bottom: gatedBottom } = filterNavForViewer(useResolvedNav(), gatedAccess);
-  // 166: カテゴリの開閉。既定の開閉は管理画面「サイドバー構成」の設定（未設定は全開＝従来どおり）
+  // 166: カテゴリの開閉（第77便: 既定は閉じる・今いるページのカテゴリーは開く）
   const { isOpen, toggle } = useSidebarAccordion(navSections, pathname);
   const navTab = useNavTabValue();
+  // 第77便: PCではメニューを細くたためる（この端末に覚える）
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try {
+        setNarrow(localStorage.getItem("sidebar_narrow") === "1");
+      } catch {
+        /* 既定は広げる */
+      }
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
+  const setNarrowSaved = (v: boolean) => {
+    setNarrow(v);
+    try {
+      localStorage.setItem("sidebar_narrow", v ? "1" : "0");
+    } catch {
+      /* 覚えられなくても動く */
+    }
+  };
+  const home = navSections.find((x) => x.id === "home");
+  const cats = navSections.filter((x) => x.id !== "home");
+
+  const itemLink = (item: (typeof navSections)[number]["items"][number]) => {
+    if (item.gated) return <GatedNavLink item={item} badge={gatedAccess[item.key]?.badge} variant="sidebar" />;
+    if (item.external) {
+      return (
+        <a
+          href={item.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={`${item.label}（外部サイト・新しいタブで開きます）`}
+          className="flex items-center gap-1 rounded-md px-2 py-1.5 text-[13.5px] text-[#38443E] hover:bg-[#F3F1EC]"
+        >
+          <span className="min-w-0 truncate">{item.label}</span>
+          <PreviewMark on={item.preview} />
+          <span aria-hidden="true" className="shrink-0 text-[11px] text-[#6B756F]">↗</span>
+        </a>
+      );
+    }
+    const active = pathname === item.href;
+    return (
+      <Link
+        href={item.href}
+        aria-current={active ? "page" : undefined}
+        className={`flex items-center gap-1 rounded-md px-2 py-1.5 text-[13.5px] transition-colors ${
+          active ? "bg-[#E4ECE2] font-semibold text-[#2F3A34] shadow-[inset_3px_0_0_#789480]" : "text-[#38443E] hover:bg-[#F3F1EC]"
+        }`}
+      >
+        <span className="min-w-0 truncate">{item.label}</span>
+        <PreviewMark on={item.preview} />
+        <PresurveyNavMark href={item.href} />
+        <NoticesNavMark href={item.href} />
+      </Link>
+    );
+  };
+
+  if (narrow) {
+    return (
+      <aside className="w-14 shrink-0 border-r border-border bg-[var(--sidebar)] flex flex-col items-center gap-1 h-[100dvh] sticky top-0 py-3" aria-label="メニュー（たたんだ状態）">
+        <button type="button" onClick={() => setNarrowSaved(false)} className="mb-2 h-10 w-10 rounded-lg text-lg text-[#38443E] hover:bg-[#F3F1EC]" title="メニューを広げる" aria-label="メニューを広げる">
+          »
+        </button>
+        <Link href="/" className="flex h-10 w-10 items-center justify-center rounded-lg text-xl hover:bg-[#F3F1EC]" title="ホーム">
+          🏠
+        </Link>
+        {cats.map((c) => {
+          const { icon, name } = splitIcon(c.label);
+          return (
+            <button
+              key={c.id}
+              type="button"
+              title={name}
+              aria-label={name}
+              onClick={() => {
+                setNarrowSaved(false);
+                if (!isOpen(c.id)) toggle(c.id);
+              }}
+              className={`flex h-10 w-10 items-center justify-center rounded-lg border text-lg ${toneOf(c.id)}`}
+            >
+              {icon || "•"}
+            </button>
+          );
+        })}
+      </aside>
+    );
+  }
 
   return (
-    <aside className="w-[13.75rem] shrink-0 border-r border-border bg-[var(--sidebar)] flex flex-col h-[100dvh] sticky top-0 overflow-hidden">
-      <div className="px-5 py-6">
-        <Link href="/" className="block">
-          <h1 className="text-lg font-bold text-teal">南草津皮フ科</h1>
-          <p className="text-xs font-semibold tracking-wider text-muted-foreground mt-0.5">STAFF PORTAL</p>
+    <aside className="w-60 shrink-0 border-r border-border bg-[var(--sidebar)] flex flex-col h-[100dvh] sticky top-0 overflow-hidden">
+      <div className="flex items-start justify-between gap-2 px-4 pb-3 pt-5">
+        <Link href="/" className="block min-w-0">
+          <p className="text-[15px] font-bold leading-tight text-[#38443E]">南草津皮フ科</p>
+          <p className="text-[12px] font-semibold tracking-[0.18em] text-[#5F6B64]">STAFF PORTAL</p>
         </Link>
+        <button type="button" onClick={() => setNarrowSaved(true)} className="h-8 w-8 shrink-0 rounded-lg text-[#5F6B64] hover:bg-[#F3F1EC]" title="メニューをたたむ" aria-label="メニューをたたむ">
+          «
+        </button>
+      </div>
+      <div className="px-3 pb-2">
+        <NavTabSwitch />
       </div>
       <Separator />
-      {/* 第12便: min-h-0 が無いと項目が多いとき下の欄（ログイン・管理画面）が画面の外に押し出され、押せなくなる */}
-      <ScrollArea className="flex-1 min-h-0 px-3 py-4">
-        <nav className="space-y-5">
-          {/* 第22便: 「よく使う｜すべてのメニュー」を同じ高さのタブに（下に隠れて気付かれない問題を解消） */}
-          <NavTabSwitch />
+      {/* 第12便: min-h-0 が無いと項目が多いとき下の欄が画面の外に押し出される。メニューの部分だけスクロールする */}
+      <ScrollArea className="flex-1 min-h-0 px-3 py-3">
+        <nav className="space-y-1">
           {navTab === "fav" ? (
             <div>
-          {/* 第14便: 自分で選べる「⭐ よく使う」（院長のメニュー構成で見えている項目から） */}
-          <FavoritesNavSection
-            items={[...navSections.flatMap((x) => x.items), ...gatedBottom]}
-            pathname={pathname}
-            gatedAccess={gatedAccess}
-            variant="sidebar"
-          />
+              <FavoritesNavSection items={[...navSections.flatMap((x) => x.items), ...gatedBottom]} pathname={pathname} gatedAccess={gatedAccess} variant="sidebar" />
               <ShowAllMenusLink />
             </div>
           ) : (
             <>
-          {navSections.map((section) => (
-            <div key={section.id}>
-              <button
-                type="button"
-                onClick={() => toggle(section.id)}
-                aria-expanded={isOpen(section.id)}
-                className="w-full flex items-center justify-between px-2 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
-              >
-                <span>{section.label}</span>
-                <span aria-hidden="true">{isOpen(section.id) ? "▾" : "▸"}</span>
-              </button>
-              {isOpen(section.id) && (
-              <ul className="space-y-0.5">
-                {section.items.map((item) => {
-                  if (item.gated) {
-                    return (
-                      <li key={item.key}>
-                        <GatedNavLink item={item} badge={gatedAccess[item.key]?.badge} variant="sidebar" />
-                      </li>
-                    );
-                  }
-                  // 外部リンクは別タブで開く（現在ページのハイライトは不要）。指示書59
-                  // 171: メニューに並ぶと「アプリの一機能」に見えるため、↗ で外部サイトだと分かるようにする
-                  if (item.external) {
-                    return (
-                      <li key={item.key}>
-                        <a
-                          href={item.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title={`${item.label}（外部サイト・新しいタブで開きます）`}
-                          className="flex items-center gap-1 rounded-md px-2 py-1.5 text-sm transition-colors text-foreground hover:bg-accent"
-                        >
-                          <span className="min-w-0 truncate">{item.label}</span>
-                          <PreviewMark on={item.preview} />
-                          <span aria-hidden="true" className="shrink-0 text-[11px] text-muted-foreground">↗</span>
-                          <span className="sr-only">（外部サイト・新しいタブで開きます）</span>
-                        </a>
-                      </li>
-                    );
-                  }
-                  const isActive = pathname === item.href;
-                  return (
-                    <li key={item.key}>
-                      <Link
-                        href={item.href}
-                        className={`block rounded-md px-2 py-1.5 text-sm transition-colors ${
-                          isActive
-                            ? "bg-teal-light text-teal font-medium"
-                            : "text-foreground hover:bg-accent"
-                        }`}
-                      >
-                        {item.label}
-                        <PreviewMark on={item.preview} />
-                        <PresurveyNavMark href={item.href} />
-                        <NoticesNavMark href={item.href} />
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+              {/* 上：ホーム・お知らせなど（いつも開いている） */}
+              {home && (
+                <ul className="mb-2 space-y-0.5">
+                  {home.items.map((item) => (
+                    <li key={item.key}>{itemLink(item)}</li>
+                  ))}
+                </ul>
               )}
-            </div>
-          ))}
-
-          {/* 書類進捗（154）・欲求別成長支援ガイド／人材育成研修（254）・スタッフ連絡先（169）・
-              院長の振り返り記録（173）・可能性ノート（179）のうち、グループに置かれていないもの。
-              任された人にだけ出る（未許可には描画されない・262でまとめた） */}
-          {gatedBottom.map((g) => (
-            <GatedNavLink key={g.key} item={g} badge={gatedAccess[g.key]?.badge} variant="sidebar" />
-          ))}
+              {/* 中央：9つのカテゴリー（押すと中が開く） */}
+              {cats.map((section) => {
+                const { icon, name } = splitIcon(section.label);
+                const open = isOpen(section.id);
+                return (
+                  <div key={section.id}>
+                    <button
+                      type="button"
+                      onClick={() => toggle(section.id)}
+                      aria-expanded={open}
+                      className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors ${open ? "bg-[#F3F1EC]" : "hover:bg-[#F3F1EC]"}`}
+                    >
+                      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-base ${toneOf(section.id)}`} aria-hidden="true">
+                        {icon || "•"}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-[#38443E]">{name}</span>
+                      <span className={`text-xs text-[#789480] transition-transform ${open ? "rotate-90" : ""}`} aria-hidden="true">
+                        ›
+                      </span>
+                    </button>
+                    {open && (
+                      <ul className="mb-1 ml-[1.15rem] mt-0.5 space-y-0.5 border-l border-[#E3DED6] pl-2">
+                        {section.items.map((item) => (
+                          <li key={item.key}>{itemLink(item)}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                );
+              })}
+              {/* 任された人にだけ出る項目（グループに置かれていないもの） */}
+              {gatedBottom.length > 0 && (
+                <div className="pt-2">
+                  <p className="px-2 pb-1 text-[11px] font-semibold text-[#5F6B64]">任されている機能</p>
+                  {gatedBottom.map((g) => (
+                    <GatedNavLink key={g.key} item={g} badge={gatedAccess[g.key]?.badge} variant="sidebar" />
+                  ))}
+                </div>
+              )}
             </>
           )}
         </nav>
       </ScrollArea>
 
-      {/* フォント切り替え（139） */}
+      {/* 下：使い方・ヘルプ／表示設定／ログイン中の名前・役割 */}
       <Separator />
-      <div className="px-3 py-2.5">
-        {/* 第13便: 常に広げず、押したときだけ開く */}
+      <div className="space-y-0.5 px-3 py-2">
+        <Link href="/guide" className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-[#38443E] hover:bg-[#F3F1EC]">
+          <span aria-hidden="true">❓</span>使い方・ヘルプ
+        </Link>
         <details>
-          <summary className="cursor-pointer select-none px-2 py-1 text-xs text-muted-foreground hover:text-foreground">
-            表示の設定（文字の大きさ・シンプル表示）
+          <summary className="flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-[#38443E] hover:bg-[#F3F1EC]">
+            <span aria-hidden="true">🎨</span>表示設定
           </summary>
           <div className="pt-1.5">
             <FontSwitcher />
@@ -157,14 +229,10 @@ export function Sidebar() {
           </div>
         </details>
       </div>
-
-      {/* ログイン状態 */}
       <Separator />
       <div className="px-3 py-2">
         <UserMenu />
       </div>
-
-      {/* 第15便: 管理画面への切り替えは右上の「⚙ 管理画面へ」1か所に（ここにあった同じリンクは外した） */}
     </aside>
   );
 }

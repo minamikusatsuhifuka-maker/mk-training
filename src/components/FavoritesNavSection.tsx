@@ -50,7 +50,7 @@ export function FavoritesNavSection({
     <div data-nav-favorites>
       <div className="flex items-center justify-between px-2 mb-1.5">
         <span className="text-[11px] font-semibold tracking-wider text-teal">
-          ⭐ よく使う
+          ⭐ お気に入り
           {isDefault && (
             <span className="ml-1 font-normal text-muted-foreground">（{role ? `${role}のおすすめ` : "おすすめ"}）</span>
           )}

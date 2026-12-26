@@ -1093,6 +1093,42 @@ export default function PortalHome() {
         <HomeHeader />
       </header>
 
+      {/* 第77便: お知らせはホームのいちばん上に一本化。緊急・準緊急はひと目で分かるように全部出し、通常は件数と一行の要約（押すと一覧） */}
+      {sectionOrder.includes("news") && (
+        <div data-home-notices>
+          {news.filter((n) => urgencyOf(n) !== "normal").length > 0 && (
+            <div className="space-y-2 px-4 pt-3">
+              {news
+                .filter((n) => urgencyOf(n) !== "normal")
+                .map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setSelectedNews(item)}
+                    className={`block w-full rounded-xl border-2 p-3 text-left ${urgencyCardClass(item)}`}
+                  >
+                    <span className={`mr-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ${URGENCY_META[urgencyOf(item)].badge}`}>
+                      {URGENCY_META[urgencyOf(item)].emoji} {URGENCY_META[urgencyOf(item)].label}
+                    </span>
+                    <span className="text-base font-semibold text-gray-900">{item.title}</span>
+                    {item.content && <span className="mt-1 block line-clamp-2 text-sm text-gray-700">{item.content}</span>}
+                    <span className="mt-1 block text-xs text-gray-600">
+                      {formatDate(item.createdAt)} · 👤 {item.author}
+                    </span>
+                  </button>
+                ))}
+            </div>
+          )}
+          <CollapsedSection
+            title="📢 お知らせ"
+            count={news.filter((n) => urgencyOf(n) === "normal").length}
+            summary={news.find((n) => urgencyOf(n) === "normal")?.title}
+          >
+            {sectionNodes.news}
+          </CollapsedSection>
+        </div>
+      )}
+
       {/* 第34便: みんなのホームの上 — 大きな日付・当院のチワワ（みんなで育てる）・今日の予定・今週の締切 */}
       {/* 第71便: 草津市の天気・警報（警報のときは目立つ帯） */}
       {/* 第74便: 上から 緊急・連絡 → 日付と時間・あいさつ・理念（見出し） → 天気・警報 → 今日の予定／今日やること／締切／チワワ → 探す → 9つのカテゴリー */}
@@ -1120,16 +1156,10 @@ export default function PortalHome() {
       {/* 第75便: ホームに残すのは、お知らせ・記念日・書類の滞留アラートだけ（院長が決めた並びと表示設定のまま）。
           ほかの欄（経営方針・歩み・ありがとう・気づき・資料庫の新着など）は、9つのカテゴリーを開いた中に移した（機能・データ・権限はそのまま） */}
       {sectionOrder
-        .filter((key) => HOME_MAIN_SECTIONS.has(key))
-        .map((key) =>
-          key === "news" ? (
-            <CollapsedSection key={key} title="📢 お知らせ" count={news.length}>
-              {sectionNodes[key]}
-            </CollapsedSection>
-          ) : (
-            <Fragment key={key}>{sectionNodes[key]}</Fragment>
-          )
-        )}
+        .filter((key) => HOME_MAIN_SECTIONS.has(key) && key !== "news")
+        .map((key) => (
+          <Fragment key={key}>{sectionNodes[key]}</Fragment>
+        ))}
 
       {/* ニュース詳細モーダル（画面中央配置） */}
       {selectedNews && (

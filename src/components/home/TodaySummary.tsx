@@ -53,7 +53,7 @@ export function TodaySummary({ children }: { children: React.ReactNode }) {
 }
 
 /** お知らせなど、ほかの欄も件数だけ先に出す */
-export function CollapsedSection({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
+export function CollapsedSection({ title, count, summary, children }: { title: string; count: number; summary?: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <section className="px-4 pt-3">
@@ -63,8 +63,11 @@ export function CollapsedSection({ title, count, children }: { title: string; co
         aria-expanded={open}
         className="flex w-full items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-3 py-3 text-left"
       >
-        <span className="text-sm font-semibold text-[#38443E]">{title}</span>
-        <span className="flex items-center gap-2">
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-[#38443E]">{title}</span>
+          {summary && !open && <span className="block truncate text-xs text-[#4A5650]">{summary}</span>}
+        </span>
+        <span className="flex shrink-0 items-center gap-2">
           {count > 0 ? <span className="rounded-full bg-[#789480] px-2.5 py-0.5 text-xs font-bold text-white">{count}件</span> : <span className="text-xs text-gray-600">ありません</span>}
           <span className={`text-[#789480] transition-transform ${open ? "rotate-90" : ""}`} aria-hidden="true">
             ›

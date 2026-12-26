@@ -22,10 +22,10 @@ import { PresurveyNavMark } from "@/components/OneOnOneSchedule";
 import { NoticesNavMark } from "@/components/notices/NoticesAlerts";
 import { Sidebar } from "@/components/sidebar";
 import { useResolvedNav } from "@/lib/use-nav";
-import { WhoAmIBar } from "@/components/WhoAmIBar";
+import { NotifyBell } from "@/components/NotifyBell";
+import { PORTAL_CATEGORIES } from "@/lib/portal-categories";
 import { FavoritesNavSection } from "@/components/FavoritesNavSection";
 import { UserMenu } from "@/components/UserMenu";
-import { AdminAreaLink } from "@/components/AdminAreaLink";
 import { FontSwitcher } from "@/components/FontSwitcher";
 import { DisplaySettings, NavTabSwitch, ShowAllMenusLink, useNavTabValue } from "@/components/NavTabs";
 import { GatedNavLink, filterNavForViewer, useGatedAccess } from "@/components/GatedNavLinks";
@@ -77,7 +77,13 @@ export default function AppShellInner({
             ☰
           </button>
           <Link href="/" className="font-bold text-sm">南草津皮フ科 STAFF PORTAL</Link>
-          <div className="w-[44px]" />
+          {/* 第77便: スマホは右上に通知と自分（押すとメニューの下の「名前」から設定・管理画面・ログアウト） */}
+          <div className="flex items-center">
+            <NotifyBell dark />
+            <button type="button" onClick={() => setMenuOpen(true)} aria-label="自分のメニュー（マイプロフィール・設定・ログアウト）" className="inline-flex h-10 w-10 items-center justify-center rounded-full text-lg hover:bg-white/10">
+              👤
+            </button>
+          </div>
         </header>
 
         {/* Mobile overlay */}
@@ -89,11 +95,13 @@ export default function AppShellInner({
                 <p className="text-xs font-semibold tracking-wider text-muted-foreground">STAFF PORTAL</p>
               </div>
               <DrawerNav resolved={resolvedNav} pathname={pathname} onNavigate={() => setMenuOpen(false)} />
-              <div className="px-3 py-2.5 border-t">
-                {/* 第13便: 常に広げず、押したときだけ開く */}
+              <div className="px-3 py-2 border-t space-y-0.5">
+                <Link href="/guide" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 rounded-md px-2 py-2 text-sm text-[#38443E] hover:bg-accent">
+                  <span aria-hidden="true">❓</span>使い方・ヘルプ
+                </Link>
                 <details>
-                  <summary className="cursor-pointer select-none px-2 py-1 text-xs text-muted-foreground hover:text-foreground">
-                    表示の設定（文字の大きさ・シンプル表示）
+                  <summary className="flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-2 text-sm text-[#38443E] hover:bg-accent">
+                    <span aria-hidden="true">🎨</span>表示設定
                   </summary>
                   <div className="pt-1.5">
                     <FontSwitcher />
@@ -104,21 +112,14 @@ export default function AppShellInner({
               <div className="px-3 py-2 border-t">
                 <UserMenu onNavigate={() => setMenuOpen(false)} />
               </div>
-              <AdminAreaLink>
-                <div className="px-3 py-3 border-t">
-                  <Link href="/admin" onClick={() => setMenuOpen(false)} className="flex items-center gap-1.5 px-2 py-2 text-xs text-muted-foreground hover:text-foreground">
-                    <span>⚙</span><span>管理画面</span>
-                  </Link>
-                </div>
-              </AdminAreaLink>
             </div>
             <div className="flex-1 bg-black/30" onClick={() => setMenuOpen(false)} />
           </div>
         )}
 
-        {/* 第12便: いまログインしている人と立場・管理画面への切り替え（スタッフ画面の右上） */}
-        <div className="border-b border-border bg-white/80 px-3 py-1.5 md:px-6 md:sticky md:top-0 md:z-30 md:backdrop-blur">
-          <WhoAmIBar where="staff" />
+        {/* 第77便: PCの右上は通知だけ（名前・使い方・管理画面は左のメニューの下にまとめた） */}
+        <div className="hidden md:flex justify-end border-b border-border bg-white/80 px-6 py-1 sticky top-0 z-30 backdrop-blur">
+          <NotifyBell />
         </div>
         <main className="flex-1 min-w-0 overflow-y-auto p-3 md:p-6">
           {/* 切り替え中は中身を隠して（消さずに残す）スケルトンを出す。新しい画面になったら戻る */}
@@ -178,10 +179,14 @@ function DrawerNav({
             type="button"
             onClick={() => toggle(section.id)}
             aria-expanded={isOpen(section.id)}
-            className="w-full flex items-center justify-between px-2 mb-1 min-h-[44px] text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+            className="w-full flex items-center gap-2 rounded-lg px-2 mb-1 min-h-[44px] text-left hover:bg-[#F3F1EC]"
           >
-            <span>{section.label}</span>
-            <span aria-hidden="true">{isOpen(section.id) ? "▾" : "▸"}</span>
+            {/* 第77便: ホームの9つのカテゴリーと同じアイコン・色 */}
+            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-base ${PORTAL_CATEGORIES.find((c) => c.id === section.id)?.tone ?? "bg-gray-50 border-gray-200"}`} aria-hidden="true">
+              {section.label.match(/^\p{Extended_Pictographic}\uFE0F?/u)?.[0] ?? "•"}
+            </span>
+            <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-[#38443E]">{section.label.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "")}</span>
+            <span aria-hidden="true" className={`text-xs text-[#789480] transition-transform ${isOpen(section.id) ? "rotate-90" : ""}`}>›</span>
           </button>
           {isOpen(section.id) && (
           <ul className="space-y-0.5">

@@ -9,11 +9,11 @@ import { PortalDogCover } from "@/components/portal-dog/PortalDogCover";
 import { dogDayOf } from "@/lib/portal-dog-days";
 import { WeatherStrip } from "@/components/WeatherStrip";
 // 第58便: 表紙にも季節の庭（写真が無いとき）とクリスマスツリー
-import { GardenScene, XmasTree, gardenSeasonOf } from "@/components/home/GardenScene";
+import { XmasTree } from "@/components/home/GardenScene";
 // 第74便: 表紙もホームと同じ時間帯・天気・室内（夜・雨・雪・寒い日は、あたたかいおうちの中）
-import { IndoorScene } from "@/components/home/IndoorScene";
-import { jstHour, phaseOf, type DayPhase } from "@/lib/day-phase";
-import { skyKindOf, tempOf, useWeather } from "@/lib/use-weather";
+import { PortalSceneBg, SLEEP_SPOT, usePortalScene } from "@/components/home/PortalScene";
+import { jstHour, type DayPhase } from "@/lib/day-phase";
+import { isSleepHour } from "@/lib/mascot-care";
 import { useEffect, useState } from "react";
 
 /** 表紙の写真（public/ からのパス）。null のあいだは写真なし */
@@ -38,13 +38,10 @@ export function LoginCover() {
   const now = new Date();
   const ymd = now.toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
   const dow = new Date(`${ymd}T12:00:00+09:00`).getUTCDay();
-  const season = gardenSeasonOf(ymd);
-  const phase = phaseOf(jstHour(now));
-  const { weather } = useWeather();
-  const sky = skyKindOf(weather);
-  const temp = tempOf(weather);
-  const cold = temp !== null && temp <= 6;
-  const indoor = phase === "night" || sky === "rain" || sky === "snow" || cold;
+  // 第77便: ホームと同じ決め方・同じ部屋（PortalScene）。眠る時間も同じ（お昼休み・夜）
+  const asleep = isSleepHour(jstHour(now));
+  const scene = usePortalScene(now, asleep);
+  const { season, phase, indoor } = scene;
   // ホームで覚えた庭の育ち具合（この端末で一度ホームを開いていれば同じ庭）
   const [level, setLevel] = useState(9);
   useEffect(() => {
@@ -61,12 +58,7 @@ export function LoginCover() {
 
   return (
     <div className="relative h-full min-h-[220px] w-full overflow-hidden bg-[#EFF3EE]" data-login-cover suppressHydrationWarning>
-      {!COVER_PHOTO &&
-        (indoor ? (
-          <IndoorScene phase={phase} sky={sky} season={season} cold={cold} lightsOut={jstHour(now) >= 21 || jstHour(now) < 5} />
-        ) : (
-          <GardenScene level={level} season={season} tree={false} phase={phase} sky={sky} />
-        ))}
+      {!COVER_PHOTO && <PortalSceneBg scene={scene} level={level} tree={false} />}
       {COVER_PHOTO && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={COVER_PHOTO} alt="" className="absolute inset-0 h-full w-full object-cover" />
@@ -84,13 +76,16 @@ export function LoginCover() {
         <div className="mt-3 max-w-md">
           <WeatherStrip variant="cover" />
         </div>
-      </div>
-      {season === "xmas" && !indoor && <XmasTree style={{ right: "6%", bottom: 12, height: 190, width: 176 }} />}
-      <div className="absolute bottom-5 left-5 right-5 flex items-end gap-3">
-        <PortalDogCover hat={dogDayOf(ymd)?.hat ?? null} asleep={phase === "night"} />
-        <p className="mb-3 max-w-[60%] rounded-xl bg-white/95 px-3 py-2 text-sm text-gray-800 shadow-sm" suppressHydrationWarning>
+        {/* 第77便: チワワのひとことは、この欄の中に（チワワ・家具に重ならない） */}
+        <p className="mt-2 max-w-md text-sm" suppressHydrationWarning>
+          <span className="mr-1" aria-hidden="true">🐶</span>
           {greeting(phase)}
         </p>
+      </div>
+      {season === "xmas" && !indoor && <XmasTree style={{ right: "6%", bottom: 12, height: 190, width: 176 }} />}
+      {/* 第77便: ホームと同じ場所に（眠るときは暖炉の前のラグ・起きているときは左寄り）。表紙は大きめ */}
+      <div className="absolute" style={asleep && indoor ? SLEEP_SPOT : { left: "8%", bottom: 6 }}>
+        <PortalDogCover hat={dogDayOf(ymd)?.hat ?? null} asleep={asleep} size={150} />
       </div>
     </div>
   );

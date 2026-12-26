@@ -169,7 +169,7 @@ export function HomeLauncher() {
       <div className="md:hidden">
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-xs font-semibold tracking-wider text-teal-800">
-            {look === "simple" ? "よく使う" : "⭐ よく使う"}
+            {look === "simple" ? "お気に入り" : "⭐ お気に入り"}
             {isDefault && (
               <span className="ml-1 font-normal text-gray-500">
                 （{role ? `${role}のおすすめ` : "おすすめ"}）
@@ -192,7 +192,7 @@ export function HomeLauncher() {
             onClose={() => setEditing(false)}
           />
         ) : favs.length === 0 ? (
-          <p className="text-xs text-gray-500">「✏️ 自分用に選ぶ」から、よく使う画面を選べます。</p>
+          <p className="text-xs text-gray-500">「✏️ 自分用に選ぶ」から、お気に入りの画面を選べます。</p>
         ) : (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {favs.map((f) => {
