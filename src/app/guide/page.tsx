@@ -1,5 +1,7 @@
 // 第21便: ❓ 使い方ガイド（よくある質問）。質問が来る前に、ここで解決できるように
 import Link from "next/link";
+// 第75便: ホームにあった「はじめての3ステップ」は、ここ（右上の ❓ ヘルプ）に移した
+import { FirstTimeGuide } from "@/components/home/FirstTimeGuide";
 
 export const metadata = { title: "使い方ガイド" };
 
@@ -109,6 +111,9 @@ export default function GuidePage() {
       <div>
         <h1 className="text-xl font-bold text-gray-900">❓ 使い方ガイド</h1>
         <p className="mt-1 text-sm text-gray-600">よくある質問です。知りたいところを押すと答えが開きます。</p>
+      </div>
+      <div className="-mx-4">
+        <FirstTimeGuide />
       </div>
       {SECTIONS.map((s) => (
         <section key={s.title} className="space-y-2">

@@ -5,12 +5,13 @@
 // - 出すのは、この人に見えている項目だけ（院長のメニュー構成と権限の判定をそのまま使う）
 // - まだ無い機能は「準備中」と明示する
 import { useMemo, useState } from "react";
+import type React from "react";
 import Link from "next/link";
 import { useResolvedNav } from "@/lib/use-nav";
 import { filterNavForViewer, useGatedAccess } from "@/components/GatedNavLinks";
 import { ALWAYS_ENTRIES, PORTAL_CATEGORIES as HOME_CATEGORIES } from "@/lib/portal-categories";
 
-export function HomeCategoryTiles() {
+export function HomeCategoryTiles({ extras = {} }: { extras?: Record<string, React.ReactNode[]> } = {}) {
   const gated = useGatedAccess();
   const resolved = useResolvedNav();
   const visible = useMemo(() => {
@@ -33,16 +34,16 @@ export function HomeCategoryTiles() {
             type="button"
             onClick={() => setOpen((v) => (v === c.id ? "" : c.id))}
             aria-expanded={open === c.id}
-            className={`group flex h-[84px] items-center gap-3 rounded-2xl border bg-white px-3 text-left shadow-sm transition active:scale-[0.98] ${
+            className={`group flex h-[88px] items-center gap-3 rounded-2xl border bg-white px-3 text-left shadow-sm transition active:scale-[0.98] ${
               open === c.id ? "border-[#789480] ring-2 ring-[#789480]" : "border-[#E3DED6] hover:border-[#789480] hover:shadow"
             }`}
           >
             {/* 第74便: アイコンの大きさ・高さ・角丸・余白をそろえる。色は丸の中だけ（文字は濃い色で読みやすく） */}
-            <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border text-2xl ${c.tone}`} aria-hidden="true">
+            <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border text-3xl ${c.tone}`} aria-hidden="true">
               {c.icon}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[15px] font-bold text-[#38443E]">{c.name}</span>
+              <span className="block truncate text-base font-bold text-[#38443E]">{c.name}</span>
               <span className="block truncate text-[12px] text-[#4A5650]">{c.desc}</span>
             </span>
             <span className={`shrink-0 text-lg text-[#789480] transition-transform ${open === c.id ? "rotate-90" : "group-hover:translate-x-0.5"}`} aria-hidden="true">
@@ -81,6 +82,8 @@ export function HomeCategoryTiles() {
               );
             })}
           </div>
+          {/* 第75便: ホームから移した欄（経営方針・歩み・ありがとう・気づき・資料庫の新着など）。中身・権限は今までのまま */}
+          {(extras[cat.id] ?? []).length > 0 && <div className="mt-3 -mx-3 border-t border-gray-100">{extras[cat.id]}</div>}
         </div>
       )}
     </section>

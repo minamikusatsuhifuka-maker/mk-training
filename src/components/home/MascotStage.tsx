@@ -108,6 +108,7 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
   const phase = phaseOf(jstHour(now));
   const cold = temp !== null && temp <= 6;
   const indoor = phase === "night" || sky === "rain" || sky === "snow" || cold || sleeping;
+  // 第75便: 眠るときは暖炉の前のラグで
   const onBed = indoor && sleeping;
   // 表紙（ログイン前）でも同じ庭の育ち具合を出せるよう、この端末に覚えておく
   useEffect(() => {
@@ -281,7 +282,7 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
             onClick={() => act("pet")}
             aria-label="チワワをなでる"
             className="absolute focus:outline-none"
-            style={onBed ? { left: "66%", bottom: 40 } : { left: `${x}%`, bottom: 12, transition: "left 2.4s ease-in-out" }}
+            style={onBed ? { left: "36%", bottom: 4 } : { left: `${x}%`, bottom: 12, transition: "left 2.4s ease-in-out" }}
           >
             <div style={{ transform: faceLeft ? "scaleX(-1)" : undefined, filter: mood === "sulky" ? "grayscale(0.3)" : undefined }}>
               <PortalDog
@@ -331,10 +332,11 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
           </span>
         )}
         {care && (
-          <span className="w-full text-xs text-[#3C4F3D]">
-            みんなの庭 レベル{garden.level}
-            {garden.next !== null ? `（次のレベルまで あと${garden.next}）` : "（いちばん大きな庭になりました！）"}
-            　おやつ・なでるで庭が育ちます
+          <span
+            className="text-xs text-[#3C4F3D]"
+            title={`みんなの庭 レベル${garden.level}${garden.next !== null ? `（次のレベルまで あと${garden.next}）` : "（いちばん大きな庭）"}。おやつ・なでるで育ちます`}
+          >
+            🌱 庭 Lv.{garden.level}
           </span>
         )}
       </div>

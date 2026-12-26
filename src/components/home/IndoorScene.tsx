@@ -1,5 +1,5 @@
 // 第74便: 当院のチワワのおうち（室内）。夜・雨・雪・寒い日・お昼寝のときは、ここで過ごす
-// ベッド・クッション・窓・照明・暖房。窓の外は、実際の時間帯と天気（取れていないときは天気の演出なし）
+// 第75便: 冬は暖炉（ゆらめく炎）・木の床・ラグ・あたたかい照明・ベッド・クッション・窓。窓の外は、実際の時間帯と天気（取れていないときは天気の演出なし）
 import type { DayPhase } from "@/lib/day-phase";
 import type { SkyKind } from "@/lib/use-weather";
 import type { GardenSeason } from "@/components/home/GardenScene";
@@ -19,6 +19,7 @@ export function IndoorScene({
   const out =
     night ? "#2B3752" : phase === "evening" ? "#E7B9A0" : phase === "morning" ? "#F5E6DA" : sky === "cloudy" || sky === "rain" || sky === "snow" ? "#D3D8DD" : "#DCEAF2";
   const lampOn = night || phase === "evening";
+  const fireLit = cold || night || sky === "snow" || season === "winter" || season === "xmas" || season === "newyear";
   return (
     <svg viewBox="0 0 400 190" preserveAspectRatio="xMidYMax slice" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
       {/* 壁と床 */}
@@ -62,14 +63,52 @@ export function IndoorScene({
       <path d="M216 26 L244 26 L238 40 L222 40 Z" fill={lampOn ? "#F8E3A0" : "#E8DCC8"} />
       {lampOn && <ellipse cx="230" cy="60" rx="40" ry="26" fill="#FFE9B0" opacity="0.35" />}
 
-      {/* 暖房（寒い日・雪の日は赤く灯る） */}
-      <rect x="176" y="112" width="36" height="36" rx="5" fill="#C7C2BA" />
-      <rect x="182" y="118" width="24" height="16" rx="3" fill={cold || sky === "snow" ? "#F08A5D" : "#9E9890"} />
-      {(cold || sky === "snow") && <ellipse cx="194" cy="126" rx="18" ry="12" fill="#F8B37A" opacity="0.3" className="garden-twinkle" />}
+      {/* 暖炉（寒い季節・寒い日・夜は火が入る。炎はゆらめく） */}
+      <rect x="156" y="88" width="88" height="62" rx="3" fill="#B7A08A" />
+      {[0, 1, 2, 3].map((r) =>
+        [0, 1, 2, 3, 4].map((c) => (
+          <rect key={`${r}-${c}`} x={158 + c * 17 + (r % 2) * 8} y={92 + r * 14} width="15" height="12" rx="1.5" fill="#C9B29A" opacity="0.6" />
+        ))
+      )}
+      <rect x="150" y="82" width="100" height="9" rx="2" fill="#8C6E58" />
+      <path d="M172 150 L172 116 Q200 98 228 116 L228 150 Z" fill="#3A2E28" />
+      <rect x="180" y="140" width="40" height="6" rx="3" fill="#7A5A43" />
+      <rect x="184" y="136" width="32" height="5" rx="2.5" fill="#8C6B55" transform="rotate(-8 200 138)" />
+      {fireLit && (
+        <g>
+          <ellipse cx="200" cy="132" rx="36" ry="22" fill="#FFB86B" opacity="0.28" className="fire-glow" />
+          <path className="fire-flicker" style={{ transformOrigin: "200px 140px" }} d="M200 140 C188 132 190 120 196 112 C197 120 202 120 200 110 C210 118 214 130 200 140 Z" fill="#F08A3C" />
+          <path className="fire-flicker fire-b" style={{ transformOrigin: "190px 140px" }} d="M190 140 C182 134 184 126 189 120 C190 127 194 127 193 121 C199 128 198 136 190 140 Z" fill="#F6B04A" />
+          <path className="fire-flicker fire-c" style={{ transformOrigin: "210px 140px" }} d="M210 140 C203 135 204 127 208 122 C209 128 213 128 212 123 C218 129 217 136 210 140 Z" fill="#F6B04A" />
+          <path className="fire-flicker" style={{ transformOrigin: "200px 140px" }} d="M200 139 C195 134 196 127 199 123 C200 128 203 128 202 124 C206 129 205 135 200 139 Z" fill="#FFE08A" />
+        </g>
+      )}
+      {/* 暖炉の上の飾り（季節） */}
+      {season === "xmas" && (
+        <g>
+          <path d="M150 82 Q175 90 200 82 Q225 90 250 82" stroke="#5E8A68" strokeWidth="4" fill="none" />
+          {[160, 182, 204, 226, 242].map((x, i) => (
+            <circle key={x} cx={x} cy={86 + (i % 2)} r="2" fill={i % 2 ? "#E6796F" : "#F2C94C"} className="garden-twinkle" />
+          ))}
+          <path d="M168 90 l0 10 q0 5 6 5 l4 0 l0 -6 l-4 0 l0 -9 Z" fill="#C9545A" />
+          <path d="M226 90 l0 10 q0 5 6 5 l4 0 l0 -6 l-4 0 l0 -9 Z" fill="#C9545A" />
+        </g>
+      )}
+      {season !== "xmas" && (
+        <g>
+          <rect x="166" y="72" width="10" height="10" rx="2" fill="#C2AE94" />
+          <circle cx="230" cy="76" r="6" fill="#789480" />
+          <rect x="228" y="76" width="4" height="6" fill="#8C6E58" />
+        </g>
+      )}
+
+      {/* ラグ（暖炉の前） */}
+      <ellipse cx="200" cy="168" rx="70" ry="11" fill="#B68C8B" />
+      <ellipse cx="200" cy="168" rx="58" ry="8" fill="none" stroke="#F3E9DC" strokeWidth="1.5" strokeDasharray="4 3" />
 
       {/* クッション */}
-      <ellipse cx="110" cy="160" rx="30" ry="9" fill="#B68C8B" />
-      <ellipse cx="110" cy="156" rx="25" ry="7" fill="#C9A3A2" />
+      <ellipse cx="96" cy="160" rx="26" ry="8" fill="#8198AD" />
+      <ellipse cx="96" cy="156" rx="21" ry="6" fill="#9AAFC2" />
 
       {/* ベッド（夜はここで眠る） */}
       <rect x="262" y="128" width="118" height="26" rx="10" fill="#8C6E58" />
@@ -80,17 +119,17 @@ export function IndoorScene({
       {/* 季節の小物 */}
       {season === "xmas" && (
         <g>
-          <rect x="228" y="134" width="6" height="12" fill="#8C6B55" />
-          <polygon points="231,96 218,124 244,124" fill="#5E8A68" />
-          <polygon points="231,108 214,136 248,136" fill="#6A9873" />
-          <circle cx="231" cy="95" r="3" fill="#F2C94C" className="garden-twinkle" />
+          <rect x="135" y="134" width="6" height="12" fill="#8C6B55" />
+          <polygon points="138,98 126,124 150,124" fill="#5E8A68" />
+          <polygon points="138,110 122,138 154,138" fill="#6A9873" />
+          <circle cx="138" cy="97" r="3" fill="#F2C94C" className="garden-twinkle" />
         </g>
       )}
       {season === "newyear" && (
         <g>
-          <ellipse cx="232" cy="142" rx="13" ry="5" fill="#FBF8F3" />
-          <ellipse cx="232" cy="136" rx="9" ry="4" fill="#FBF8F3" />
-          <circle cx="232" cy="131" r="3" fill="#F2A65A" />
+          <ellipse cx="200" cy="78" rx="11" ry="4" fill="#FBF8F3" />
+          <ellipse cx="200" cy="73" rx="7.5" ry="3.5" fill="#FBF8F3" />
+          <circle cx="200" cy="69" r="2.6" fill="#F2A65A" />
         </g>
       )}
       {/* 夜は部屋を少し暗く（明かりの近くは明るいまま） */}

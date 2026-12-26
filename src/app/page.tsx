@@ -25,7 +25,6 @@ import { MascotStage } from "@/components/home/MascotStage";
 import { MessagesHomeEntry } from "@/components/home/MessagesHomeEntry";
 import { YearReviewHomeEntry } from "@/components/YearReviewHomeEntry";
 import { useUiLook } from "@/lib/ui-mode";
-import { FirstTimeGuide } from "@/components/home/FirstTimeGuide";
 import { getCurrentActorName, monthlyTopContributors } from "@/lib/news-log";
 import { ThankyouFormModal } from "@/components/ThankyouFormModal";
 import { useFeatureFlags } from "@/lib/use-feature-flags";
@@ -56,6 +55,7 @@ import { MonthOpeningShow } from "@/components/MonthOpeningShow";
 import { WeatherStrip } from "@/components/WeatherStrip";
 import { HomeHeader } from "@/components/home/HomeHeader";
 import { HomeCategoryTiles } from "@/components/home/HomeCategoryTiles";
+import { CollapsedSection, TodaySummary } from "@/components/home/TodaySummary";
 import { MonthlyDigestSection } from "@/components/MonthlyDigestSection";
 import { AnniversarySection } from "@/components/AnniversarySection";
 import { DocTasksHomeAlert } from "@/components/DocTasksHomeAlert";
@@ -207,14 +207,14 @@ function defaultNoticeLocal(days: number): string {
 // 166: 項目定義と表示設定（portal_quick_access）は lib/quick-access.ts が正本。
 // 未保存のあいだは従来の11項目・従来順のまま。
 
-// 第22便③: シンプル表示で、たたまずに出すホームの欄（それ以外は「院内のようす」の中）
-const HOME_PRIMARY_SECTIONS = new Set<HomeSectionKey>([
-  "today_word",
-  "monthly_slogan",
-  "news",
-  "doc_tasks_alert",
-  "anniversary",
-]);
+// 第75便: ホームに残す欄（それ以外は、関係するカテゴリーを開いた中に出す）
+const HOME_MAIN_SECTIONS = new Set<HomeSectionKey>(["news", "anniversary", "doc_tasks_alert"]);
+const SECTION_CATEGORY: Record<string, HomeSectionKey[]> = {
+  daily: ["quick_access"],
+  learn: ["library_news"],
+  plaza: ["thanks", "kizuki", "weekly_question", "monthly_digest"],
+  history: ["monthly_slogan", "policy", "gantt_summary", "clinic_metrics"],
+};
 
 export default function PortalHome() {
   const [look] = useUiLook();
@@ -1102,44 +1102,35 @@ export default function PortalHome() {
       <div className="px-4 pt-3">
         <WeatherStrip />
       </div>
-      <MascotStage side={todayNode} todayWord={todayWord.text ? { text: todayWord.text, author: todayWord.author || undefined } : undefined} />
+      <MascotStage side={<TodaySummary>{todayNode}</TodaySummary>} todayWord={todayWord.text ? { text: todayWord.text, author: todayWord.author || undefined } : undefined} />
 
 
       {/* 第21便: はじめての3ステップ（閉じたら出ない）／🔎 探す・⭐ よく使う */}
-      <FirstTimeGuide />
+      {/* 第75便: 「はじめての3ステップ・使い方」は右上の ❓ ヘルプ（/guide）へ */}
       <HomeLauncher />
       {/* 第72便: 9つのカテゴリー（押すと、そのカテゴリーの既存の機能が開く） */}
-      <HomeCategoryTiles />
+      <HomeCategoryTiles
+        extras={Object.fromEntries(
+          Object.entries(SECTION_CATEGORY).map(([cat, keys]) => [
+            cat,
+            sectionOrder.filter((k) => keys.includes(k)).map((k) => <Fragment key={k}>{sectionNodes[k]}</Fragment>),
+          ])
+        )}
+      />
 
-      {/* ②〜⑦ 管理画面「ポータル管理→レイアウト」で設定した順・表示設定で描画
-          第22便③: シンプル表示では、毎日見るもの（一言・今月の目標・新着・知らせ）だけを出し、
-          ほかは「院内のようす」にたたむ（中身と順番は管理画面の設定のまま） */}
-      {look === "simple" ? (
-        <>
-          {sectionOrder
-            .filter((key) => HOME_PRIMARY_SECTIONS.has(key))
-            .map((key) => (
-              <Fragment key={key}>{sectionNodes[key]}</Fragment>
-            ))}
-          {sectionOrder.some((key) => !HOME_PRIMARY_SECTIONS.has(key)) && (
-            <details className="group mx-4 my-4 rounded-xl border border-gray-200 bg-white">
-              <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium text-gray-800">
-                <span>院内のようす（ありがとう・気づき・目標・資料の新着など）</span>
-                <span className="text-gray-400 transition-transform group-open:rotate-90">›</span>
-              </summary>
-              <div className="border-t border-gray-100">
-                {sectionOrder
-                  .filter((key) => !HOME_PRIMARY_SECTIONS.has(key))
-                  .map((key) => (
-                    <Fragment key={key}>{sectionNodes[key]}</Fragment>
-                  ))}
-              </div>
-            </details>
-          )}
-        </>
-      ) : (
-        sectionOrder.map((key) => <Fragment key={key}>{sectionNodes[key]}</Fragment>)
-      )}
+      {/* 第75便: ホームに残すのは、お知らせ・記念日・書類の滞留アラートだけ（院長が決めた並びと表示設定のまま）。
+          ほかの欄（経営方針・歩み・ありがとう・気づき・資料庫の新着など）は、9つのカテゴリーを開いた中に移した（機能・データ・権限はそのまま） */}
+      {sectionOrder
+        .filter((key) => HOME_MAIN_SECTIONS.has(key))
+        .map((key) =>
+          key === "news" ? (
+            <CollapsedSection key={key} title="📢 お知らせ" count={news.length}>
+              {sectionNodes[key]}
+            </CollapsedSection>
+          ) : (
+            <Fragment key={key}>{sectionNodes[key]}</Fragment>
+          )
+        )}
 
       {/* ニュース詳細モーダル（画面中央配置） */}
       {selectedNews && (

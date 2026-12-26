@@ -602,3 +602,12 @@ g.pd-sniff { animation: pdFloat 1.2s ease-out infinite; }
 @keyframes indoorRain { from { transform: translate(0, 0); opacity: 1; } to { transform: translate(-6px, 50px); opacity: 0.3; } }
 @keyframes indoorSnow { from { transform: translate(0, 0); } to { transform: translate(-4px, 58px); } }
 @media (prefers-reduced-motion: reduce) { .indoor-rain, .indoor-snow { animation: none !important; } }
+
+/* 第75便: 暖炉の炎がゆらめく */
+.fire-flicker { animation: fireFlicker 0.9s ease-in-out infinite alternate; transform-box: view-box; }
+.fire-b { animation-duration: 0.7s; animation-delay: 0.2s; }
+.fire-c { animation-duration: 0.8s; animation-delay: 0.4s; }
+.fire-glow { animation: fireGlow 1.6s ease-in-out infinite alternate; }
+@keyframes fireFlicker { 0% { transform: scale(1, 1) skewX(0deg); } 50% { transform: scale(0.94, 1.08) skewX(3deg); } 100% { transform: scale(1.04, 0.95) skewX(-3deg); } }
+@keyframes fireGlow { from { opacity: 0.2; } to { opacity: 0.38; } }
+@media (prefers-reduced-motion: reduce) { .fire-flicker, .fire-glow { animation: none !important; } }
