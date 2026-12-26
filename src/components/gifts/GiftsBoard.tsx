@@ -20,6 +20,7 @@ import {
   newId,
   listCsv,
   listPrintHtml,
+  honorificOf,
   normalizeContact,
   safeShopUrl,
   type GiftBook,
@@ -60,7 +61,7 @@ function blankContact(): GiftContact {
     category: "取引先・業者",
     org: "",
     name: "",
-    honorific: "様",
+    honorific: "",
     dept: "",
     zip: "",
     address: "",
@@ -562,11 +563,16 @@ export function GiftsBoard() {
                           {c.category && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-600">{c.category}</span>}
                           {c.archived && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-500">今はおつきあいなし</span>}
                         </div>
-                        {c.org && <p className="mt-1 text-base font-semibold leading-snug text-gray-900">{c.org}</p>}
+                        {c.org && (
+                          <p className="mt-1 text-base font-semibold leading-snug text-gray-900">
+                            {c.org}
+                            {!c.name && <span className="ml-1 text-sm font-normal text-gray-700">御中</span>}
+                          </p>
+                        )}
                         {c.dept && <p className="text-xs text-gray-600">{c.dept}</p>}
                         {c.name ? (
                           <p className={c.org ? "text-sm text-gray-900" : "mt-1 text-base font-semibold text-gray-900"}>
-                            {c.name} {c.honorific || "様"}
+                            {c.name} {honorificOf(c)}
                             {c.kana && <span className="ml-2 text-[11px] text-gray-500">{c.kana}</span>}
                           </p>
                         ) : (

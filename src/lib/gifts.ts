@@ -24,6 +24,22 @@ export const GIFT_CATEGORIES = ["取引先・業者", "医療連携", "金融機
 export type PastPerson = { name: string; dept: string; until: string; memo: string };
 export const HONORIFICS = ["様", "御中", "先生"] as const;
 
+/**
+ * 第66便: 敬称は自動でいちばん合うものにする
+ * - お名前がある → 様（医療連携で、役職が院長・医師などのときは 先生）
+ * - お名前がなく、会社・団体だけ → 御中
+ * - 「先生」を選んだときだけ、そのまま（保存する値は "" か "先生" だけ）
+ */
+const DOCTOR_RE = /院長|副院長|理事長|医師|ドクター|Dr\.?|先生|教授/i;
+export function honorificOf(c: Pick<GiftContact, "name" | "org" | "honorific" | "category" | "dept">): string {
+  if (c.name) {
+    if (c.honorific === "先生") return "先生";
+    if (c.category === "医療連携" && DOCTOR_RE.test(c.dept)) return "先生";
+    return "様";
+  }
+  return c.org ? "御中" : "";
+}
+
 export type GiftContact = {
   id: string;
   category: string;
@@ -109,7 +125,7 @@ export function normalizeContact(v: unknown): GiftContact | null {
     // 第59便: 入れ方にかかわらず同じ形にそろえる（text-normalize）
     org: normText(str(o.org, 120)),
     name: normName(str(o.name, 60)),
-    honorific: str(o.honorific, 10),
+    honorific: str(o.honorific, 10) === "先生" ? "先生" : "",
     dept: normText(str(o.dept, 120)),
     zip: normZip(str(o.zip, 10)),
     address: normAddress(str(o.address, 300)),
@@ -163,7 +179,7 @@ export function normalizeBook(v: unknown): GiftBook {
 }
 
 /** 第60便: 保存されている名簿の表記が、そろえた形とちがうか（ちがえば、読んだときに自動でそろえて保存し直す） */
-const TIDY_FIELDS = ["name", "kana", "org", "dept", "zip", "address", "tel", "mobile", "email"] as const;
+const TIDY_FIELDS = ["name", "kana", "org", "dept", "zip", "address", "tel", "mobile", "email", "honorific"] as const;
 export function bookNeedsTidy(raw: unknown, book: GiftBook): boolean {
   const list = raw && typeof raw === "object" && Array.isArray((raw as { contacts?: unknown }).contacts) ? ((raw as { contacts: unknown[] }).contacts as Record<string, unknown>[]) : [];
   const byId = new Map(book.contacts.map((c) => [c.id, c]));
@@ -178,7 +194,7 @@ export function bookNeedsTidy(raw: unknown, book: GiftBook): boolean {
 
 /** 宛名（会社名・お名前・敬称） */
 export function addressee(c: GiftContact): string {
-  const who = c.name ? `${c.name} ${c.honorific || "様"}` : c.org ? c.honorific || "御中" : "";
+  const who = c.name ? `${c.name} ${honorificOf(c)}` : c.org ? "御中" : "";
   return [c.org, c.dept, who].filter(Boolean).join(" ");
 }
 
@@ -269,7 +285,7 @@ export function listCsv(list: GiftContact[]): string {
     c.org,
     c.dept,
     c.name,
-    c.name ? c.honorific || "様" : c.org ? c.honorific || "御中" : "",
+    honorificOf(c),
     c.tel,
     c.memo.replace(/\s+/g, " "),
   ]);

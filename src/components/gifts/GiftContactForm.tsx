@@ -4,7 +4,7 @@
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { GIFT_CATEGORIES, GIFT_KINDS, HONORIFICS, handOver, type GiftContact } from "@/lib/gifts";
+import { GIFT_CATEGORIES, GIFT_KINDS, handOver, honorificOf, type GiftContact } from "@/lib/gifts";
 
 const DIFF_KEYS = ["org", "dept", "name", "kana", "zip", "address", "tel", "mobile", "email"] as const;
 type Diff = { key: (typeof DIFF_KEYS)[number]; now: string; read: string };
@@ -102,7 +102,6 @@ export function ContactForm({
         found.push({ key: k, now: c[k], read: v });
       }
     }
-    if (f.name && next.honorific === "御中") next.honorific = "様";
     if (isCard && !next.cardDate) next.cardDate = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
     setC(next);
     setDiffs(found);
@@ -206,11 +205,10 @@ export function ContactForm({
         {field("お名前", "name")}
         {field("ふりがな", "kana")}
         <label className="block text-xs text-slate-600">
-          敬称
-          <select value={c.honorific} onChange={(e) => set({ honorific: e.target.value })} className="mt-0.5 h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-sm">
-            {HONORIFICS.map((x) => (
-              <option key={x}>{x}</option>
-            ))}
+          敬称（自動）
+          <select value={c.honorific === "先生" ? "先生" : ""} onChange={(e) => set({ honorific: e.target.value })} className="mt-0.5 h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-sm">
+            <option value="">{`自動（今は「${honorificOf({ ...c, honorific: "" }) || "—"}」）`}</option>
+            <option value="先生">先生（医師・先生とお呼びする方）</option>
           </select>
         </label>
         <label className="block text-xs text-slate-600">
