@@ -1,20 +1,18 @@
 "use client";
 
-// 第37便: 入り口の表紙（ログイン画面の左側・スマホでは上）
-// - 院長が送った写真（COVER_PHOTO）を大きく出す。まだ無いときは、やわらかい色の面に日付だけ
-// - ポータルのシンボル（院長の愛犬がモデルのブラックタンチワワ）が添えて、ひとこと言う（ログイン前なので、予定・締切など院内の情報は出さない）
-// 写真は public/ に置く（ログイン前でも見える必要があるため。院内の情報が写っていないものにする）
-// 第50便: シンボル犬は全身で動く（PortalDog）。いつも同じ子
+// 第37便: 入り口の表紙（ログイン画面）
+// 第78便: 左は「チワワの暮らし」の景色だけ（文字を重ねない）。名称・理念・日付・時間・天気・ひとことは右（LoginInfo）にまとめる
+// - 景色・部屋・家具・眠る場所・眠る時間・天気・季節はホームと同じ（PortalScene）
+// - ログイン前なので、予定・締切など院内の情報は出さない
+import { useEffect, useState } from "react";
 import { PortalDogCover } from "@/components/portal-dog/PortalDogCover";
+import { DogFace } from "@/components/portal-dog/PortalDog";
 import { dogDayOf } from "@/lib/portal-dog-days";
 import { WeatherStrip } from "@/components/WeatherStrip";
-// 第58便: 表紙にも季節の庭（写真が無いとき）とクリスマスツリー
 import { XmasTree } from "@/components/home/GardenScene";
-// 第74便: 表紙もホームと同じ時間帯・天気・室内（夜・雨・雪・寒い日は、あたたかいおうちの中）
-import { PortalSceneBg, SLEEP_SPOT, usePortalScene } from "@/components/home/PortalScene";
-import { jstHour, type DayPhase } from "@/lib/day-phase";
+import { SLEEP_POS, SceneStage, stagePos, usePortalScene } from "@/components/home/PortalScene";
+import { jstHour, phaseOf, type DayPhase } from "@/lib/day-phase";
 import { isSleepHour } from "@/lib/mascot-care";
-import { useEffect, useState } from "react";
 
 /** 表紙の写真（public/ からのパス）。null のあいだは写真なし */
 export const COVER_PHOTO: string | null = null;
@@ -28,21 +26,27 @@ const COVER_LINE: Record<DayPhase, string> = {
   night: "今日も一日おつかれさまです。おやすみなさい……",
 };
 function greeting(phase: DayPhase): string {
-  // 第55便: 特別な日（クリスマス・お正月など）のあいさつ
   const day = dogDayOf(new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" }));
   if (day) return day.line;
   return COVER_LINE[phase];
 }
 
+/** 1分ごとに時刻を進める */
+function useNow(): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 60e3);
+    return () => clearInterval(t);
+  }, []);
+  return now;
+}
+
+/** 左：チワワの暮らし（景色だけ） */
 export function LoginCover() {
-  const now = new Date();
+  const now = useNow();
   const ymd = now.toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
-  const dow = new Date(`${ymd}T12:00:00+09:00`).getUTCDay();
-  // 第77便: ホームと同じ決め方・同じ部屋（PortalScene）。眠る時間も同じ（お昼休み・夜）
   const asleep = isSleepHour(jstHour(now));
   const scene = usePortalScene(now, asleep);
-  const { season, phase, indoor } = scene;
-  // ホームで覚えた庭の育ち具合（この端末で一度ホームを開いていれば同じ庭）
   const [level, setLevel] = useState(9);
   useEffect(() => {
     const t = setTimeout(() => {
@@ -56,37 +60,51 @@ export function LoginCover() {
     return () => clearTimeout(t);
   }, []);
 
-  return (
-    <div className="relative h-full min-h-[220px] w-full overflow-hidden bg-[#EFF3EE]" data-login-cover suppressHydrationWarning>
-      {!COVER_PHOTO && <PortalSceneBg scene={scene} level={level} tree={false} />}
-      {COVER_PHOTO && (
-        // eslint-disable-next-line @next/next/no-img-element
+  if (COVER_PHOTO) {
+    return (
+      <div className="relative h-full w-full overflow-hidden" data-login-cover>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={COVER_PHOTO} alt="" className="absolute inset-0 h-full w-full object-cover" />
-      )}
-      {COVER_PHOTO && <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/5 to-transparent" aria-hidden="true" />}
-      <div className={`absolute left-6 top-6 rounded-xl ${COVER_PHOTO ? "text-white" : phase === "night" && !indoor ? "text-white" : "bg-white/70 px-3 py-2 text-[#38443E]"}`}>
-        <p className="text-sm font-semibold tracking-wide">南草津皮フ科 <span className="tracking-widest">STAFF PORTAL</span></p>
-        <p className="mt-1 text-3xl font-bold" suppressHydrationWarning>
-          {Number(ymd.slice(5, 7))}月{Number(ymd.slice(8, 10))}日（{WEEK[dow]}）
-        </p>
-        {/* 第70便: 理念とキャッチコピー（正式な言葉のまま） */}
-        <p className="mt-3 text-base font-semibold">感謝、誠実、分かち愛</p>
-        <p className="text-sm">変化を楽しむ最高のチーム医療</p>
-        {/* 第71便: 草津市の天気・警報（公開情報だけ） */}
-        <div className="mt-3 max-w-md">
-          <WeatherStrip variant="cover" />
+      </div>
+    );
+  }
+  return (
+    <div className="relative h-full min-h-[200px] w-full overflow-hidden" data-login-cover suppressHydrationWarning>
+      <SceneStage scene={scene} level={level} tree={false}>
+        {scene.season === "xmas" && !scene.indoor && <XmasTree style={{ right: "4%", bottom: "6%", height: "62%", width: "auto", aspectRatio: "120 / 130" }} />}
+        <div style={asleep && scene.indoor ? SLEEP_POS : stagePos(96, 10, 84)}>
+          <PortalDogCover hat={dogDayOf(ymd)?.hat ?? null} asleep={asleep} fill />
         </div>
-        {/* 第77便: チワワのひとことは、この欄の中に（チワワ・家具に重ならない） */}
-        <p className="mt-2 max-w-md text-sm" suppressHydrationWarning>
-          <span className="mr-1" aria-hidden="true">🐶</span>
-          {greeting(phase)}
+      </SceneStage>
+    </div>
+  );
+}
+
+/** 右：名称・理念・日付と時間・天気・チワワのひとこと */
+export function LoginInfo() {
+  const now = useNow();
+  const ymd = now.toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
+  const dow = new Date(`${ymd}T12:00:00+09:00`).getUTCDay();
+  const hm = now.toLocaleTimeString("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" });
+  const h = jstHour(now);
+  const phase = phaseOf(h);
+  return (
+    <div className="space-y-3 text-[#38443E]" suppressHydrationWarning>
+      <div>
+        <p className="text-[13px] font-semibold tracking-wide text-[#5F6B64]">
+          南草津皮フ科 <span className="tracking-[0.18em]">STAFF PORTAL</span>
         </p>
+        <p className="mt-2 text-[15px] font-semibold">感謝、誠実、分かち愛</p>
+        <p className="text-[13px] text-[#4A5650]">変化を楽しむ最高のチーム医療</p>
       </div>
-      {season === "xmas" && !indoor && <XmasTree style={{ right: "6%", bottom: 12, height: 190, width: 176 }} />}
-      {/* 第77便: ホームと同じ場所に（眠るときは暖炉の前のラグ・起きているときは左寄り）。表紙は大きめ */}
-      <div className="absolute" style={asleep && indoor ? SLEEP_SPOT : { left: "8%", bottom: 6 }}>
-        <PortalDogCover hat={dogDayOf(ymd)?.hat ?? null} asleep={asleep} size={150} />
-      </div>
+      <p className="text-2xl font-bold tabular-nums" suppressHydrationWarning>
+        {Number(ymd.slice(5, 7))}月{Number(ymd.slice(8, 10))}日（{WEEK[dow]}）<span className="ml-2 text-lg font-semibold text-[#4A5650]">{hm}</span>
+      </p>
+      <WeatherStrip variant="home" />
+      <p className="flex items-start gap-2 rounded-xl border border-[#E3DED6] bg-[#FBF8F3] px-3 py-2 text-sm" suppressHydrationWarning>
+        <DogFace size={26} mood={isSleepHour(h) ? "sleepy" : "idle"} />
+        <span className="pt-0.5">{greeting(phase)}</span>
+      </p>
     </div>
   );
 }

@@ -4,7 +4,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-export function NotifyBell({ dark = false }: { dark?: boolean }) {
+/** 第78便: 未読の連絡の件数（左のメニュー・スマホの上の帯で使う） */
+export function useUnreadCount(): number {
   const [n, setN] = useState(0);
   useEffect(() => {
     let alive = true;
@@ -20,6 +21,11 @@ export function NotifyBell({ dark = false }: { dark?: boolean }) {
       clearInterval(t);
     };
   }, []);
+  return n;
+}
+
+export function NotifyBell({ dark = false }: { dark?: boolean }) {
+  const n = useUnreadCount();
   return (
     <Link
       href="/messages"

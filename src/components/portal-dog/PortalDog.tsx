@@ -89,7 +89,10 @@ export function PortalDog({
   size = 96,
   label = "ポータルのチワワ",
   hat = null,
+  fill = false,
 }: {
+  /** 第78便: 親の幅いっぱいに描く（舞台の割合で大きさを決めるとき） */
+  fill?: boolean;
   hat?: DogHat | null;
   mood?: DogMood;
   pose?: DogPose;
@@ -102,9 +105,24 @@ export function PortalDog({
       role="img"
       aria-label={label}
       className={`pd-root pd-${mood} pd-${pose}`}
-      style={{ display: "inline-block", width: size, height: Math.round(size * 1.28) }}
+      style={fill ? { display: "block", width: "100%", aspectRatio: "100 / 128" } : { display: "inline-block", width: size, height: Math.round(size * 1.28) }}
       // 固定の絵（parts.ts）だけを組み立てている
       dangerouslySetInnerHTML={{ __html: build(mood, pose, hat) }}
     />
+  );
+}
+
+/** 第78便: ひとことの横に出す顔アイコン（同じチワワの顔。動かない） */
+export function DogFace({ size = 28, mood = "idle" }: { size?: number; mood?: DogMood }) {
+  const f = FACE[mood];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 10 72 80" width="100%" height="100%">${headSvg(f, null).replace(/class="[^"]*"/g, "")}</svg>`;
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#E3DED6] bg-[#F7F3EC] align-middle"
+      style={{ width: size, height: size }}
+    >
+      <span style={{ display: "block", width: size * 0.92, height: size * 0.92 }} dangerouslySetInnerHTML={{ __html: svg }} />
+    </span>
   );
 }

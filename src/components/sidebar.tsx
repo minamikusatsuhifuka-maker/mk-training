@@ -10,6 +10,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { useResolvedNav } from "@/lib/use-nav";
 import { UserMenu } from "@/components/UserMenu";
+import { useUnreadCount } from "@/components/NotifyBell";
 import { FavoritesNavSection } from "@/components/FavoritesNavSection";
 import { FontSwitcher } from "@/components/FontSwitcher";
 import { DisplaySettings, NavTabSwitch, ShowAllMenusLink, useNavTabValue } from "@/components/NavTabs";
@@ -48,6 +49,7 @@ export function Sidebar() {
   // 166: カテゴリの開閉（第77便: 既定は閉じる・今いるページのカテゴリーは開く）
   const { isOpen, toggle } = useSidebarAccordion(navSections, pathname);
   const navTab = useNavTabValue();
+  const unread = useUnreadCount();
   // 第77便: PCではメニューを細くたためる（この端末に覚える）
   const [narrow, setNarrow] = useState(false);
   useEffect(() => {
@@ -114,6 +116,10 @@ export function Sidebar() {
         <Link href="/" className="flex h-10 w-10 items-center justify-center rounded-lg text-xl hover:bg-[#F3F1EC]" title="ホーム">
           🏠
         </Link>
+        <Link href="/messages" className="relative flex h-10 w-10 items-center justify-center rounded-lg text-xl hover:bg-[#F3F1EC]" title={unread > 0 ? `未読の連絡 ${unread}件` : "お知らせ・通知"}>
+          🔔
+          {unread > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-[16px] rounded-full bg-[#C2574F] px-1 text-center text-[10px] font-bold leading-4 text-white">{unread > 99 ? "99+" : unread}</span>}
+        </Link>
         {cats.map((c) => {
           const { icon, name } = splitIcon(c.label);
           return (
@@ -165,7 +171,16 @@ export function Sidebar() {
               {home && (
                 <ul className="mb-2 space-y-0.5">
                   {home.items.map((item) => (
-                    <li key={item.key}>{itemLink(item)}</li>
+                    <li key={item.key}>
+                      {itemLink(item)}
+                      {/* 第78便: 右上のベルをここに統合（未読の連絡があるときだけ、お知らせの下に件数） */}
+                      {item.key === "/notices" && unread > 0 && (
+                        <Link href="/messages" className="ml-6 mt-0.5 flex items-center gap-1.5 rounded-md px-2 py-1 text-[12.5px] text-[#38443E] hover:bg-[#F3F1EC]">
+                          <span aria-hidden="true">🔔</span>未読の連絡
+                          <span className="ml-auto min-w-[20px] rounded-full bg-[#C2574F] px-1.5 text-center text-[11px] font-bold leading-[18px] text-white">{unread > 99 ? "99+" : unread}</span>
+                        </Link>
+                      )}
+                    </li>
                   ))}
                 </ul>
               )}

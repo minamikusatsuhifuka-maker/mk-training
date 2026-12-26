@@ -1,3 +1,4 @@
+import { moonAge, moonPath } from "@/lib/moon";
 import type React from "react";
 import type { DayPhase } from "@/lib/day-phase";
 import type { SkyKind } from "@/lib/use-weather";
@@ -82,6 +83,11 @@ const LOOK: Record<
   },
 };
 
+/** 第78便: 景色の上に余白ができたときの色（空の色） */
+export function gardenTopColor(phase: DayPhase, sky: SkyKind | null, season: GardenSeason): string {
+  return phase === "night" ? "#2B3752" : phase === "evening" ? "#E7B9A0" : phase === "morning" ? "#F5E6DA" : sky === "cloudy" || sky === "rain" || sky === "snow" ? "#DCDFE2" : LOOK[season].sky;
+}
+
 export function GardenScene({
   level,
   season = "spring",
@@ -105,6 +111,7 @@ export function GardenScene({
   const dusk = phase === "evening";
   const skyFill =
     phase === "night" ? "#2B3752" : phase === "evening" ? "#E7B9A0" : phase === "morning" ? "#F5E6DA" : sky === "cloudy" || sky === "rain" || sky === "snow" ? "#DCDFE2" : look.sky;
+  const moonD = moonPath(moonAge(new Date()), 340, 52, 11);
   const horizon = phase === "night" ? "#3B4866" : phase === "evening" ? "#F0CDA8" : phase === "morning" ? "#F7D9BE" : skyFill;
   const grassW = Math.min(400, 120 + (L - 1) * 40); // 芝生の幅（まん中から広がる）
   const gx = (400 - grassW) / 2;
@@ -155,8 +162,9 @@ export function GardenScene({
         {sky === "clear" && phase === "morning" && <circle cx="60" cy="118" r="16" fill="#F6C48A" />}
         {sky === "clear" && night && (
           <g>
-            <circle cx="340" cy="52" r="11" fill="#F4EDC9" />
-            <circle cx="345" cy="48" r="10" fill="#2B3752" />
+            {/* 第78便: 実際の月齢の形 */}
+            <circle cx="340" cy="52" r="11" fill="#3B4866" opacity="0.6" />
+            {moonD && <path d={moonD} fill="#F4EDC9" />}
             {[
               [40, 30], [90, 60], [140, 24], [200, 50], [250, 22], [300, 80], [380, 30], [170, 90], [60, 90],
             ].map(([x, y], i) => (

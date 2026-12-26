@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TerminalPinLogin, useTerminalPinAvailable } from "@/components/TerminalPinLogin";
 import { TERMINAL_NOTICE } from "@/lib/terminal-auth";
-import { LoginCover } from "@/components/login/LoginCover";
+import { LoginCover, LoginInfo } from "@/components/login/LoginCover";
 
 /**
  * ログイン後の遷移先。`?next=` が付いていればそこへ戻す。
@@ -86,15 +86,20 @@ function LoginForm() {
 
   return (
     // 第37便: PCは左に表紙（写真・当番マスコット）、右にログイン。スマホは表紙が上
-    <div className="min-h-screen flex flex-col md:flex-row bg-slate-50">
-      <div className="h-[42vh] md:h-auto md:min-h-screen md:w-[64%]">
+    // 第78便: PCは左（約62%）がチワワの暮らしの景色だけ、右（約38%）に名称・理念・日付・天気・ひとこと・ログイン。
+    // スマホは景色を小さく上に、その下にログイン（ログインしやすさを優先）→ 情報
+    <div className="min-h-screen flex flex-col md:flex-row bg-[#F7F5F0]">
+      <div className="h-[28vh] min-h-[180px] md:sticky md:top-0 md:h-screen md:w-[62%] lg:w-[64%]">
         <LoginCover />
       </div>
-      <div className="flex flex-1 items-center justify-center p-4">
-      <div className="w-full max-w-xs bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-sm">
-        <div className="text-center">
-          <h1 className="text-base font-bold text-teal">南草津皮フ科 <span className="tracking-widest">STAFF PORTAL</span></h1>
-          <p className="text-xs text-muted-foreground mt-0.5">ログイン</p>
+      <div className="flex flex-1 flex-col items-center justify-center gap-5 px-5 py-6 md:px-8">
+      <div className="hidden w-full max-w-sm md:block">
+        <LoginInfo />
+      </div>
+      <div className="w-full max-w-sm bg-white border border-[#E3DED6] rounded-2xl p-5 space-y-4 shadow-sm">
+        <div>
+          <h1 className="text-[15px] font-bold text-[#38443E] md:hidden">南草津皮フ科 <span className="tracking-widest">STAFF PORTAL</span></h1>
+          <p className="text-sm font-semibold text-[#38443E]">ログイン</p>
         </div>
 
         {mode === "login" && usePin ? (
@@ -204,6 +209,10 @@ function LoginForm() {
           {/* 160: ログインなしでは閲覧できなくなったため、旧「ログインなしでも閲覧できます」の案内は削除 */}
           ポータルのご利用にはログインが必要です。
         </p>
+      </div>
+      {/* スマホは情報をログインの下に */}
+      <div className="w-full max-w-sm md:hidden">
+        <LoginInfo />
       </div>
       </div>
     </div>

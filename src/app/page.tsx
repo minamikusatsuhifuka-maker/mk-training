@@ -1091,6 +1091,10 @@ export default function PortalHome() {
         )}
         {/* 第72便: 名称・理念・キャッチコピー・日付と時間・あいさつ（ここに一本化） */}
         <HomeHeader />
+        {/* 第78便: PCでは天気を見出しの右に（縦の余白を減らす） */}
+        <div className="relative hidden w-[26rem] max-w-[45%] shrink-0 lg:block">
+          <WeatherStrip />
+        </div>
       </header>
 
       {/* 第77便: お知らせはホームのいちばん上に一本化。緊急・準緊急はひと目で分かるように全部出し、通常は件数と一行の要約（押すと一覧） */}
@@ -1134,7 +1138,7 @@ export default function PortalHome() {
       {/* 第74便: 上から 緊急・連絡 → 日付と時間・あいさつ・理念（見出し） → 天気・警報 → 今日の予定／今日やること／締切／チワワ → 探す → 9つのカテゴリー */}
       {/* 第40便: 未読の連絡（あるときだけ） */}
       <MessagesHomeEntry />
-      <div className="px-4 pt-3">
+      <div className="px-4 pt-3 lg:hidden">
         <WeatherStrip />
       </div>
       <MascotStage side={<TodaySummary>{todayNode}</TodaySummary>} todayWord={todayWord.text ? { text: todayWord.text, author: todayWord.author || undefined } : undefined} />

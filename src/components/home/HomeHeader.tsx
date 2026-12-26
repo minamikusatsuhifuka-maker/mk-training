@@ -19,7 +19,7 @@ export function HomeHeader() {
   }, []);
   const jst = now ? new Date(now.toLocaleString("en-US", { timeZone: "Asia/Tokyo" })) : null;
   return (
-    <div className="relative w-full pr-16">
+    <div className="relative min-w-0 flex-1">
       {/* 第77便: 使い方・ヘルプは左のメニューの下（スマホはメニューの中）に一本化 */}
       {jst && (
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5" suppressHydrationWarning>

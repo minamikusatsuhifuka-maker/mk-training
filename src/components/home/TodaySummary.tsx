@@ -8,6 +8,7 @@ import type React from "react";
 export function TodaySummary({ children }: { children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [count, setCount] = useState<number | null>(null);
+  const [heads, setHeads] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const el = ref.current;
@@ -15,8 +16,10 @@ export function TodaySummary({ children }: { children: React.ReactNode }) {
     const measure = () => {
       const list = el.querySelector(".today-list");
       if (!list) return;
-      const n = Array.from(list.children).filter((c) => (c.textContent ?? "").trim() !== "").length;
-      setCount(n);
+      const items = Array.from(list.children).filter((c) => (c.textContent ?? "").trim() !== "");
+      setCount(items.length);
+      // 第78便: 閉じていても、はじめの2件の名前を出す
+      setHeads(items.slice(0, 2).map((c) => ((c.querySelector("a,button,p,span")?.textContent ?? c.textContent) || "").replace(/\s+/g, " ").trim().slice(0, 40)));
     };
     measure();
     const mo = new MutationObserver(measure);
@@ -24,23 +27,31 @@ export function TodaySummary({ children }: { children: React.ReactNode }) {
     return () => mo.disconnect();
   }, []);
   return (
-    <div className="h-full rounded-xl border border-teal-200 bg-teal-50/50" data-today-summary>
+    <div className="rounded-xl border border-[#CCD8CA] bg-[#F4F7F2]" data-today-summary>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-2 px-3 py-3 text-left"
+        className="flex w-full items-start justify-between gap-2 px-3 py-2.5 text-left"
       >
-        <span className="text-sm font-semibold text-teal-900">☀️ 今日やること</span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-[#38443E]">☀️ 今日やること</span>
+          {!open &&
+            heads.map((t, i) => (
+              <span key={i} className="block truncate text-xs text-[#4A5650]">
+                ・{t}
+              </span>
+            ))}
+        </span>
         <span className="flex items-center gap-2">
           {count === null ? (
             <span className="text-xs text-gray-500">…</span>
           ) : count === 0 ? (
             <span className="text-xs text-gray-600">ありません</span>
           ) : (
-            <span className="rounded-full bg-teal-700 px-2.5 py-0.5 text-xs font-bold text-white">{count}件</span>
+            <span className="rounded-full bg-[#5F735D] px-2.5 py-0.5 text-xs font-bold text-white">{count}件</span>
           )}
-          <span className={`text-teal-800 transition-transform ${open ? "rotate-90" : ""}`} aria-hidden="true">
+          <span className={`text-[#5F735D] transition-transform ${open ? "rotate-90" : ""}`} aria-hidden="true">
             ›
           </span>
         </span>

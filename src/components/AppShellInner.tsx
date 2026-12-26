@@ -117,10 +117,7 @@ export default function AppShellInner({
           </div>
         )}
 
-        {/* 第77便: PCの右上は通知だけ（名前・使い方・管理画面は左のメニューの下にまとめた） */}
-        <div className="hidden md:flex justify-end border-b border-border bg-white/80 px-6 py-1 sticky top-0 z-30 backdrop-blur">
-          <NotifyBell />
-        </div>
+        {/* 第78便: PCの右上のベルは左のメニューの「お知らせ」に統合（上の空白をなくした）。スマホは上の帯に 🔔 */}
         <main className="flex-1 min-w-0 overflow-y-auto p-3 md:p-6">
           {/* 切り替え中は中身を隠して（消さずに残す）スケルトンを出す。新しい画面になったら戻る */}
           {navPending && <RouteSkeleton />}

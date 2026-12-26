@@ -10,10 +10,10 @@ import type React from "react";
 // - 「わたしの画面へ」でポートフォリオへ
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { PortalDog } from "@/components/portal-dog/PortalDog";
+import { DogFace, PortalDog } from "@/components/portal-dog/PortalDog";
 import { dogDayOf } from "@/lib/portal-dog-days";
 import { jstHour } from "@/lib/day-phase";
-import { PortalSceneBg, SLEEP_SPOT, usePortalScene } from "@/components/home/PortalScene";
+import { SLEEP_POS, SceneStage, stagePos, usePortalScene } from "@/components/home/PortalScene";
 import { gardenOf, mascotMoodOf, type MascotCare, type MascotMood } from "@/lib/mascot-care";
 import { jstTodayYmd } from "@/lib/library";
 import { loadTasks, type StaffTask } from "@/lib/staff-tasks";
@@ -242,8 +242,9 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
     <section className="px-4 pt-4" data-mascot-stage aria-label="今日のようす">
       {/* 第72便: 日付・時間・あいさつはホームの見出しに一本化（ここでは出さない）。
           PCでは「チワワと庭」と「今日の予定・今週の締切」を横に並べ、業務の情報が下に隠れないようにする */}
-      <div className="grid gap-3 lg:grid-cols-3">
-      <div className="order-3 lg:order-1">
+      {/* 第78便: PCは「チワワの暮らし」と「予定・今日やること・締切」の2列。カードは中身に合わせた高さ */}
+      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      <div className="order-2 lg:order-1">
       {/* マスコットの舞台 */}
       {/* 第77便: ひとことは景色の上の帯に出す（チワワ・家具・街への入口に重ならない） */}
       <div className="overflow-hidden rounded-2xl border border-[#CCD8CA] bg-white">
@@ -259,7 +260,7 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
           aria-live="polite"
           title="押すと次のひとこと"
         >
-          <span className="mr-1" aria-hidden="true">🐶</span>
+          <DogFace size={26} mood={sleeping ? "sleepy" : "idle"} />{" "}
           {away ? "ちょっとトイレにいってくるね……すぐ戻るよ！" : said}
         </button>
         {/* 第72便: 街への入口（街の専用画面は準備中） */}
@@ -267,23 +268,22 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
           🏘 街へ（準備中）
         </span>
       </div>
-      <div className="relative overflow-hidden bg-[#EFF3EE]" style={{ height: 176 }}>
-        {/* 第35便: みんなで育てる庭（お世話でレベルが上がると、芝生・花・木・家がふえる）／室内は暖炉の部屋 */}
-        <PortalSceneBg scene={scene} level={garden.level} />
-
+      <div className="relative overflow-hidden bg-[#EFF3EE]" style={{ aspectRatio: "400 / 190", maxHeight: 250, minHeight: 160, width: "100%" }}>
+        {/* 第35便: みんなで育てる庭／室内は暖炉の部屋。第78便: 景色とチワワは同じ舞台の割合で置く（画面の大きさでずれない） */}
+        <SceneStage scene={scene} level={garden.level}>
         {/* マスコット本体（歩く・跳ねる・寝る） */}
         {!away && (
           <button
             type="button"
             onClick={() => act("pet")}
             aria-label="チワワをなでる"
-            className="absolute focus:outline-none"
-            style={onBed ? SLEEP_SPOT : { left: `${x}%`, bottom: 12, transition: "left 2.4s ease-in-out" }}
+            className="focus:outline-none"
+            style={onBed ? SLEEP_POS : { ...stagePos(60 + x * 4, 6, 80), transition: "left 2.4s ease-in-out" }}
           >
             <div style={{ transform: faceLeft ? "scaleX(-1)" : undefined, filter: mood === "sulky" ? "grayscale(0.3)" : undefined }}>
               <PortalDog
                 key={glad}
-                size={92}
+                fill
                 pose={sleeping ? "lie" : gladOn ? "sit" : walking ? "walk" : sniffing ? "sniff" : "sit"}
                 mood={sleeping ? "sleepy" : gladOn ? "happy" : mood === "sulky" || mood === "hungry" ? "sulky" : "idle"}
                 label="チワワをなでる"
@@ -292,6 +292,7 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
             </div>
           </button>
         )}
+        </SceneStage>
         {away && (
           <span className="absolute bottom-6 right-6 rounded-md border border-[#CCD8CA] bg-white px-2 py-1 text-xs text-gray-600">
             トイレ中
@@ -341,6 +342,8 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
       </div>
       {/* 今日の予定・今週の締切 */}
       <div className="order-1 grid content-start gap-2 sm:grid-cols-2 lg:order-2 lg:grid-cols-1">
+        {/* 第74便: 今日やること（ホームから受け取る） */}
+        {side && <div className="min-w-0 sm:col-span-2 lg:col-span-1">{side}</div>}
         <div className="rounded-xl border border-gray-200 bg-white p-3">
           <p className="text-sm font-semibold text-gray-900">今日の予定</p>
           {events === null ? (
@@ -376,8 +379,6 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
           )}
         </Link>
       </div>
-      {/* 第74便: 今日やること（ホームから受け取る）。PCでは3列目 */}
-      {side && <div className="order-2 min-w-0 lg:order-3">{side}</div>}
       </div>
     </section>
   );
