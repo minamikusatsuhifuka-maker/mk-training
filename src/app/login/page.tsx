@@ -87,16 +87,14 @@ function LoginForm() {
   return (
     // 第37便: PCは左に表紙（写真・当番マスコット）、右にログイン。スマホは表紙が上
     <div className="min-h-screen flex flex-col md:flex-row bg-slate-50">
-      <div className="h-[34vh] md:h-auto md:min-h-screen md:w-[58%]">
+      <div className="h-[42vh] md:h-auto md:min-h-screen md:w-[64%]">
         <LoginCover />
       </div>
       <div className="flex flex-1 items-center justify-center p-4">
-      <div className="w-full max-w-sm bg-white border border-slate-200 rounded-2xl p-6 space-y-5 shadow-sm">
+      <div className="w-full max-w-xs bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-sm">
         <div className="text-center">
-          <h1 className="text-lg font-bold text-teal">南草津皮フ科</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            スタッフアカウント ログイン
-          </p>
+          <h1 className="text-base font-bold text-teal">南草津皮フ科 <span className="tracking-widest">STAFF PORTAL</span></h1>
+          <p className="text-xs text-muted-foreground mt-0.5">ログイン</p>
         </div>
 
         {mode === "login" && usePin ? (

@@ -1,4 +1,5 @@
 "use client";
+import { flyPaperPlane } from "@/components/PaperPlane";
 
 // 第40便: 📨 連絡 — 全体・職種・グループ・1対1・進捗の共有
 // PC：左に会話の一覧、右に中身。スマホ：一覧 → 会話の順に切り替わる
@@ -254,6 +255,7 @@ function Conversation({
       });
       const j = (await r.json().catch(() => null)) as { error?: string } | null;
       if (!r.ok) throw new Error(j?.error || "送れませんでした");
+      flyPaperPlane();
       setText("");
       setPWhat("");
       setPNext("");

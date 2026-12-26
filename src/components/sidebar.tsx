@@ -45,7 +45,7 @@ export function Sidebar() {
       <div className="px-5 py-6">
         <Link href="/" className="block">
           <h1 className="text-lg font-bold text-teal">南草津皮フ科</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">スタッフ研修</p>
+          <p className="text-xs font-semibold tracking-wider text-muted-foreground mt-0.5">STAFF PORTAL</p>
         </Link>
       </div>
       <Separator />

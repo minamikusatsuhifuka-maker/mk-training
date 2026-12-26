@@ -1,4 +1,5 @@
 "use client";
+import { flyPaperPlane } from "@/components/PaperPlane";
 
 // ありがとうカードの投稿フォーム（指示書105でホーム page.tsx から切り出し・挙動は従来と同一）
 // - 宛先: 候補チップの複数選択（プロフィール名∪スタッフ名簿・正規化名で重複除去・指示書49）
@@ -125,6 +126,8 @@ export function ThankyouFormModal({
         return;
       }
       onSubmitted?.(next);
+      // 第70便: 紙飛行機が飛んで届く
+      flyPaperPlane();
       setTyToList([]);
       setTyToInput("");
       setTyFrom("");

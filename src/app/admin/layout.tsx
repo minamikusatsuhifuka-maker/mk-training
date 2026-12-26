@@ -43,7 +43,7 @@ function GateScreen({
             href="/"
             className="text-sm text-teal-700 underline underline-offset-2"
           >
-            ← スタッフポータルへ戻る
+            ← STAFF PORTALへ戻る
           </Link>
         </p>
       </div>

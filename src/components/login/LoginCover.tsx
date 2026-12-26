@@ -40,10 +40,13 @@ export function LoginCover() {
       )}
       {COVER_PHOTO && <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/5 to-transparent" aria-hidden="true" />}
       <div className={`absolute left-6 top-6 ${COVER_PHOTO ? "text-white" : "text-[#3C4F3D]"}`}>
-        <p className="text-sm font-semibold tracking-wide">南草津皮フ科 スタッフポータル</p>
+        <p className="text-sm font-semibold tracking-wide">南草津皮フ科 <span className="tracking-widest">STAFF PORTAL</span></p>
         <p className="mt-1 text-3xl font-bold" suppressHydrationWarning>
           {Number(ymd.slice(5, 7))}月{Number(ymd.slice(8, 10))}日（{WEEK[dow]}）
         </p>
+        {/* 第70便: 理念とキャッチコピー（正式な言葉のまま） */}
+        <p className="mt-3 text-base font-semibold">感謝、誠実、分かち愛</p>
+        <p className="text-sm">変化を楽しむ最高のチーム医療</p>
       </div>
       {season === "xmas" && <XmasTree style={{ right: "6%", bottom: 12, height: 190, width: 176 }} />}
       <div className="absolute bottom-5 left-5 right-5 flex items-end gap-3">

@@ -332,7 +332,7 @@ export function AdminShell({
             ☰
           </button>
           <span className="text-base md:text-lg font-bold">
-            南草津皮フ科 管理画面
+            南草津皮フ科 STAFF PORTAL 管理画面
             {/* 第7便: 2つの画面の違いを常に見える場所に（管理画面＝設定と運営／スタッフ画面＝毎日の利用） */}
             <span className="hidden md:inline ml-2 text-[11px] font-normal text-slate-400">
               設定・運営の作業はこちら／毎日の利用はスタッフ画面

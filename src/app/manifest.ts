@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "南草津皮フ科 スタッフポータル",
-    short_name: "スタッフポータル",
+    name: "南草津皮フ科 STAFF PORTAL",
+    short_name: "STAFF PORTAL",
     start_url: "/",
     scope: "/",
     display: "standalone",

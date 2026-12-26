@@ -10,6 +10,7 @@
 // この階層を dynamic import に切り出すことで、/login と /reset-password では
 // このチャンク自体が要求されない。
 
+import { PaperPlaneLayer } from "@/components/PaperPlane";
 import { NotifyToasts } from "@/components/NotifyToasts";
 import { useState } from "react";
 import { RouteSkeleton } from "@/components/RouteSkeleton";
@@ -75,7 +76,7 @@ export default function AppShellInner({
           <button type="button" onClick={() => setMenuOpen(true)} className="text-xl min-w-[44px] min-h-[44px] flex items-center justify-center">
             ☰
           </button>
-          <Link href="/" className="font-bold text-sm">南草津皮フ科 スタッフ研修</Link>
+          <Link href="/" className="font-bold text-sm">南草津皮フ科 STAFF PORTAL</Link>
           <div className="w-[44px]" />
         </header>
 
@@ -85,7 +86,7 @@ export default function AppShellInner({
             <div className="w-[16.25rem] max-w-[85vw] bg-white h-full overflow-y-auto shadow-xl">
               <div className="px-4 py-5 border-b">
                 <h1 className="text-lg font-bold text-teal">南草津皮フ科</h1>
-                <p className="text-xs text-muted-foreground">スタッフ研修</p>
+                <p className="text-xs font-semibold tracking-wider text-muted-foreground">STAFF PORTAL</p>
               </div>
               <DrawerNav resolved={resolvedNav} pathname={pathname} onNavigate={() => setMenuOpen(false)} />
               <div className="px-3 py-2.5 border-t">
@@ -126,6 +127,8 @@ export default function AppShellInner({
         </main>
         {/* 第41便: 画面に出る知らせ（タスクの変更・全体と個人） */}
         <NotifyToasts />
+        {/* 第70便: 紙飛行機（ありがとう・連絡を送ったとき） */}
+        <PaperPlaneLayer />
         {/* 277 §4: 欲求サーベイの見え方のお知らせ（院長が ON にした回ごとに、確認するまで） */}
         <NeedsDirectorNoticeDialog />
       </div>

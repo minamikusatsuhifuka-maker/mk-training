@@ -580,3 +580,15 @@ g.pd-sniff { animation: pdFloat 1.2s ease-out infinite; }
 @media (prefers-reduced-motion: reduce) {
   .xmas-star-glow, .xmas-sparkle path { animation: none !important; }
 }
+
+/* 第70便: 紙飛行機（左下からふわっと弧をえがいて右上へ） */
+.paper-plane-flight { animation: paperPlane 1.6s cubic-bezier(0.45, 0.05, 0.4, 1) forwards; }
+.paper-plane-trail { position: absolute; left: -40px; top: 30px; width: 40px; height: 2px; border-top: 2px dashed rgba(95, 115, 93, 0.45); }
+@keyframes paperPlane {
+  0% { transform: translate(6vw, 82vh) rotate(-8deg) scale(0.8); opacity: 0; }
+  10% { opacity: 1; }
+  45% { transform: translate(42vw, 48vh) rotate(-22deg) scale(1); }
+  70% { transform: translate(64vw, 40vh) rotate(-4deg) scale(1); }
+  100% { transform: translate(98vw, 6vh) rotate(-28deg) scale(0.7); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .paper-plane-flight { display: none; } }

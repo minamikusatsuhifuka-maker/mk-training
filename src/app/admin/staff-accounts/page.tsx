@@ -180,7 +180,7 @@ export default function StaffAccountsAdminPage() {
   .note { font-size: 11px; color: #94a3b8; margin-top: 24px; }
   @media print { .noprint { display: none; } }
 </style></head><body>
-  <h1>南草津皮フ科 スタッフポータル</h1>
+  <h1>南草津皮フ科 STAFF PORTAL</h1>
   <p class="sub">スタッフアカウント登録のご案内</p>
   <img src="${qrDataUrl}" alt="登録ページのQRコード">
   <p class="url">${joinUrl}</p>

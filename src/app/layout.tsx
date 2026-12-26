@@ -78,9 +78,9 @@ const FONT_FAMILIES = Object.fromEntries(
 const FONT_INIT_SCRIPT = fontInitScript();
 
 export const metadata: Metadata = {
-  title: "南草津皮フ科 スタッフ研修アプリ",
+  title: "南草津皮フ科 STAFF PORTAL",
   description:
-    "皮膚科専門医と共に安全な医療を提供するためのスタッフ研修アプリです。皮膚疾患・薬剤・美容施術・業務フローを網羅した学習ツールです。",
+    "南草津皮フ科のスタッフのための入口。理念「感謝、誠実、分かち愛」・変化を楽しむ最高のチーム医療。",
   // 161: 院内専用。検索エンジンに載せない（robots.ts と両方で断る）。
   robots: {
     index: false,
@@ -89,8 +89,8 @@ export const metadata: Metadata = {
     googleBot: { index: false, follow: false },
   },
   // 第45便: iPad・スマホのホーム画面に追加したとき、アプリのように全画面で開く
-  applicationName: "スタッフポータル",
-  appleWebApp: { capable: true, title: "スタッフポータル", statusBarStyle: "default" },
+  applicationName: "STAFF PORTAL",
+  appleWebApp: { capable: true, title: "STAFF PORTAL", statusBarStyle: "default" },
   icons: { apple: "/apple-touch-icon.png", icon: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }] },
 };
 

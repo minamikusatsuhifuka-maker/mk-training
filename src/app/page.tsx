@@ -1046,7 +1046,7 @@ export default function PortalHome() {
         )}
         <div className="relative">
           <p className="text-base font-medium text-gray-900">南草津皮フ科</p>
-          <p className="text-xs text-gray-600">スタッフポータル</p>
+          <p className="text-xs font-semibold tracking-wider text-gray-600">STAFF PORTAL</p>
         </div>
         <div className="relative flex items-center gap-3">
         </div>
