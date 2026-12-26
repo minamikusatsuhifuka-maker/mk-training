@@ -6,6 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GIFT_CATEGORIES, GIFT_KINDS, HONORIFICS, handOver, type GiftContact } from "@/lib/gifts";
 
+const DIFF_KEYS = ["org", "dept", "name", "kana", "zip", "address", "tel", "mobile", "email"] as const;
+type Diff = { key: (typeof DIFF_KEYS)[number]; now: string; read: string };
+const DIFF_LABEL: Record<Diff["key"], string> = { org: "会社名", dept: "部署・役職", name: "お名前", kana: "ふりがな", zip: "郵便番号", address: "住所", tel: "電話", mobile: "携帯", email: "メール" };
+const normSame = (v: string) => v.normalize("NFKC").replace(/[\s\u3000\-‐‑–—―−ー]/g, "").toLowerCase();
+
 export function ContactForm({
   value,
   saving,
@@ -27,6 +32,7 @@ export function ContactForm({
 }) {
   const [c, setC] = useState<GiftContact>(value);
   const [handed, setHanded] = useState(false);
+  const [diffs, setDiffs] = useState<Diff[]>([]);
   const set = (patch: Partial<GiftContact>) => setC((p) => ({ ...p, ...patch }));
   // 第44便: 名簿の写真の読み取り・郵便番号から住所
   const [scan, setScan] = useState<"idle" | "busy" | "done" | "error">("idle");
@@ -68,36 +74,40 @@ export function ContactForm({
 
   const readCard = async (file: File) => {
     setScan("busy");
-    setScanMsg("名刺を読み取っています…（10秒ほど）");
+    setScanMsg("読み取っています…（10秒ほど）");
+    setDiffs([]);
     const form = new FormData();
     form.set("file", file);
     const r = await fetch("/api/admin/gifts/card-scan", { method: "POST", body: form, credentials: "same-origin" }).catch(() => null);
-    const j = r ? ((await r.json().catch(() => null)) as { fields?: Partial<GiftContact>; error?: string } | null) : null;
+    const j = r ? ((await r.json().catch(() => null)) as { fields?: Partial<GiftContact>; kind?: string; error?: string } | null) : null;
     if (!r || !r.ok || !j?.fields) {
       setScan("error");
       setScanMsg(j?.error || "読み取れませんでした。もう一度お試しください");
       return;
     }
     const f = j.fields;
-    let filled = 0;
-    setC((p) => {
-      const next = { ...p };
-      for (const k of ["org", "dept", "name", "kana", "zip", "address", "tel", "mobile", "email"] as const) {
-        const v = (f[k] as string | undefined)?.trim();
-        // 新しい方は全部入れる。直すときは、空の欄だけ埋める（入れてある内容は消さない）
-        if (v && (!p[k] || !value.org && !value.name)) {
-          next[k] = v;
-          filled++;
-        }
+    const isCard = (j.kind ?? "card") === "card";
+    const found: Diff[] = [];
+    const fresh = !value.org && !value.name;
+    const next = { ...c };
+    for (const k of DIFF_KEYS) {
+      const v = (f[k] as string | undefined)?.trim();
+      if (!v) continue;
+      // 新しい方は全部入れる。直すときは、空の欄だけ埋める（入れてある内容は消さない）
+      if (!c[k] || fresh) {
+        next[k] = v;
+      } else if (normSame(c[k]) !== normSame(v)) {
+        // 第64便: 入れてある内容とちがうとき（引っ越し・担当の交代など）は、置きかえるかを選べるように出す
+        found.push({ key: k, now: c[k], read: v });
       }
-      if (f.name && next.honorific === "御中") next.honorific = "様";
-      if (!next.cardDate) next.cardDate = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
-      return next;
-    });
+    }
+    if (f.name && next.honorific === "御中") next.honorific = "様";
+    if (isCard && !next.cardDate) next.cardDate = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
+    setC(next);
+    setDiffs(found);
     setScan("done");
     setScanMsg("読み取りました。まちがいがないか確かめてから「保存する」を押してください");
     if (f.zip && !f.address) void lookupZip(f.zip, "");
-    void filled;
   };
   const field = (label: string, key: keyof GiftContact, placeholder = "") => (
     <label className="block text-xs text-slate-600">
@@ -114,7 +124,6 @@ export function ContactForm({
           ref={fileRef}
           type="file"
           accept="image/*"
-          capture="environment"
           className="hidden"
           onChange={(e) => {
             const f = e.target.files?.[0];
@@ -128,12 +137,38 @@ export function ContactForm({
           onClick={() => fileRef.current?.click()}
           className="min-h-[44px] rounded-full bg-[#5F735D] px-4 text-sm font-medium text-white transition-transform hover:bg-[#4F614D] active:scale-95 disabled:opacity-60"
         >
-          {scan === "busy" ? "読み取り中…" : "📷 名刺の写真から読み取る"}
+          {scan === "busy" ? "読み取り中…" : "📷 名刺・はがき・書類の写真から読み取る"}
         </button>
         <span className={`text-xs ${scan === "error" ? "text-rose-700" : "text-[#3C4F3D]"}`} role="status" aria-live="polite">
-          {scanMsg || "写真を選ぶと、会社名・お名前・住所・電話などが自動で入ります（写真は保存しません）"}
+          {scanMsg || "その場で撮るか、撮ってある写真を選ぶと、会社名・お名前・住所・電話などが自動で入ります。はがき・封筒は差出人を読みます（写真は保存しません）"}
         </span>
       </div>
+      {diffs.length > 0 && (
+        <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3" data-scan-diffs>
+          <p className="text-sm font-medium text-amber-900">写真の内容が、入れてある内容とちがいます。新しくする欄を選んでください</p>
+          {diffs.map((d) => (
+            <div key={d.key} className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="w-20 shrink-0 text-xs text-gray-600">{DIFF_LABEL[d.key]}</span>
+              <span className="text-gray-500 line-through">{d.now}</span>
+              <span aria-hidden="true">→</span>
+              <span className="font-medium text-gray-900">{d.read}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setC((p) => ({ ...p, [d.key]: d.read }));
+                  setDiffs((x) => x.filter((y) => y.key !== d.key));
+                }}
+                className="min-h-[36px] rounded-full bg-[#5F735D] px-3 text-xs font-medium text-white active:scale-95 transition-transform"
+              >
+                新しくする
+              </button>
+              <button type="button" onClick={() => setDiffs((x) => x.filter((y) => y.key !== d.key))} className="text-xs text-gray-600 underline underline-offset-2">
+                今のまま
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="grid gap-2 sm:grid-cols-3">
         <label className="block text-xs text-slate-600">
           区分
