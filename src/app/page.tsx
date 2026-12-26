@@ -54,6 +54,7 @@ import { WeeklyQuestionSection } from "@/components/WeeklyQuestionSection";
 import { MonthlySloganSection } from "@/components/MonthlySloganSection";
 import { MonthOpeningShow } from "@/components/MonthOpeningShow";
 import { PortalDog } from "@/components/portal-dog/PortalDog";
+import { WeatherStrip } from "@/components/WeatherStrip";
 import { dogDayOf } from "@/lib/portal-dog-days";
 import { MonthlyDigestSection } from "@/components/MonthlyDigestSection";
 import { AnniversarySection } from "@/components/AnniversarySection";
@@ -1053,6 +1054,10 @@ export default function PortalHome() {
       </header>
 
       {/* 第34便: みんなのホームの上 — 大きな日付・当院のチワワ（みんなで育てる）・今日の予定・今週の締切 */}
+      {/* 第71便: 草津市の天気・警報（警報のときは目立つ帯） */}
+      <div className="mb-3">
+        <WeatherStrip />
+      </div>
       <MascotStage />
       {/* 第40便: 未読の連絡（あるときだけ） */}
       <MessagesHomeEntry />

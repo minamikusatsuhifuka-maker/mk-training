@@ -115,6 +115,7 @@ const PUBLIC_API_PATHS = [
   "/api/cron/",
   "/api/hr-chat-knowledge",
   "/api/auth/pin-login",
+  "/api/weather", // 第71便: 気象庁の公開データだけ（表紙でも使う）
 ];
 
 function isPublicPath(pathname: string): boolean {

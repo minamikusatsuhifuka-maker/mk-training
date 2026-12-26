@@ -7,6 +7,7 @@
 // 第50便: シンボル犬は全身で動く（PortalDog）。いつも同じ子
 import { PortalDogCover } from "@/components/portal-dog/PortalDogCover";
 import { dogDayOf } from "@/lib/portal-dog-days";
+import { WeatherStrip } from "@/components/WeatherStrip";
 // 第58便: 表紙にも季節の庭（写真が無いとき）とクリスマスツリー
 import { GardenScene, XmasTree, gardenSeasonOf } from "@/components/home/GardenScene";
 
@@ -47,6 +48,10 @@ export function LoginCover() {
         {/* 第70便: 理念とキャッチコピー（正式な言葉のまま） */}
         <p className="mt-3 text-base font-semibold">感謝、誠実、分かち愛</p>
         <p className="text-sm">変化を楽しむ最高のチーム医療</p>
+        {/* 第71便: 草津市の天気・警報（公開情報だけ） */}
+        <div className="mt-3 max-w-md">
+          <WeatherStrip variant="cover" />
+        </div>
       </div>
       {season === "xmas" && <XmasTree style={{ right: "6%", bottom: 12, height: 190, width: 176 }} />}
       <div className="absolute bottom-5 left-5 right-5 flex items-end gap-3">

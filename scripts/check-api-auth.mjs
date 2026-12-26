@@ -47,6 +47,7 @@ const GUARDS = [
  * ここに書いたものは proxy.ts の PUBLIC_API_PATHS とも一致していなければならない。
  */
 const PUBLIC_ROUTES = new Map([
+  ["weather", "第71便: 草津市の天気・警報（気象庁の公開データだけ。スタッフ・院内の情報は含まない。表紙＝ログイン前でも使う）。"],
   ["join", "招待コードでの登録。ログイン前にしか呼べない。コード一致＋IPレート制限で守る。"],
   [
     "auth/pin-login",
