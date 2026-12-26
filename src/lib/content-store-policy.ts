@@ -58,7 +58,7 @@ const ADMIN_ONLY_KEYS = new Set<string>([
   "task_related_links",
   // 第22便⑤: メニューの項目ごとの準備中（院長だけ・/admin/publish）
   "portal_preparing",
-  // 第26便: 個人シートの導入期（院長だけ・/admin/publish）
+  // 第26便: ポートフォリオの導入期（院長だけ・/admin/publish）
   "growth_intro_mode",
   // 第34便: 当番マスコットのお世話（全員共通）。書くのはサーバー（/api/mascot-care）だけ
   "mascot_care",

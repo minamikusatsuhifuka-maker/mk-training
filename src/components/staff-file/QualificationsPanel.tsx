@@ -1,6 +1,6 @@
 "use client";
 
-// 第11便: 資格（1件ずつ・一覧）— 個人シート👤基本情報タブ。管理者だけ（APIが404なら欄ごと出さない）
+// 第11便: 資格（1件ずつ・一覧）— ポートフォリオ👤基本情報タブ。管理者だけ（APIが404なら欄ごと出さない）
 import { useCallback, useEffect, useState } from "react";
 import type { Qualification } from "@/lib/staff-file";
 

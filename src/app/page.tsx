@@ -1119,7 +1119,7 @@ export default function PortalHome() {
               </div>
             </Link>
           )}
-        {/* スタッフ個人シート §1: 私の個人シートの入口（シートを開ける人だけ） */}
+        {/* スタッフのポートフォリオ §1: 私のポートフォリオの入口（シートを開ける人だけ） */}
         <div className="mt-2 empty:hidden">
           <MySheetHomeCard />
         </div>

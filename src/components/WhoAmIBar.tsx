@@ -84,7 +84,7 @@ export function WhoAmIBar({ where, dark = false }: { where: "staff" | "admin"; d
         <Link
           href="/admin"
           className="inline-flex items-center rounded-full bg-slate-800 px-3 py-1 text-xs text-white hover:bg-slate-700 min-h-[32px]"
-          title="設定・スタッフ管理・個人シートなど運営の作業"
+          title="設定・スタッフ管理・ポートフォリオなど運営の作業"
         >
           ⚙ 管理画面へ
         </Link>
@@ -93,7 +93,7 @@ export function WhoAmIBar({ where, dark = false }: { where: "staff" | "admin"; d
         <Link
           href="/"
           className="inline-flex items-center rounded-full bg-teal-600 px-3 py-1 text-xs text-white hover:bg-teal-500 min-h-[32px]"
-          title="ホーム・私の個人シート・タスクなど毎日の利用"
+          title="ホーム・私のポートフォリオ・タスクなど毎日の利用"
         >
           🏠 スタッフ画面へ
         </Link>

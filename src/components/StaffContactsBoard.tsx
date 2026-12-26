@@ -423,13 +423,13 @@ export function StaffContactsBoard({
                           ✏️ 直す
                         </button>
                       )}
-                      {/* 第68便: その人の個人シート（ポートフォリオ：入職時の資料・サーベイ・面談・人事の記録）へ。院長だけ */}
+                      {/* 第68便: その人のポートフォリオ（ポートフォリオ：入職時の資料・サーベイ・面談・人事の記録）へ。院長だけ */}
                       {isAdmin && c.userId && (
                         <Link
                           href={`/staff-growth/${encodeURIComponent(c.userId)}`}
                           className="px-3 py-2 border border-violet-300 text-violet-900 rounded-full text-xs hover:bg-violet-50 min-h-[40px] inline-flex items-center"
                         >
-                          📄 個人シート（資料・面談・人事の記録）
+                          📄 ポートフォリオ（資料・面談・人事の記録）
                         </Link>
                       )}
                     </div>

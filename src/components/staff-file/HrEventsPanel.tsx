@@ -1,6 +1,6 @@
 "use client";
 
-// 第12便: 📑 人事手続き（引っ越し・結婚・産休など）と書類の提出状況 — 個人シート👤基本情報。管理者だけ（404なら出さない）
+// 第12便: 📑 人事手続き（引っ越し・結婚・産休など）と書類の提出状況 — ポートフォリオ👤基本情報。管理者だけ（404なら出さない）
 import { useCallback, useEffect, useState } from "react";
 import { HR_EVENT_KINDS, HR_PERIOD_FIELDS, fillMaternityDates, hrEventLabel, hrPeriodNow, pendingDocCount, type HrDoc, type HrEvent, type HrEventKind } from "@/lib/staff-file";
 

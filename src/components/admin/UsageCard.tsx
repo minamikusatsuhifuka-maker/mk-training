@@ -31,7 +31,7 @@ export function UsageCard() {
     for (const i of MASTER_ITEMS) if (i.href?.startsWith("/")) m.set(i.href, i.label);
     for (const i of [...ADMIN_ITEMS, ...EXTRA_MENU_ITEMS]) if (!m.has(i.href)) m.set(i.href, i.label);
     m.set("/profile", "✏️ マイプロフィール");
-    m.set("/staff-growth/[id]", "📄 スタッフ個人シート（1人分）");
+    m.set("/staff-growth/[id]", "📄 スタッフのポートフォリオ（1人分）");
     return (p: string) => m.get(p) ?? p;
   }, []);
 

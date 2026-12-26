@@ -87,7 +87,7 @@ export const ADMIN_PURPOSE_CARDS: PurposeCard[] = [
   {
     icon: "👥",
     title: "スタッフを管理する",
-    desc: "1人ずつの情報（住所・緊急連絡先・資格・手続き・履歴書など）は、スタッフ管理 → 名前 → 個人シートにまとまっています。「連絡先の一覧」は全員分を一度に見たいとき（緊急時など）だけ使います。",
+    desc: "1人ずつの情報（住所・緊急連絡先・資格・手続き・履歴書など）は、スタッフ管理 → 名前 → ポートフォリオにまとまっています。「連絡先の一覧」は全員分を一度に見たいとき（緊急時など）だけ使います。",
     share: "admin",
     links: [
       { label: "👥 スタッフ管理", href: "/admin/staff-members" },
@@ -98,10 +98,10 @@ export const ADMIN_PURPOSE_CARDS: PurposeCard[] = [
   {
     icon: "🌱",
     title: "育てる・1on1・サーベイ",
-    desc: "流れ: 🗓 日程で1on1を登録 → 本人の画面に予定と事前アンケートが出る → 回答は「事前アンケートの回答」で確認 → 面談の記録は個人シートへ。",
+    desc: "流れ: 🗓 日程で1on1を登録 → 本人の画面に予定と事前アンケートが出る → 回答は「事前アンケートの回答」で確認 → 面談の記録はポートフォリオへ。",
     share: "personal",
     links: [
-      { label: "📄 スタッフ個人シート", href: "/staff-growth" },
+      { label: "📄 スタッフのポートフォリオ", href: "/staff-growth" },
       { label: "🗓 1on1の日程", href: "/admin/one-on-one-slots" },
       { label: "📝 事前アンケートの回答", href: "/admin/presurvey-answers" },
     ],

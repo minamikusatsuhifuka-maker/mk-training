@@ -20,7 +20,7 @@ export const DEFAULT_FAVORITES: Record<FavScope, string[]> = {
   admin: ["staff-members", "x:staff-growth", "one-on-one-slots", "presurvey-answers", "portal", "gifts", "nav"],
 };
 
-/** 第19便: 職種ごとのおすすめ（スタッフ画面）。職種はマイプロフィール／個人シートの職種（profile.role）
+/** 第19便: 職種ごとのおすすめ（スタッフ画面）。職種はマイプロフィール／ポートフォリオの職種（profile.role）
  *  当院の職種は「看護師」「マルチタスク医療事務」の2つ。それ以外・未設定は上の staff を使う */
 export const DEFAULT_FAVORITES_BY_ROLE: Record<string, string[]> = {
   看護師: ["/my-growth", "/tasks", "/operations", "/chorei", "/drugs", "/contraindications", "/biologics", "/notices"],

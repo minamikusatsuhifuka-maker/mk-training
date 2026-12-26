@@ -80,7 +80,7 @@ export function visibleKizukiPosts(posts: KizukiPost[]): KizukiPost[] {
     .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
 }
 
-// 第30便: 個人シートの「分かち合う」→ 日々の気づきの書き出し（sessionStorage で受け渡す。URLには載せない）
+// 第30便: ポートフォリオの「分かち合う」→ 日々の気づきの書き出し（sessionStorage で受け渡す。URLには載せない）
 export const KIZUKI_PREFILL_KEY = "kizuki_prefill";
 
 export function shareTemplate(topic: string): string {

@@ -1,6 +1,6 @@
 "use client";
 
-// 第34便: わたしの画面（個人シートの上）— わたしの締切・目標に向けた指標・続けて記録した日数
+// 第34便: わたしの画面（ポートフォリオの上）— わたしの締切・目標に向けた指標・続けて記録した日数
 // 数字は本人を励ますためだけ（評価・ランキングには使わない）。中身は本人だけ（private_store）。
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";

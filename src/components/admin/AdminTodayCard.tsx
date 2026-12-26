@@ -56,7 +56,7 @@ export function AdminTodayCard() {
             title: `${m.next.date === today ? "今日" : "明日"} ${m.next.time} ${m.name}さんと面談`,
             detail: m.next.answered ? "事前アンケートは回答済み" : "事前アンケートはまだ",
             href: sheet(m),
-            action: "個人シートを開く",
+            action: "ポートフォリオを開く",
           });
         }
       }

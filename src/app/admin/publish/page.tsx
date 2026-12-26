@@ -45,7 +45,7 @@ export default function PublishAdminPage() {
   const [prep, setPrep] = useState<string[]>([]);
   const [cfg, setCfg] = useState<NavConfig | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
-  // 第26便: 個人シートの導入期（はじめての年はふりかえり中心）
+  // 第26便: ポートフォリオの導入期（はじめての年はふりかえり中心）
   const [intro, setIntro] = useState<boolean | null>(null);
   useEffect(() => {
     getContentObject<unknown>(GROWTH_INTRO_KEY)
@@ -63,7 +63,7 @@ export default function PublishAdminPage() {
       return;
     }
     setIntro(next);
-    setMsg(next ? "個人シートを導入期（ふりかえり中心）にしました" : "個人シートを通常（成長の道のり5ステップ）にしました");
+    setMsg(next ? "ポートフォリオを導入期（ふりかえり中心）にしました" : "ポートフォリオを通常（成長の道のり5ステップ）にしました");
     setTimeout(() => setMsg(""), 5000);
   };
   const [busy, setBusy] = useState("");
@@ -168,7 +168,7 @@ export default function PublishAdminPage() {
         </div>
         <ul className="mt-2 space-y-0.5 text-xs text-slate-600">
           <li>・<b>準備中</b>：スタッフのメニュー・ホームの検索・よく使うに出ません。</li>
-          <li>・例：1on1（1on1ノート・事前アンケート・日程調整）は準備中のままにして、「私の個人シート」だけ公開する。スタッフは個人シートで目標や「今年のふりかえり」を書けて、1on1の画面はまだ見えません。</li>
+          <li>・例：1on1（1on1ノート・事前アンケート・日程調整）は準備中のままにして、「私のポートフォリオ」だけ公開する。スタッフはポートフォリオで目標や「今年のふりかえり」を書けて、1on1の画面はまだ見えません。</li>
           <li>・院長と検証用アカウントには「準備中」の印つきで出ます。スタッフと同じ見え方は、左のメニューの下「表示の設定」→「スタッフと同じ見え方にする」で確かめられます。</li>
           <li>・ここに無い機能（メールの知らせ・季節の装飾など）は <Link href="/admin/portal?tab=features" className="text-teal-700 underline">⚙ 機能のオン・オフ</Link> にあります。</li>
         </ul>
@@ -177,16 +177,16 @@ export default function PublishAdminPage() {
       {/* 第35便: ホームの今日の予定に出す予定の言葉 */}
       <HomeCalendarWordsCard />
 
-      {/* 第26便: 個人シートの導入期 */}
+      {/* 第26便: ポートフォリオの導入期 */}
       <section className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-slate-800">
               <span className="mr-1.5 rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-medium text-teal-800">スタッフ画面</span>
-              私の個人シート：導入期（はじめての年）
+              私のポートフォリオ：導入期（はじめての年）
             </p>
             <p className="mt-0.5 text-xs text-slate-600">
-              オンのあいだ、スタッフの個人シートの道しるべは「今年のふりかえり（まず3問）→ 面談で院長と一緒に見る」だけになります。目標・学びの欄は使えますが、道しるべには出しません。来年、目標と学びを始めるときにオフにします。
+              オンのあいだ、スタッフのポートフォリオの道しるべは「今年のふりかえり（まず3問）→ 面談で院長と一緒に見る」だけになります。目標・学びの欄は使えますが、道しるべには出しません。来年、目標と学びを始めるときにオフにします。
             </p>
           </div>
           <button

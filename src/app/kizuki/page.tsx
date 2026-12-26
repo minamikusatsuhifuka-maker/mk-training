@@ -65,7 +65,7 @@ function KizukiPageBody() {
 
   const [draft, setDraft] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  // 第30便: 個人シートの「分かち合う」から来たら、書き出しを入れておく（本人の端末の中だけで受け渡す）
+  // 第30便: ポートフォリオの「分かち合う」から来たら、書き出しを入れておく（本人の端末の中だけで受け渡す）
   useEffect(() => {
     const t = setTimeout(() => {
       try {

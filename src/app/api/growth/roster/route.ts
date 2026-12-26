@@ -1,4 +1,4 @@
-// スタッフ名簿 → スタッフ個人シート（指示書 mk_training_staff_sheet_1 §2）
+// スタッフ名簿 → スタッフのポートフォリオ（指示書 mk_training_staff_sheet_1 §2）
 //   GET → { members: [{ name, link: "open" | "unlinked" | "ambiguous" | "none", userId?, next? }], isAdmin }
 //
 // - 名簿（content_store `staff_members`＝名前だけ）と、名簿の軽量読み取り（staff_profiles_index の userId・氏名）を
@@ -8,7 +8,7 @@
 // - 「未連携」「同名で決められない」と分かるのは院長だけ（幹部には none と同じに見せる）。
 // - 第5便: 名簿の管理（スタッフ管理）を任された人には「名簿の管理ビュー」を返す：連携・在籍区分・入職日・
 //   未登録アカウントまで（＝一つの一覧で管理業務ができる）。ただしシートへのリンク（userId）と
-//   1on1 の概要は出さない（個人シートの閲覧権限は今までどおり canViewStaff）。
+//   1on1 の概要は出さない（ポートフォリオの閲覧権限は今までどおり canViewStaff）。
 // - 回答の本文は返さない（「答えたか」だけ）。
 
 import {

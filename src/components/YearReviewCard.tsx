@@ -1,8 +1,8 @@
 "use client";
 
 // 第22便⑥: 今年のふりかえりと来年に向けて
-//  mode="self"  … 本人が書く（私の個人シート）
-//  mode="staff" … 院長・担当の方が読む＋ひとことを書く（スタッフ個人シート）
+//  mode="self"  … 本人が書く（私のポートフォリオ）
+//  mode="staff" … 院長・担当の方が読む＋ひとことを書く（スタッフのポートフォリオ）
 // 見られないとき（404/403）は何も出さない。
 import { markActivityToday } from "@/lib/my-indicators";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -108,7 +108,7 @@ export function YearReviewCard({ mode, userId, defaultOpen = false }: { mode: "s
       const j = (await r.json().catch(() => null)) as { review?: YearReview; error?: string } | null;
       if (!r.ok || !j?.review) throw new Error(j?.error || "保存できませんでした");
       setData({ ...data, review: j.review });
-      flash("✅ ひとことを保存しました（本人の個人シートに出ます）");
+      flash("✅ ひとことを保存しました（本人のポートフォリオに出ます）");
     } catch (e) {
       setErr(e instanceof Error ? e.message : "保存できませんでした");
     } finally {
@@ -278,7 +278,7 @@ export function YearReviewCard({ mode, userId, defaultOpen = false }: { mode: "s
         {/* 院長・担当の方からのひとこと */}
         {mode === "staff" && data.canComment ? (
           <div className="space-y-1.5 rounded-lg border border-teal-200 bg-teal-50/50 p-2.5">
-            <p className="text-sm font-medium text-teal-900">院長・担当からのひとこと（本人の個人シートに出ます）</p>
+            <p className="text-sm font-medium text-teal-900">院長・担当からのひとこと（本人のポートフォリオに出ます）</p>
             <textarea
               value={comment}
               onChange={(e) => setComment(e.target.value)}

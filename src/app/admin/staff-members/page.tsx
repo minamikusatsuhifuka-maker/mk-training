@@ -2,7 +2,7 @@
 
 // 👥 スタッフ管理（第2便・指示書 mk_training_staff_sheet_2）
 //
-// ここが「スタッフ情報の入口」。名簿（タスクの担当者候補と、個人シートへの入口）に加えて、
+// ここが「スタッフ情報の入口」。名簿（タスクの担当者候補と、ポートフォリオへの入口）に加えて、
 // それぞれの情報を**どこで直すか**をこの画面から1タップでたどれるようにする。
 // - 氏名（名簿）     : この画面で追加・変更（変更はタスクの担当名も付け替えて、記録との関連を保つ）
 // - 在籍（退職）     : 👤 アカウント招待の「無効化」（既存の仕組み。この画面は状態を表示して誘導する）
@@ -240,16 +240,16 @@ export default function StaffMembersAdminPage() {
       <div>
         <h1 className="text-2xl font-bold text-slate-800">👥 スタッフ管理</h1>
         <p className="text-sm text-slate-600 mt-1">
-          スタッフの名簿（タスクの担当者候補・個人シートへの入口）です。名前を押すと、その人のスタッフ個人シートが開きます（見られる人の名前だけ）。
+          スタッフの名簿（タスクの担当者候補・ポートフォリオへの入口）です。名前を押すと、その人のスタッフのポートフォリオが開きます（見られる人の名前だけ）。
         </p>
         <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
           スタッフの一覧と各シートを開くのは
-          <Link href="/staff-growth" className="text-teal-700 underline underline-offset-2 mx-0.5">📄 スタッフ個人シート</Link>。
+          <Link href="/staff-growth" className="text-teal-700 underline underline-offset-2 mx-0.5">📄 スタッフのポートフォリオ</Link>。
           氏名の追加・変更はここで。住所・電話・緊急連絡先・入職日は
           <Link href="/staff-contacts" className="text-teal-700 underline underline-offset-2 mx-0.5">📇 スタッフ連絡先</Link>、
           アカウントの招待・無効化（退職）は
           {accountsLink("text-teal-700 underline underline-offset-2 mx-0.5")}、
-          職種は本人のプロフィールか、個人シートの👤基本情報（管理者）で設定します。
+          職種は本人のプロフィールか、ポートフォリオの👤基本情報（管理者）で設定します。
           📇 スタッフ連絡先を開けるのは院長と指名された人だけです（それ以外の人には404が出ます。指名は連絡先画面の「⚙ 設定」から）。
           各行の「📇 連絡先」を押すと、その人の連絡先をすぐ開けます（まだ無ければ氏名入りの登録フォームが開きます）。
           名前の横の ⬜未入力／🟡一部入力済み／✅入力済み は🧭サーベイの入力状態です（本人の画面と同じ表記）。下の「🧭 お願い」がそのまま本人に頼むことです。点数や回答の中身はこの画面に出ません。
@@ -260,7 +260,7 @@ export default function StaffMembersAdminPage() {
             ❓ 名前の横のバッジ・下線の意味（押すと開きます）
           </summary>
           <ul className="mt-2 space-y-1 rounded-lg border border-slate-200 bg-slate-50 p-3 text-slate-700">
-            <li><strong>名前に下線</strong> … 押すとその人の📄個人シートが開く（開けるのは院長・担当の幹部・管理者だけ。下線が無くても連携切れではない）</li>
+            <li><strong>名前に下線</strong> … 押すとその人の📄ポートフォリオが開く（開けるのは院長・担当の幹部・管理者だけ。下線が無くても連携切れではない）</li>
             <li><strong>未連携</strong> … 同じ氏名のプロフィールが見つからない（本人がプロフィール未登録か、表記ゆれ。✏️変更でそろえると消える）</li>
             <li><strong>同名あり</strong> … 同じ読みの氏名が2人以上いて自動で結び付けない（別人の統合はしない決まり）</li>
             <li><strong>🤱 産休・育休／🌿 休職／退職</strong> … 📇連絡先の「在籍区分」。ログインの可否とは別</li>
@@ -285,7 +285,7 @@ export default function StaffMembersAdminPage() {
               でメールアドレスを招待する（ログインできるようにする）
             </li>
             <li>② 本人が初回ログインで氏名・職種を登録する → この画面の「🔗 名簿に未登録のアカウント」に名前が出る</li>
-            <li>③ その枠の［名簿に追加］を押す（タスクの担当候補・個人シートの入口になる）</li>
+            <li>③ その枠の［名簿に追加］を押す（タスクの担当候補・ポートフォリオの入口になる）</li>
             <li>④ 下の一覧でその人の行の「📇 連絡先」→ ✏️編集 →「住所・電話・緊急連絡先・入職日・在籍区分」を入れて 💾保存</li>
             <li>⑤ サーベイ・写真は本人がスマホで登録 → 進み具合はこの一覧の 🧭 に出る</li>
           </ol>
@@ -318,13 +318,13 @@ export default function StaffMembersAdminPage() {
         {extra.rosterManager === true && extra.isAdmin !== true && (
           <p className="text-xs rounded-md bg-slate-50 border border-slate-200 text-slate-600 px-3 py-2">
             この画面では名簿の管理（追加・✏️変更・削除・📇連絡先・未登録アカウント）ができます。
-            名前を押して個人シートを開けるのは、個人シートを見られる人（院長・担当の幹部・管理者）だけ、
+            名前を押してポートフォリオを開けるのは、ポートフォリオを見られる人（院長・担当の幹部・管理者）だけ、
             🧭サーベイの入力状態は表示されます（点数は出ません。リンクが無くても連携が切れているわけではありません）。
           </p>
         )}
         {noAccess && (
           <p className="text-xs rounded-md bg-slate-50 border border-slate-200 text-slate-600 px-3 py-2">
-            連携状態・在籍区分・入職日・「名簿に未登録のアカウント」は、院長と「スタッフ管理」を任された人にだけ表示されます（シートへのリンクは、個人シートを見られる人だけ）。
+            連携状態・在籍区分・入職日・「名簿に未登録のアカウント」は、院長と「スタッフ管理」を任された人にだけ表示されます（シートへのリンクは、ポートフォリオを見られる人だけ）。
           </p>
         )}
         {message && (
@@ -524,7 +524,7 @@ function RosterName({
                 ? "bg-amber-50 text-amber-900"
                 : "bg-gray-100 text-gray-600"
           }`}
-          title="今年のふりかえり（まず3問）。個人シートの「🤝 面談」タブで読めます"
+          title="今年のふりかえり（まず3問）。ポートフォリオの「🤝 面談」タブで読めます"
         >
           ふりかえり {view.yearReview.core >= view.yearReview.coreTotal ? "✓" : `${view.yearReview.core}/${view.yearReview.coreTotal}`}
           {view.yearReview.comment ? "・ひとこと済" : ""}
@@ -533,7 +533,7 @@ function RosterName({
       {pendingDocs > 0 && (
         <span
           className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] text-amber-900 whitespace-nowrap"
-          title="個人シートの👤基本情報「📑 人事手続き」に未提出の書類があります"
+          title="ポートフォリオの👤基本情報「📑 人事手続き」に未提出の書類があります"
         >
           📑 未提出 {pendingDocs}
         </span>
@@ -773,7 +773,7 @@ function CompletenessTable({
         </tbody>
       </table>
       <p className="mt-1.5 text-[11px] text-slate-500">
-        ✅ そろっている／⬜ まだ／🟡 一部だけ。名前を押すと個人シートが開きます（直すのはシートの「👤 基本情報」から）。
+        ✅ そろっている／⬜ まだ／🟡 一部だけ。名前を押すとポートフォリオが開きます（直すのはシートの「👤 基本情報」から）。
       </p>
     </div>
   );

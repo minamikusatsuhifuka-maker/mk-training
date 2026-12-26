@@ -6,7 +6,7 @@
 //   だれもお世話しないとすねる。おやつ（1人1日1回）となでるで、おなか・きげんが上がる（全員共通）
 // - マスコットが今日の予定と締切を話して案内する。押すと跳ねて次のひとこと
 // - 今日の予定（院内カレンダー）と今週の締切（みんなのタスク）
-// - 「わたしの画面へ」で個人シートへ
+// - 「わたしの画面へ」でポートフォリオへ
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { PortalDog } from "@/components/portal-dog/PortalDog";

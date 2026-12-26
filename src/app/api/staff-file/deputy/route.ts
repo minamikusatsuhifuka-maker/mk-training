@@ -2,7 +2,7 @@
 //   GET    ?user=<userId>   → { records, canWrite, isAdmin }
 //   POST   multipart: userId, kind(intake_memo|material), title, body, date, file?  → 追加
 //   DELETE ?id=<id>          → 管理者、または書いた本人
-// 代行はこの記録だけを扱う（個人シートのほかの中身には触れない）。
+// 代行はこの記録だけを扱う（ポートフォリオのほかの中身には触れない）。
 
 import { NextResponse } from "next/server";
 import {

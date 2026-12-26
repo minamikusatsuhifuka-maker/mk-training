@@ -1,4 +1,4 @@
-// 第27便: 個人シートの「着せかえ」（キャラクターと色）。本人だけの好み。
+// 第27便: ポートフォリオの「着せかえ」（キャラクターと色）。本人だけの好み。
 // 保存先: private_store（content_type "sheet_theme"・本人だけ）。端末にも写しを持ち、すぐ表示する。
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";

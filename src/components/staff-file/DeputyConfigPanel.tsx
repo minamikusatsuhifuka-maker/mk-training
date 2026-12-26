@@ -43,7 +43,7 @@ export function DeputyConfigPanel() {
       </summary>
       <p className="mt-2 text-xs text-slate-600">
         指名した人は「入職時面談の事務長代行メモ」「事務長代行との面談資料」だけを書く・見ることができます（/deputy-notes。ホームに入口が出ます）。
-        個人シートのほかの中身は見えません。
+        ポートフォリオのほかの中身は見えません。
       </p>
       <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
         {people.map((p) => (

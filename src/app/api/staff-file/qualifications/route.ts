@@ -1,4 +1,4 @@
-// 第11便: 資格（個人シートの👤基本情報）— 管理者だけ。非許可は404
+// 第11便: 資格（ポートフォリオの👤基本情報）— 管理者だけ。非許可は404
 //   GET    ?user=<userId>          → { qualifications }
 //   POST   { userId, name, acquiredOn?, note?, id? }  → 追加・更新
 //   DELETE ?id=<id>

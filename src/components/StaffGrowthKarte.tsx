@@ -133,11 +133,11 @@ export function StaffGrowthKarte() {
     <div className="max-w-4xl mx-auto p-3 sm:p-4 space-y-3">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h1 className="text-lg font-bold text-gray-900">📄 スタッフ個人シート</h1>
+          <h1 className="text-lg font-bold text-gray-900">📄 スタッフのポートフォリオ</h1>
           {isAdmin ? (
             <>
             <p className="text-[11px] text-gray-600 mt-1 leading-relaxed">
-              <strong>ここでできること</strong>：スタッフの名前を押すと、その人の個人シート（📇 基本情報・連絡先／🎯 目標と成長／🤝 1on1・面談／📚 研修・学び）が開きます。
+              <strong>ここでできること</strong>：スタッフの名前を押すと、その人のポートフォリオ（📇 基本情報・連絡先／🎯 目標と成長／🤝 1on1・面談／📚 研修・学び）が開きます。
               入職予定の人の登録とアカウントへの紐づけもここで行います。
               <strong>元の画面で見られないものは、ここでも見えません</strong>（非公開のサーベイは管理者にも出ません）。家族構成はこの画面には出しません。
             </p>

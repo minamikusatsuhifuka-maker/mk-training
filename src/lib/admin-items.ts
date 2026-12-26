@@ -103,7 +103,7 @@ export const ADMIN_ITEMS: readonly AdminItem[] = [
   { key: "interactions", label: "⚡ 相互作用管理", href: "/admin/interactions", delegable: true, reason: "研修コンテンツ", contentKeys: ["drug_interactions"] },
   { key: "medical-fees", label: "💴 算定点数管理", href: "/admin/medical-fees", delegable: true, reason: "研修コンテンツ", contentKeys: ["medical_fees"] },
   { key: "operations", label: "📋 業務チェック管理", href: "/admin/operations", delegable: true, reason: "業務手順", contentPrefixes: ["operations_"] },
-  { key: "staff-members", label: "👥 スタッフ管理", href: "/admin/staff-members", delegable: true, reason: "名簿（タスクの担当者候補・個人シートの入口）と氏名の変更（氏名のみ・連絡先は含まない）", contentKeys: ["staff_members"] },
+  { key: "staff-members", label: "👥 スタッフ管理", href: "/admin/staff-members", delegable: true, reason: "名簿（タスクの担当者候補・ポートフォリオの入口）と氏名の変更（氏名のみ・連絡先は含まない）", contentKeys: ["staff_members"] },
   // 第37便: 年賀状・暑中見舞い・お歳暮・お中元の名簿と毎年の記録（マルチタスク業務）。取引先の住所が入るため任された人だけ
   { key: "gifts", label: "📇 関係先の名簿（取引先・年賀状）", href: "/admin/gifts", delegable: true, reason: "スタッフ以外で関わる方（取引先・連携先・士業など）の連絡先・院内の担当・先方の担当の移り変わりと、年賀状・暑中見舞い・お歳暮・お中元の記録" },
   { key: "task-categories", label: "🏷️ タスクの設定（分類・リンク）", href: "/admin/task-categories", delegable: true, reason: "タスクの分類と、あわせて使う場所のリンク", contentKeys: ["task_category_config", "task_related_links"] },

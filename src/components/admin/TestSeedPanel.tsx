@@ -177,7 +177,7 @@ export function TestSeedPanel() {
               <Link href="/admin/staff-members" className="text-teal-800 underline underline-offset-2">👥 スタッフ管理</Link>
               を開く →「🔗 名簿に未登録のアカウント」のテスト花子（検証用）→［名簿に追加］
             </li>
-            <li>名簿に出た名前を押す → 個人シートの「👤 基本情報」で職種・📑 人事手続き（🌱 入職）を試す</li>
+            <li>名簿に出た名前を押す → ポートフォリオの「👤 基本情報」で職種・📑 人事手続き（🌱 入職）を試す</li>
           </ol>
         </div>
       )}

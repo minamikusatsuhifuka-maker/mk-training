@@ -59,7 +59,7 @@ import { MichiBrief, MichiHalfGoalsList, MichiProgressTab, fetchMichiView } from
 import { transitionLabel } from "@/lib/growth-matrix";
 // 221: 書き起こしの取り込み
 import { TranscriptImportDialog } from "@/components/TranscriptImportDialog";
-// スタッフ個人シート §3・§4: 最初の3つと、本人には出さない面談メモ（メンバーノート）
+// スタッフのポートフォリオ §3・§4: 最初の3つと、本人には出さない面談メモ（メンバーノート）
 import { StaffSheetTop } from "@/components/StaffSheetTop";
 import { SheetMemberNotePanel } from "@/components/SheetMemberNotePanel";
 import { TRANSCRIPT_ENTRY_LABEL } from "@/lib/one-on-one-transcript";
@@ -353,7 +353,7 @@ export function StaffGrowthDetail({ userId }: { userId: string }) {
     <div className="max-w-3xl mx-auto p-3 sm:p-4 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <Link href="/staff-growth" className="text-xs text-teal-800 underline underline-offset-2">
-          ← スタッフ個人シート 一覧
+          ← スタッフのポートフォリオ 一覧
         </Link>
         {/* 195: 印刷用の表示（項目を選んで印刷） */}
         <Link href={`/staff-growth/${encodeURIComponent(userId)}/print`} className="text-xs px-3 py-1.5 border border-gray-300 text-gray-700 rounded-full hover:bg-gray-50 min-h-[32px] inline-flex items-center" data-print-link>
@@ -404,7 +404,7 @@ export function StaffGrowthDetail({ userId }: { userId: string }) {
         </p>
       )}
 
-      {/* スタッフ個人シート §3: 最初に見る3つ（220 §2-1 の帯「次回1on1」「最新の約束」はここへ移した） */}
+      {/* スタッフのポートフォリオ §3: 最初に見る3つ（220 §2-1 の帯「次回1on1」「最新の約束」はここへ移した） */}
       {!isProspect && (
         <StaffSheetTop
           mode="staff"
@@ -418,7 +418,7 @@ export function StaffGrowthDetail({ userId }: { userId: string }) {
         />
       )}
 
-      {/* スタッフ個人シート §4: 面談メモ（メンバーノートの強み・メモ）。見られる人だけ（メンバーノートの閲覧者の設定）。本人には出さない */}
+      {/* スタッフのポートフォリオ §4: 面談メモ（メンバーノートの強み・メモ）。見られる人だけ（メンバーノートの閲覧者の設定）。本人には出さない */}
       {!isProspect && <SheetMemberNotePanel userId={userId} />}
 
       {/* 欲求の視点（院長・担当の幹部だけ。初期は閉じる。見られるかはサーバーが判定し、404なら区画ごと出ない） */}

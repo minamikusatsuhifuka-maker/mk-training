@@ -1,6 +1,6 @@
 "use client";
 
-// スタッフ個人シート §1: ホームの入口「私の個人シート」
+// スタッフのポートフォリオ §1: ホームの入口「私のポートフォリオ」
 // 第5便: 「次に行うこと」を実データで1つだけ出す（多く並べない）。
 //   ① プロフィール未登録（名前が空）→ プロフィール登録へ
 //   ② 🧭 サーベイ未回答 → プロフィールのサーベイへ
@@ -69,7 +69,7 @@ export function MySheetHomeCard() {
       data-home-my-sheet
     >
       <span className="flex items-center justify-between gap-2">
-        <span className="text-sm font-bold text-gray-900">📄 私の個人シート</span>
+        <span className="text-sm font-bold text-gray-900">📄 私のポートフォリオ</span>
         <span className="text-xs text-teal-800 underline underline-offset-2">開く →</span>
       </span>
       {action ? (
