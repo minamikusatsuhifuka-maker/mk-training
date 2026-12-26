@@ -63,7 +63,7 @@ export function LoginCover() {
     <div className="relative h-full min-h-[220px] w-full overflow-hidden bg-[#EFF3EE]" data-login-cover suppressHydrationWarning>
       {!COVER_PHOTO &&
         (indoor ? (
-          <IndoorScene phase={phase} sky={sky} season={season} cold={cold} />
+          <IndoorScene phase={phase} sky={sky} season={season} cold={cold} lightsOut={jstHour(now) >= 21 || jstHour(now) < 5} />
         ) : (
           <GardenScene level={level} season={season} tree={false} phase={phase} sky={sky} />
         ))}

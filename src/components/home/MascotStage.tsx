@@ -184,6 +184,9 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
     // 第74便: 本日のメッセージ（今日の一言）は、チワワが伝える（ホームで1か所だけ）
     const word = todayWord?.text ? `今日の一言：${todayWord.text}${todayWord.author ? `（${todayWord.author}）` : ""}` : "";
     if (word) out.push(word);
+    // 第76便: 21時からは「おやすみなさい」
+    const h = jstHour(new Date());
+    if (sleeping && (h >= 21 || h < 5)) return [...out, "おやすみなさい……すやすや。今日も一日ありがとう"];
     if (sleeping) return [...out, MOOD_LINE.sleep];
     if (events && events.length > 0) {
       const timed = events.filter((e) => !e.allDay);
@@ -255,7 +258,7 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
         </span>
         {/* 第35便: みんなで育てる庭（お世話でレベルが上がると、芝生・花・木・家がふえる） */}
         {indoor ? (
-          <IndoorScene phase={phase} sky={sky} season={gardenSeasonOf(today)} cold={cold} />
+          <IndoorScene phase={phase} sky={sky} season={gardenSeasonOf(today)} cold={cold} lightsOut={jstHour(now) >= 21 || jstHour(now) < 5} />
         ) : (
           <GardenScene level={garden.level} season={gardenSeasonOf(today)} phase={phase} sky={sky} />
         )}

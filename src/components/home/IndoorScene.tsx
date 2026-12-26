@@ -9,7 +9,10 @@ export function IndoorScene({
   sky,
   season,
   cold,
+  lightsOut = false,
 }: {
+  /** 第76便: 21時〜朝5時は消灯（照明を消して、暖炉の明かりだけ） */
+  lightsOut?: boolean;
   phase: DayPhase;
   sky: SkyKind | null;
   season: GardenSeason;
@@ -18,7 +21,7 @@ export function IndoorScene({
   const night = phase === "night";
   const out =
     night ? "#2B3752" : phase === "evening" ? "#E7B9A0" : phase === "morning" ? "#F5E6DA" : sky === "cloudy" || sky === "rain" || sky === "snow" ? "#D3D8DD" : "#DCEAF2";
-  const lampOn = night || phase === "evening";
+  const lampOn = (night || phase === "evening") && !lightsOut;
   const fireLit = cold || night || sky === "snow" || season === "winter" || season === "xmas" || season === "newyear";
   return (
     <svg viewBox="0 0 400 190" preserveAspectRatio="xMidYMax slice" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
@@ -132,8 +135,21 @@ export function IndoorScene({
           <circle cx="200" cy="69" r="2.6" fill="#F2A65A" />
         </g>
       )}
-      {/* 夜は部屋を少し暗く（明かりの近くは明るいまま） */}
-      {night && <rect x="0" y="0" width="400" height="190" fill="#1E2A40" opacity="0.18" />}
+      {/* 夜は部屋を少し暗く。21時からは消灯（暖炉のまわりだけ明るい） */}
+      {night && !lightsOut && <rect x="0" y="0" width="400" height="190" fill="#1E2A40" opacity="0.18" />}
+      {lightsOut && (
+        <g>
+          <defs>
+            <radialGradient id="fireLight" cx="200" cy="135" r="150" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="#1E2A40" stopOpacity="0" />
+              <stop offset="0.45" stopColor="#1E2A40" stopOpacity="0.45" />
+              <stop offset="1" stopColor="#121a2c" stopOpacity="0.72" />
+            </radialGradient>
+          </defs>
+          <rect x="0" y="0" width="400" height="190" fill="url(#fireLight)" />
+          <ellipse cx="200" cy="150" rx="70" ry="30" fill="#FFB86B" opacity="0.16" className="fire-glow" />
+        </g>
+      )}
     </svg>
   );
 }
