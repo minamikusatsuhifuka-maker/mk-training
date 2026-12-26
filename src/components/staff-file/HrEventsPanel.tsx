@@ -2,7 +2,7 @@
 
 // 第12便: 📑 人事手続き（引っ越し・結婚・産休など）と書類の提出状況 — 個人シート👤基本情報。管理者だけ（404なら出さない）
 import { useCallback, useEffect, useState } from "react";
-import { HR_EVENT_KINDS, hrEventLabel, pendingDocCount, type HrDoc, type HrEvent, type HrEventKind } from "@/lib/staff-file";
+import { HR_EVENT_KINDS, HR_PERIOD_FIELDS, fillMaternityDates, hrEventLabel, hrPeriodNow, pendingDocCount, type HrDoc, type HrEvent, type HrEventKind } from "@/lib/staff-file";
 
 const today = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
 
@@ -52,7 +52,7 @@ export function HrEventsPanel({ userId }: { userId: string }) {
       submitted: false,
       submittedOn: "",
     }));
-    if (await save({ kind, date: today(), note: "", docs })) setAdding("");
+    if (await save({ kind, date: today(), periods: {}, note: "", docs })) setAdding("");
   };
 
   const remove = async (e: HrEvent) => {
@@ -150,6 +150,40 @@ function HrEventItem({
           削除
         </button>
       </div>
+      {/* 第68便: 産休・育休・休職の期間（大手企業の人事台帳と同じ項目） */}
+      {HR_PERIOD_FIELDS[d.kind] && (
+        <div className="rounded-md bg-gray-50 p-2 space-y-2" data-hr-periods>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-gray-700">期間</span>
+            {hrPeriodNow(d, today()) && <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[11px] text-violet-900">いま：{hrPeriodNow(d, today())}</span>}
+            {d.kind === "maternity" && (
+              <button
+                type="button"
+                onClick={() => setD({ ...d, periods: fillMaternityDates(d.periods) })}
+                className="ml-auto rounded-full border border-gray-300 bg-white px-3 text-[11px] text-gray-700 min-h-[32px]"
+              >
+                📅 予定日・出産日から空いている日を計算
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {HR_PERIOD_FIELDS[d.kind]!.map((f) => (
+              <label key={f.key} className="flex items-center justify-between gap-2 text-xs text-gray-700">
+                {f.label}
+                <input
+                  type="date"
+                  value={d.periods[f.key] ?? ""}
+                  onChange={(x) => setD({ ...d, periods: { ...d.periods, [f.key]: x.target.value } })}
+                  className="rounded-md border border-gray-300 bg-white px-2 text-sm min-h-[36px]"
+                />
+              </label>
+            ))}
+          </div>
+          {d.kind === "maternity" && (
+            <p className="text-[10px] text-gray-500">計算は法律の目安です（産前6週・産後8週・子が1歳になる前日まで）。実際の日付は、本人の申出と書類で確かめてください。</p>
+          )}
+        </div>
+      )}
       <ul className="space-y-1">
         {d.docs.map((doc, i) => (
           <li key={i} className="flex flex-wrap items-center gap-2 text-sm">

@@ -79,7 +79,7 @@ export function BasicInfoCard({
           {row("入職日", fmt(c?.joinedOn ?? ""))}
           {row("在籍状況", c ? employmentLabel(c.employment) : "")}
           {row("生年月日", fmt(c?.birthday ?? ""))}
-          {row("住所", c?.address)}
+          {row("住所", c?.address ? `${c.zip ? `〒${c.zip} ` : ""}${c.address}` : "")}
           {row(
             "電話",
             [c?.phoneMobile && `携帯 ${c.phoneMobile}`, c?.phoneHome && `自宅 ${c.phoneHome}`].filter(Boolean).join("／")

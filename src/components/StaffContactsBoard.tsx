@@ -10,7 +10,8 @@
 // 第6便: ?q=氏名 で来たとき検索欄を埋め、1人に決まればその人を開く。連絡先が
 // まだ無ければ（編集できる人には）氏名入りの登録フォームを開く＝スタッフ管理からの一本道。
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   EMERGENCY_MAX,
   FAMILY_MAX,
@@ -397,7 +398,10 @@ export function StaffContactsBoard({
                       )}
                       {!c.phoneMobile && !c.phoneHome && !c.privateEmail && <span className="text-xs text-gray-500">電話番号の登録なし</span>}
                     </p>
-                    <p className="text-xs text-gray-600">{c.address || "住所：まだありません"}</p>
+                    <p className="text-xs text-gray-600">
+                      {c.zip && `〒${c.zip} `}
+                      {c.address || "住所：まだありません"}
+                    </p>
                     <div className="flex flex-wrap gap-2 pt-1">
                       <button
                         type="button"
@@ -418,6 +422,15 @@ export function StaffContactsBoard({
                         >
                           ✏️ 直す
                         </button>
+                      )}
+                      {/* 第68便: その人の個人シート（ポートフォリオ：入職時の資料・サーベイ・面談・人事の記録）へ。院長だけ */}
+                      {isAdmin && c.userId && (
+                        <Link
+                          href={`/staff-growth/${encodeURIComponent(c.userId)}`}
+                          className="px-3 py-2 border border-violet-300 text-violet-900 rounded-full text-xs hover:bg-violet-50 min-h-[40px] inline-flex items-center"
+                        >
+                          📄 個人シート（資料・面談・人事の記録）
+                        </Link>
                       )}
                     </div>
                   </div>
@@ -595,6 +608,7 @@ function StaffContactForm({
     userId: initial.userId,
     name: initial.name,
     kana: initial.kana,
+    zip: initial.zip,
     address: initial.address,
     phoneMobile: initial.phoneMobile,
     phoneHome: initial.phoneHome,
@@ -628,11 +642,130 @@ function StaffContactForm({
       ),
     }));
 
+  // 第68便: 郵便番号から住所／書類の写真から読み取る（関係先の名簿と同じしくみ）
+  const autoAddr = useRef("");
+  const [zipMsg, setZipMsg] = useState("");
+  const lookupZip = async (zip: string) => {
+    const d = zip.normalize("NFKC").replace(/[^\d]/g, "");
+    if (d.length !== 7) return;
+    setZipMsg("住所をさがしています…");
+    const r = await fetch(`/api/staff-contacts/zip?code=${d}`, { cache: "no-store", credentials: "same-origin" }).catch(() => null);
+    const j = r ? ((await r.json().catch(() => null)) as { address?: string } | null) : null;
+    if (!j?.address) {
+      setZipMsg("この郵便番号の住所が見つかりませんでした。住所は手で入れてください");
+      return;
+    }
+    setForm((p) => {
+      // 住所が空か、前に自動で入れたままのときだけ入れる（手で直した住所は消さない）
+      if (p.address && p.address !== autoAddr.current) return p;
+      autoAddr.current = j.address!;
+      return { ...p, address: j.address! };
+    });
+    setZipMsg("住所を入れました。番地・建物名を続けて入れてください");
+  };
+  const onZip = (v: string) => {
+    const d = v.normalize("NFKC").replace(/[^\d]/g, "").slice(0, 7);
+    set("zip", d.length > 3 ? `${d.slice(0, 3)}-${d.slice(3)}` : d);
+    if (d.length === 7) void lookupZip(d);
+  };
+  const camRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [scan, setScan] = useState<"idle" | "busy" | "done" | "error">("idle");
+  const [scanMsg, setScanMsg] = useState("");
+  type ScanKey = "name" | "kana" | "birthday" | "zip" | "address" | "phoneMobile" | "phoneHome" | "privateEmail";
+  const SCAN_KEYS: ScanKey[] = ["name", "kana", "birthday", "zip", "address", "phoneMobile", "phoneHome", "privateEmail"];
+  const SCAN_LABEL: Record<ScanKey, string> = { name: "氏名", kana: "ふりがな", birthday: "生年月日", zip: "郵便番号", address: "住所", phoneMobile: "携帯", phoneHome: "自宅の電話", privateEmail: "メール" };
+  const [diffs, setDiffs] = useState<{ key: ScanKey; now: string; read: string }[]>([]);
+  const same = (v: string) => v.normalize("NFKC").replace(/[\s\u3000\-‐‑–—―−ー]/g, "").toLowerCase();
+  const readDoc = async (file: File) => {
+    setScan("busy");
+    setScanMsg("読み取っています…（10秒ほど）");
+    setDiffs([]);
+    const fd = new FormData();
+    fd.set("file", file);
+    const r = await fetch("/api/staff-contacts/scan", { method: "POST", body: fd, credentials: "same-origin" }).catch(() => null);
+    const j = r ? ((await r.json().catch(() => null)) as { fields?: Partial<Record<ScanKey, string>>; error?: string } | null) : null;
+    if (!r || !r.ok || !j?.fields) {
+      setScan("error");
+      setScanMsg(j?.error || "読み取れませんでした。もう一度お試しください");
+      return;
+    }
+    const f = j.fields;
+    const found: { key: ScanKey; now: string; read: string }[] = [];
+    const next = { ...form };
+    for (const k of SCAN_KEYS) {
+      const v = f[k]?.trim();
+      if (!v) continue;
+      if (!form[k]) next[k] = v;
+      else if (same(form[k]) !== same(v)) found.push({ key: k, now: form[k], read: v });
+    }
+    setForm(next);
+    setDiffs(found);
+    setScan("done");
+    setScanMsg("読み取りました。まちがいがないか確かめてから保存してください");
+    if (f.zip && !f.address && !form.address) void lookupZip(f.zip);
+  };
+
   return (
     <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-3 space-y-3">
       <p className="text-sm font-medium text-gray-900">
         {initial.id ? "✏️ 連絡先を編集" : "＋ 連絡先を登録"}
       </p>
+
+      {/* 第68便: 履歴書・住民票・免許証・はがきなどの写真から読み取る（写真は保存しない） */}
+      <div className="flex flex-wrap items-center gap-2 rounded-lg bg-white p-3 border border-teal-100">
+        <input
+          ref={camRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (f) void readDoc(f);
+          }}
+        />
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (f) void readDoc(f);
+          }}
+        />
+        <button type="button" disabled={scan === "busy"} onClick={() => camRef.current?.click()} className="min-h-[44px] rounded-full bg-teal-600 px-4 text-sm font-medium text-white active:scale-95 transition-transform disabled:opacity-60">
+          {scan === "busy" ? "読み取り中…" : "📷 カメラで撮る"}
+        </button>
+        <button type="button" disabled={scan === "busy"} onClick={() => fileRef.current?.click()} className="min-h-[44px] rounded-full border border-teal-600 bg-white px-4 text-sm font-medium text-teal-800 active:scale-95 transition-transform disabled:opacity-60">
+          🖼 取り込んだ写真から選ぶ
+        </button>
+        <span className={`text-xs ${scan === "error" ? "text-rose-700" : "text-teal-900"}`} role="status" aria-live="polite">
+          {scanMsg || "履歴書・住民票・免許証・はがきなどを写すと、氏名・住所・電話などが入ります（写真は保存しません。免許証などの番号は読みません）"}
+        </span>
+      </div>
+      {diffs.length > 0 && (
+        <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3">
+          <p className="text-sm font-medium text-amber-900">写真の内容が、入れてある内容とちがいます。新しくする欄を選んでください</p>
+          {diffs.map((d) => (
+            <div key={d.key} className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="w-20 shrink-0 text-xs text-gray-600">{SCAN_LABEL[d.key]}</span>
+              <span className="text-gray-500 line-through">{d.now}</span>
+              <span aria-hidden="true">→</span>
+              <span className="font-medium text-gray-900">{d.read}</span>
+              <button type="button" onClick={() => { setForm((p) => ({ ...p, [d.key]: d.read })); setDiffs((x) => x.filter((y) => y.key !== d.key)); }} className="min-h-[36px] rounded-full bg-teal-600 px-3 text-xs font-medium text-white">
+                新しくする
+              </button>
+              <button type="button" onClick={() => setDiffs((x) => x.filter((y) => y.key !== d.key))} className="text-xs text-gray-600 underline underline-offset-2">
+                今のまま
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
 
       <Field label="氏名（必須）">
         <input
@@ -672,6 +805,17 @@ function StaffContactForm({
         <p className="text-[10px] text-gray-500 mt-1">
           紐付けると、そのアカウントを無効化したときに「退職」として扱われます。
         </p>
+      </Field>
+
+      <Field label="郵便番号（7けたで住所が自動で入ります）">
+        <input
+          value={form.zip}
+          inputMode="numeric"
+          placeholder="525-0000"
+          onChange={(e) => onZip(e.target.value)}
+          className={inputClass}
+        />
+        {zipMsg && <p className="text-[11px] text-teal-900 mt-1">{zipMsg}</p>}
       </Field>
 
       <Field label="住所">

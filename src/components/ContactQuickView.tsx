@@ -81,7 +81,7 @@ export function ContactQuickView({ userId, name }: { userId: string; name: strin
                   ✉️ <a href={`mailto:${c.privateEmail}`} className="text-teal-800 underline underline-offset-2">{c.privateEmail}</a>
                 </p>
               )}
-              {c.address && <p className="text-[11px] text-gray-800">🏠 {c.address}</p>}
+              {c.address && <p className="text-[11px] text-gray-800">🏠 {c.zip && `〒${c.zip} `}{c.address}</p>}
               {c.emergency.length > 0 && (
                 <div className="text-[11px] text-gray-800">
                   <p className="text-[10px] text-gray-500">🚨 緊急連絡先</p>

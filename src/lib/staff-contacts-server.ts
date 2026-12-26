@@ -184,7 +184,7 @@ export async function fetchAllStaffContacts(
   return { contacts, tableMissing: false };
 }
 
-const TIDY_FIELDS = ["name", "kana", "address", "phoneMobile", "phoneHome", "privateEmail"] as const;
+const TIDY_FIELDS = ["name", "kana", "zip", "address", "phoneMobile", "phoneHome", "privateEmail"] as const;
 
 async function tidyStaffContacts(
   admin: StaffContactsAdminClient,

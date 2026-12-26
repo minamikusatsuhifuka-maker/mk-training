@@ -146,12 +146,82 @@ export function hrEventLabel(kind: HrEventKind): string {
 
 export type HrDoc = { name: string; submitted: boolean; submittedOn: string };
 
+/**
+ * 第68便: 産休・育休・休職の「期間」（大手企業の人事台帳と同じ項目）。日付は YYYY-MM-DD
+ * 産休・育休：出産予定日／産前休業の開始／出産日／産後休業の終わり／育休の開始・終わり（予定）／復職（予定）
+ * 休職：開始／終わり（予定）／復職（予定）
+ */
+export const HR_PERIOD_FIELDS: Partial<Record<HrEventKind, { key: string; label: string }[]>> = {
+  maternity: [
+    { key: "dueDate", label: "出産予定日" },
+    { key: "prenatalStart", label: "産前休業の開始" },
+    { key: "birthDate", label: "出産日" },
+    { key: "postnatalEnd", label: "産後休業の終わり" },
+    { key: "childcareStart", label: "育休の開始" },
+    { key: "childcareEnd", label: "育休の終わり（予定）" },
+    { key: "returnDate", label: "復職（予定）" },
+  ],
+  leave: [
+    { key: "start", label: "休職の開始" },
+    { key: "end", label: "休職の終わり（予定）" },
+    { key: "returnDate", label: "復職（予定）" },
+  ],
+};
+
+const addDays = (d: string, n: number) => {
+  const t = new Date(`${d}T00:00:00Z`);
+  t.setUTCDate(t.getUTCDate() + n);
+  return t.toISOString().slice(0, 10);
+};
+
+/**
+ * 法律の目安で、空いている日付を埋める（入っている日付は変えない）
+ * - 産前休業：出産予定日の6週前（42日前）から
+ * - 産後休業：出産日の翌日から8週（56日）まで
+ * - 育休：産後休業の翌日から、子が1歳になる前日まで
+ * 実際の日付は、本人の申出と書類で必ず確かめる
+ */
+export function fillMaternityDates(p: Record<string, string>): Record<string, string> {
+  const n = { ...p };
+  if (n.dueDate && !n.prenatalStart) n.prenatalStart = addDays(n.dueDate, -41);
+  const base = n.birthDate || "";
+  if (base && !n.postnatalEnd) n.postnatalEnd = addDays(base, 56);
+  if (n.postnatalEnd && !n.childcareStart) n.childcareStart = addDays(n.postnatalEnd, 1);
+  if (base && !n.childcareEnd) {
+    const y = Number(base.slice(0, 4)) + 1;
+    n.childcareEnd = addDays(`${y}${base.slice(4)}`, -1);
+  }
+  if (n.childcareEnd && !n.returnDate) n.returnDate = addDays(n.childcareEnd, 1);
+  return n;
+}
+
+/** いま、どの期間にいるか（産前休業中・産後休業中・育休中・休職中・復職予定 など） */
+export function hrPeriodNow(e: HrEvent, today: string): string {
+  const p = e.periods;
+  const inR = (a?: string, b?: string) => !!a && a <= today && (!b || today <= b);
+  if (e.kind === "maternity") {
+    if (inR(p.prenatalStart, p.birthDate || p.dueDate)) return "産前休業中";
+    if (inR(p.birthDate ? addDays(p.birthDate, 1) : "", p.postnatalEnd)) return "産後休業中";
+    if (inR(p.childcareStart, p.childcareEnd)) return "育休中";
+    if (p.returnDate && today < p.returnDate && p.prenatalStart && today < p.prenatalStart) return "産休の前";
+    if (p.returnDate && today >= p.returnDate) return "復職ずみ";
+    return "";
+  }
+  if (e.kind === "leave") {
+    if (inR(p.start, p.end)) return "休職中";
+    if (p.returnDate && today >= p.returnDate) return "復職ずみ";
+  }
+  return "";
+}
+
 export type HrEvent = {
   id: string;
   userId: string;
   kind: HrEventKind;
   /** 起きた日・予定日 YYYY-MM-DD */
   date: string;
+  /** 第68便: 期間の日付（産休・育休・休職） */
+  periods: Record<string, string>;
   note: string;
   docs: HrDoc[];
   createdAt: string;
@@ -179,6 +249,15 @@ export function normalizeHrEvent(id: string, raw: unknown): HrEvent | null {
     userId,
     kind,
     date: ymd(g.date),
+    periods: (() => {
+      const src = (g.periods && typeof g.periods === "object" ? g.periods : {}) as Record<string, unknown>;
+      const out: Record<string, string> = {};
+      for (const f of HR_PERIOD_FIELDS[kind] ?? []) {
+        const v = ymd(src[f.key]);
+        if (v) out[f.key] = v;
+      }
+      return out;
+    })(),
     note: str(g.note, 1000),
     docs,
     createdAt: str(g.createdAt, 40),

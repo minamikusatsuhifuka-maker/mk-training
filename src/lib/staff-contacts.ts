@@ -1,4 +1,4 @@
-import { normAddress, normEmail, normKana, normName, normTel, normText } from "@/lib/text-normalize";
+import { normAddress, normEmail, normKana, normName, normTel, normText, normZip } from "@/lib/text-normalize";
 // スタッフ連絡先（指示書169）— 型・正規化・クライアント呼び出し
 //
 // 【この機能が扱うもの】
@@ -58,6 +58,8 @@ export type StaffContact = {
   /** ふりがな（184で追加・任意） */
   kana: string;
   /** 住所 */
+  /** 郵便番号 123-4567（第68便） */
+  zip: string;
   address: string;
   /** 電話番号（携帯） */
   phoneMobile: string;
@@ -175,6 +177,7 @@ export function normalizeStaffContact(
     userId: text(g.userId, 100),
     name,
     kana: normKana(text(g.kana, NAME_MAX)),
+    zip: normZip(text(g.zip, 10)),
     address: normAddress(text(g.address, ADDRESS_MAX)),
     phoneMobile: normTel(text(g.phoneMobile, PHONE_MAX)),
     phoneHome: normTel(text(g.phoneHome, PHONE_MAX)),
@@ -196,6 +199,7 @@ export function emptyStaffContact(): StaffContact {
     userId: "",
     name: "",
     kana: "",
+    zip: "",
     address: "",
     phoneMobile: "",
     phoneHome: "",
