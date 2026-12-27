@@ -11,6 +11,7 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import NavPageHeader from "@/components/NavPageHeader";
 import FeatureGate from "@/components/FeatureGate";
 import { GanttMorning } from "@/components/gantt/GanttRhythm";
+import { TodayQuote } from "@/components/home/TodayQuote";
 import { useNewsReactions, ReactionBar } from "@/components/NewsReactions";
 import { resolveReactorName } from "@/lib/news-reactions";
 import {
@@ -227,6 +228,9 @@ function ChoreiPageBody() {
           </p>
         )}
       </div>
+
+      {/* 第84便: 今日の格言（ホームと同じ1件。朝礼で読み上げに） */}
+      <TodayQuote variant="card" />
 
       {/* 266 §3: 年間計画の「今週の計画」（年間計画で見られるものだけ・見られない人には何も出さない） */}
       <GanttMorning />

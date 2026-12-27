@@ -532,6 +532,10 @@ export default function MembersPage() {
               </DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
+              {/* 第84便: この人が任されている役割（みんなの担当・役割） */}
+              <Link href={`/roles?person=${encodeURIComponent(selected.userId)}`} className="float-right mr-6 rounded-md border border-[#E3DED6] px-2 py-1 text-xs text-[#38443E] hover:bg-[#F3F1EC]">
+                🧑‍🤝‍🧑 担当・役割
+              </Link>
               <div className="flex items-center gap-3.5">
                 <Avatar
                   url={selected.avatarUrl}

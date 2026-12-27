@@ -13,6 +13,8 @@
 
 // 完全一致で管理者のみ書き込み可
 const ADMIN_ONLY_KEYS = new Set<string>([
+  // 第84便: 今日の格言の日付ごとの指定（院長だけ。読むのはサーバー）
+  "quote_of_day_overrides",
   // 第80便: 上質世界の壁（院長だけが書く。読むのは /api/quality-world）
   "quality_world_wall",
   // 第35便: ホームの今日の予定に出す言葉（院長だけ。読み書きは /api/admin/home-calendar-words）
@@ -96,6 +98,8 @@ const ADMIN_ONLY_CONTENT_KEYS = new Set<string>([
 // 読み書きは lib/menu-access-server.ts（service-role）と、それを使う管理者専用APIだけ。
 const SERVER_ONLY_KEYS = new Set<string>([
   "menu_access",
+  // 第84便: みんなの担当・役割（公開範囲「管理者だけ」の下書きを含むため。読むのは /api/role-board、書くのは /api/admin/role-board）
+  "role_board",
   // 第37便: ごあいさつ・贈り物名簿（取引先の住所・電話。読み書きは /api/admin/gifts＝院長と任された人だけ）
   "gift_book",
   // 第40便: 連絡のグループ（だれが入っているか。読み書きは /api/messages・/api/admin/message-groups だけ）

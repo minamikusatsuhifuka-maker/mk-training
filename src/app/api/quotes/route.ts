@@ -8,17 +8,10 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/staff-profiles-server";
 import { QUOTES } from "@/lib/quotes-data";
+import { todayQuote } from "@/lib/quote-of-day-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-/** その日の1件（全員に同じものが出る。日付が変われば変わる） */
-function todayIndex(now: Date): number {
-  const days = Math.floor(
-    Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000
-  );
-  return ((days % QUOTES.length) + QUOTES.length) % QUOTES.length;
-}
 
 export async function GET() {
   const { user } = await getSessionUser();
@@ -27,6 +20,7 @@ export async function GET() {
   }
   return NextResponse.json({
     quotes: QUOTES,
-    todayId: QUOTES[todayIndex(new Date())].id,
+    // 第84便: 日本時間の0時に切り替え・管理画面の指定を優先（ホームの「今日の格言」と同じ1件）
+    todayId: (await todayQuote()).quote.id,
   });
 }

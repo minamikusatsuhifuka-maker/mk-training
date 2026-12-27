@@ -69,7 +69,7 @@ export const DEFAULT_ADMIN_MENU_GROUPS: readonly AdminMenuGroup[] = [
   {
     id: "g-staff",
     label: "👥 スタッフを管理する",
-    items: ["staff-members", "x:staff-contacts", "staff-accounts", "delegation", "profile-fields", "x:staff-contacts-settings"],
+    items: ["staff-members", "x:staff-contacts", "staff-accounts", "role-board", "delegation", "profile-fields", "x:staff-contacts-settings"],
   },
   {
     id: "g-growth",
@@ -92,7 +92,7 @@ export const DEFAULT_ADMIN_MENU_GROUPS: readonly AdminMenuGroup[] = [
   {
     id: "g-portal",
     label: "📣 スタッフに見せるもの",
-    items: ["portal", "quality-world", "notice-attendance", "task-categories", "operations", "publish", "nav", "font-default"],
+    items: ["portal", "quote-of-day", "quality-world", "notice-attendance", "task-categories", "operations", "publish", "nav", "font-default"],
   },
   {
     id: "g-office",

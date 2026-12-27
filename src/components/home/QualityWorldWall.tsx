@@ -11,7 +11,7 @@ export type WallSpot = { id: string; label: string; href: string; x: number; y: 
 export const WALL_SPOTS: WallSpot[] = [
   { id: "vision", label: "幸せな未来（年間計画）", href: "/gantt", x: 40, y: -62, w: 46, h: 30 },
   { id: "history", label: "クリニックの歴史（当院の歩み）", href: "/ayumi", x: 94, y: -60, w: 40, h: 26 },
-  { id: "values", label: "大切にしている価値観（理念・院長の想い）", href: "/philosophy", x: 178, y: -56, w: 44, h: 22 },
+  { id: "values", label: "理念（理念・院長の想い）", href: "/philosophy", x: 158, y: -62, w: 84, h: 30 },
   { id: "clinic", label: "南草津皮フ科（当院の歩み）", href: "/ayumi", x: 166, y: -28, w: 68, h: 56 },
   { id: "family", label: "院長の家族とチワワ", href: "/philosophy", x: 252, y: -52, w: 46, h: 44 },
   { id: "staff", label: "大切な仲間（メンバー紹介）", href: "/members", x: 304, y: -52, w: 88, h: 44 },
@@ -196,11 +196,24 @@ export function QualityWorldWall({ wishes, hidden = [] }: { wishes?: string[]; h
   return (
     <g>
       {/* 大切にしている価値観（手書き） */}
-      {show("values") && (<Frame id="values" kind="white">
-        <text x={v.x + v.w / 2} y={v.y + v.h / 2 + 2} textAnchor="middle" fontSize="5.2" fill="#6B5A4E" fontFamily={HAND}>
-          感謝・誠実・分かち愛
-        </text>
-      </Frame>)}
+      {/* 理念（第84便: 木の額・濃い文字・中央揃え。ほかの額より少し大きく。文言はそのまま） */}
+      {show("values") && (
+        <g>
+          <rect x={v.x + 1.2} y={v.y + 1.6} width={v.w} height={v.h} fill="#000" opacity="0.08" />
+          <rect x={v.x} y={v.y} width={v.w} height={v.h} rx="0.8" fill="#B48E67" />
+          <rect x={v.x + 1} y={v.y + 1} width={v.w - 2} height={v.h - 2} rx="0.5" fill="none" stroke="#C9A57E" strokeWidth="0.5" />
+          <rect x={v.x + 3} y={v.y + 3} width={v.w - 6} height={v.h - 6} fill="#FFFDF8" />
+          <text x={v.x + v.w / 2} y={v.y + 9.2} textAnchor="middle" fontSize="3.4" letterSpacing="1.2" fill="#6B5A4E">
+            理念
+          </text>
+          <text x={v.x + v.w / 2} y={v.y + 17.2} textAnchor="middle" fontSize="6.2" fontWeight="700" fill="#2F3A34" fontFamily="'Hiragino Mincho ProN','Yu Mincho','Noto Serif JP',serif">
+            感謝、誠実、分かち愛
+          </text>
+          <text x={v.x + v.w / 2} y={v.y + 23.6} textAnchor="middle" fontSize="4" fill="#38443E">
+            変化を楽しむ最高のチーム医療
+          </text>
+        </g>
+      )}
 
       {/* 南草津皮フ科（中央の大きな額） */}
       {show("clinic") && (<Frame id="clinic">

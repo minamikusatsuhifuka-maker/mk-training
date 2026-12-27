@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useGatedAccess } from "@/components/GatedNavLinks";
 import { ADMIN_ITEMS } from "@/lib/admin-items";
+import type { Duty } from "@/lib/role-board";
 
 type Row = { href: string; label: string; note?: string; badge?: number };
 
@@ -45,6 +46,22 @@ const roleHref = (href: string) => (href.startsWith("/admin/") ? `/my-roles/${hr
 export default function MyRolesPage() {
   const access = useGatedAccess();
   const [me, setMe] = useState<{ isAdmin: boolean; items: string[] } | null>(null);
+  // 第84便: みんなの担当・役割で、わたしが担当している業務
+  const [duties, setDuties] = useState<Row[]>([]);
+  useEffect(() => {
+    fetch("/api/role-board", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { duties?: Duty[]; me?: string } | null) => {
+        const mine = (j?.duties ?? []).filter((d) => d.members.some((m) => m.userId === j?.me));
+        setDuties(
+          mine.map((d) => {
+            const kind = d.members.find((m) => m.userId === j?.me)?.kind;
+            return { href: d.links[0]?.href ?? "/roles", label: `${kind === "sub" ? "（副）" : "（主）"}${d.name}`, note: [d.summary, d.consult && `相談先：${d.consult}`].filter(Boolean).join("　") };
+          })
+        );
+      })
+      .catch(() => {});
+  }, []);
   useEffect(() => {
     fetch("/api/admin/my-items", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
@@ -99,11 +116,18 @@ export default function MyRolesPage() {
               から行えます。
             </section>
           )}
+          <Card title="担当業務（みんなの担当・役割）" rows={duties} empty="いま登録されている担当業務はありません" />
           {!me.isAdmin && <Card title="院長・事務長から任された仕事" rows={delegated} empty="いま任されている仕事はありません" />}
           {growth.length > 0 && <Card title="人材育成・支援" rows={growth} />}
           {office.length > 0 && <Card title="院の事務" rows={office} />}
           <Card title="いつもの仕事" rows={daily} />
-          <p className="px-1 text-xs text-[#5F6B64]">月当番は、いまはありません。</p>
+          <p className="px-1 text-xs text-[#5F6B64]">
+            月当番は、いまはありません。スタッフ全員の担当は
+            <Link href="/roles" className="mx-1 underline underline-offset-2">
+              みんなの担当・役割
+            </Link>
+            で見られます。
+          </p>
         </>
       )}
     </div>

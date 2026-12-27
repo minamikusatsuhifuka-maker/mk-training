@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 
 import { GREETING, phaseOf } from "@/lib/day-phase";
+import { TodayQuote } from "@/components/home/TodayQuote";
 
 const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
 
@@ -37,6 +38,8 @@ export function HomeHeader() {
         <span className="font-semibold">感謝、誠実、分かち愛</span>
         <span className="mx-1.5 text-gray-400">｜</span>変化を楽しむ最高のチーム医療
       </p>
+      {/* 第84便: 今日の格言（登録済みの格言から毎日1件）。四方よしの一言はそのまま */}
+      <TodayQuote />
     </div>
   );
 }
