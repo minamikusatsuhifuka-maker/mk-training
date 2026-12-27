@@ -18,6 +18,8 @@ export type MascotCare = {
   feedTotal: number; // その月のおやつの合計
   petTotal: number; // その月のなでた合計（庭が育つのは1人1日1回まで）
   petters: string[]; // その日なでてくれた人の印（ハッシュ）
+  /** 第92便: みんなの街（月をまたいで育つ）。前の月までにたまった分。今月の分は feedTotal・petTotal から足す */
+  townCarry?: number;
 };
 
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
@@ -30,8 +32,9 @@ export function freshCare(ym: string, now: Date): MascotCare {
 export function normalizeCare(raw: unknown, ym: string, now: Date): MascotCare {
   if (!raw || typeof raw !== "object") return freshCare(ym, now);
   const o = raw as Record<string, unknown>;
-  if (o.ym !== ym) return freshCare(ym, now);
   const num = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) ? v : d);
+  // 第92便: 月が替わっても、街の育ち（前の月までの分）は引き継ぐ
+  if (o.ym !== ym) return { ...freshCare(ym, now), townCarry: num(o.townCarry, 0) + monthPoints(num(o.feedTotal, 0), num(o.petTotal, 0)) };
   const s = (v: unknown, d: string) => (typeof v === "string" ? v : d);
   return {
     ym,
@@ -44,7 +47,12 @@ export function normalizeCare(raw: unknown, ym: string, now: Date): MascotCare {
     feedTotal: num(o.feedTotal, 0),
     petTotal: num(o.petTotal, 0),
     petters: Array.isArray(o.petters) ? o.petters.filter((x): x is string => typeof x === "string").slice(0, 200) : [],
+    townCarry: num(o.townCarry, 0),
   };
+}
+
+function monthPoints(feedTotal: number, petTotal: number): number {
+  return Math.max(0, Math.round(feedTotal * 2 + petTotal));
 }
 
 /** 時間がたった分だけ、おなか・きげんを下げる（寝ている間はゆっくり） */
@@ -84,10 +92,12 @@ export function dots(n: number): string {
 
 // 第35便: みんなで育てる庭（その月の当番と育てる。月が変わると新しい庭）
 // おやつ1回＝2、なでる（1人1日1回まで数える）＝1。たまるほど芝生が広がり、花・木・家がふえる。
-export const GARDEN_STEPS = [0, 15, 40, 80, 140, 220, 320, 450, 600];
+// 第92便: 「みんなの街」。月をまたいで育つ（townCarry）。景色の絵は Lv.9 まで、そこから先は数字だけ伸びる
+export const GARDEN_STEPS = [0, 15, 40, 80, 140, 220, 320, 450, 600, 800, 1050, 1350, 1700, 2100, 2600, 3200];
+export const SCENE_MAX_LEVEL = 9;
 
-export function gardenOf(c: Pick<MascotCare, "feedTotal" | "petTotal">): { level: number; points: number; next: number | null } {
-  const points = Math.max(0, Math.round(c.feedTotal * 2 + c.petTotal));
+export function gardenOf(c: Pick<MascotCare, "feedTotal" | "petTotal"> & { townCarry?: number }): { level: number; points: number; next: number | null } {
+  const points = Math.max(0, Math.round(c.feedTotal * 2 + c.petTotal + (c.townCarry ?? 0)));
   let level = 1;
   for (let i = 0; i < GARDEN_STEPS.length; i++) if (points >= GARDEN_STEPS[i]) level = i + 1;
   const next = level < GARDEN_STEPS.length ? GARDEN_STEPS[level] - points : null;

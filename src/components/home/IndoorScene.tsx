@@ -23,8 +23,12 @@ function FlowerOnSideboard({ month, bouquet }: { month: number; bouquet: boolean
     // ふだん：グレーの陶器の花瓶に季節のお花（3輪＋葉）
     return (
       <g>
-        <path d="M80 111 L79 100 Q79 95 83 94 L89 94 Q93 95 93 100 L92 111 Z" fill="#C9C6C1" />
-        <path d="M83 94 Q86 92 89 94" fill="none" stroke="#B5B2AD" strokeWidth="0.6" />
+        {/* 第92便: グレージュのしずく形の陶器の花瓶（細い首・縦のうね・光のすじ） */}
+        <path d="M84 94 L84 97 Q78 100 78 105.5 Q78 111 86 111 Q94 111 94 105.5 Q94 100 88 97 L88 94 Z" fill="#BDB3A6" />
+        <path d="M84 97 Q86 98 88 97" fill="none" stroke="#B9B1A6" strokeWidth="0.5" />
+        <path d="M82 101 Q81 105 82.5 109 M86 98.5 L86 110.5 M90 101 Q91 105 89.5 109" fill="none" stroke="#A89E91" strokeWidth="0.35" />
+        <path d="M80.3 103 Q80 106 81.2 108.5" fill="none" stroke="#E7E2DA" strokeWidth="0.8" strokeLinecap="round" />
+        <ellipse cx="86" cy="94" rx="2.1" ry="0.6" fill="#B9B1A6" />
         <g stroke={f.leaf} strokeWidth="0.8" fill="none">
           <path d="M86 94 C85 86 82 80 80 76" />
           <path d="M86 94 C86 84 87 78 88 72" />

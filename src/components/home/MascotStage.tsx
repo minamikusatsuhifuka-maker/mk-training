@@ -11,17 +11,18 @@ import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { DogFace, PortalDog } from "@/components/portal-dog/PortalDog";
-import { dogLineOf, isClinicHoliday } from "@/lib/dog-rhythm";
+import { isClinicHoliday } from "@/lib/dog-rhythm";
+import { ALREADY_LINES, FEED_LINES, PET_LINES, dogMessageOf, pickReaction } from "@/lib/dog-messages";
 import { WALL_SPOTS } from "@/components/home/QualityWorldWall";
 import type { WallConfig } from "@/lib/quality-world";
 import type { BirthdayView } from "@/lib/flowers";
 import { dogDayOf } from "@/lib/portal-dog-days";
 import { DOG_AWAKE_W, SLEEP_POS, SceneStage, stagePos, usePortalScene } from "@/components/home/PortalScene";
-import { gardenOf, mascotMoodOf, type MascotCare, type MascotMood } from "@/lib/mascot-care";
+import { SCENE_MAX_LEVEL, gardenOf, mascotMoodOf, type MascotCare, type MascotMood } from "@/lib/mascot-care";
 import { jstTodayYmd } from "@/lib/library";
 import { loadTasks, type StaffTask } from "@/lib/staff-tasks";
 
-type CareView = MascotCare & { feedersToday?: number };
+type CareView = MascotCare & { feedersToday?: number; pettersToday?: number };
 type Ev = { title: string; start: string; allDay: boolean };
 
 
@@ -30,9 +31,9 @@ function daysLeft(today: string, due: string): number {
 }
 
 const MOOD_LINE: Record<MascotMood, string> = {
-  sleep: "お昼寝中……すやすや（13時半に起きるよ）",
+  sleep: "お昼寝中……すやすや",
   sulky: "さみしいな……なでてくれたら元気が出るかも",
-  hungry: "おなかがすいたなあ。おやつ、もらえるとうれしいな",
+  hungry: "おやつの時間かな？もらえるとうれしいな",
   happy: "みんなのおかげで、今日もごきげん！",
   normal: "今日もよろしくね！",
 };
@@ -56,6 +57,7 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
   const [sniffing, setSniffing] = useState(false);
   const [glad, setGlad] = useState(0);
   const [gladOn, setGladOn] = useState(false);
+  const [gladKind, setGladKind] = useState<"feed" | "pet">("pet");
   const [away, setAway] = useState(false); // トイレ中
   // 第80便: 上質世界の壁（管理画面で変えた中身）と、押した額
   const [wall, setWall] = useState<WallConfig | null>(null);
@@ -127,6 +129,7 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
   const mood: MascotMood = care ? mascotMoodOf(care, now) : "normal";
   const garden = gardenOf(care ?? { feedTotal: 0, petTotal: 0 });
   const sleeping = mood === "sleep";
+  const sceneLevel = Math.min(garden.level, SCENE_MAX_LEVEL);
   // 第74便: 時間帯・実際の天気・気温で、過ごす場所を変える（夜・雨・雪・寒い日・お昼寝は室内）
   // 第77便: 表紙と同じ決め方（PortalScene）
   const scene = usePortalScene(now, sleeping);
@@ -136,11 +139,11 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
   useEffect(() => {
     if (!care) return;
     try {
-      localStorage.setItem("portal_garden_level", String(garden.level));
+      localStorage.setItem("portal_garden_level", String(sceneLevel));
     } catch {
       /* 保存できない端末では、表紙は既定の庭 */
     }
-  }, [care, garden.level]);
+  }, [care, sceneLevel]);
 
   // 歩く（寝ている・トイレ中・動きを減らす設定のときは歩かない）
   useEffect(() => {
@@ -211,7 +214,9 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
     if (word) out.push(word);
     // 第76便: 21時からは「おやすみなさい」
     // 第86便: 生活リズムのひとこと（お昼寝・夜・朝・お出迎え・午後・くつろぎ。休診日は休日らしく）
-    if (sleeping) return [...out, dogLineOf(new Date())];
+    const talk = (turn: number) =>
+      dogMessageOf(now, { sky: scene.sky, season: scene.season, cold: scene.cold, feeders: care?.feedersToday, petters: care?.pettersToday, turn });
+    if (sleeping) return [...out, talk(0)];
     if (events && events.length > 0) {
       const timed = events.filter((e) => !e.allDay);
       out.push(
@@ -224,9 +229,12 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
     if (overdue > 0) out.push(`期限が過ぎたタスクが${overdue}件あるよ。みんなで確かめよう`);
     const soon = deadlines.find((d) => d.left >= 0);
     if (soon) out.push(soon.left === 0 ? `「${soon.title}」は今日までだよ！` : `「${soon.title}」は、あと${soon.left}日だよ`);
-    out.push(mood === "normal" ? dogLineOf(new Date()) : MOOD_LINE[mood]);
+    // 第92便: 時間帯・季節・天気・お世話の様子のひとことを2つ（押すたびに言い方が変わる）
+    out.push(mood === "normal" || mood === "happy" ? talk(0) : MOOD_LINE[mood]);
+    out.push(talk(1));
+    if (mood === "happy") out.push(MOOD_LINE.happy);
     return out;
-  }, [events, deadlines, mood, sleeping, today, todayWord?.text, todayWord?.author, bday]);
+  }, [events, deadlines, mood, sleeping, today, todayWord?.text, todayWord?.author, bday, now, scene.sky, scene.season, scene.cold, care?.feedersToday, care?.pettersToday]);
 
   const said = reaction || lines[lineIdx % lines.length] || MOOD_LINE.normal;
 
@@ -247,13 +255,14 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
         const res = j?.result;
         setReaction(
           res === "fed"
-            ? "わあ、おいしい！ありがとう！庭が少し育ったよ"
+            ? pickReaction(FEED_LINES)
             : res === "already"
-              ? "今日はもうもらったよ。また明日ね！"
+              ? pickReaction(ALREADY_LINES)
               : res === "sleeping"
                 ? "むにゃむにゃ……（寝ているみたい）"
-                : "えへへ、うれしいな"
+                : pickReaction(PET_LINES)
         );
+        setGladKind(action);
         if (res !== "sleeping") {
           setJump((n) => n + 1);
           setGlad((n) => n + 1);
@@ -279,7 +288,7 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
       {/* マスコットの舞台 */}
       {/* 第77便: ひとことは景色の上の帯に出す（チワワ・家具・街への入口に重ならない） */}
       <div className="overflow-hidden rounded-2xl border border-[#CCD8CA] bg-white">
-      <div className="flex items-start gap-2 border-b border-[#E3DED6] px-3 py-2">
+      <div className="flex h-[3.4rem] items-center gap-2 border-b border-[#E3DED6] px-3">
         <button
           type="button"
           onClick={() => {
@@ -287,12 +296,17 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
             setLineIdx((i) => i + 1);
             if (!sleeping) setJump((n) => n + 1);
           }}
-          className="min-w-0 flex-1 text-left text-sm text-gray-800"
+          className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm leading-snug text-[#2F3A34]"
           aria-live="polite"
           title="押すと次のひとこと"
         >
-          <DogFace size={26} mood={sleeping ? "sleepy" : "idle"} />{" "}
-          {away ? "ちょっとトイレにいってくるね……すぐ戻るよ！" : said}
+          <span className="shrink-0">
+            <DogFace size={26} mood={sleeping ? "sleepy" : gladOn ? "happy" : "idle"} />
+          </span>
+          {/* 第92便: 長さで部屋の大きさが変わらないよう、2行まで（全文は title で読める） */}
+          <span className="line-clamp-2 min-w-0" title={away ? undefined : said}>
+            {away ? "ちょっとトイレにいってくるね……すぐ戻るよ！" : said}
+          </span>
         </button>
         {/* 第72便: 街への入口（街の専用画面は準備中） */}
         <span className="shrink-0 rounded-full border border-[#E3DED6] bg-[#F7F5F0] px-2 py-0.5 text-[11px] text-gray-600" title="街の専用画面は準備中です">
@@ -301,7 +315,7 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
       </div>
       <div className="relative overflow-hidden bg-[#EFF3EE]" style={{ aspectRatio: "400 / 260", width: "100%" }}>
         {/* 第35便: みんなで育てる庭／室内は暖炉の部屋。第78便: 景色とチワワは同じ舞台の割合で置く（画面の大きさでずれない） */}
-        <SceneStage scene={scene} level={garden.level} wall={{ wishes: wall?.wishes ?? [], hidden: (wall?.items ?? []).filter((i) => i.hidden).map((i) => i.id), bouquet: bday?.bouquet === true }}>
+        <SceneStage scene={scene} level={sceneLevel} wall={{ wishes: wall?.wishes ?? [], hidden: (wall?.items ?? []).filter((i) => i.hidden).map((i) => i.id), bouquet: bday?.bouquet === true }}>
         {/* 第79便→第80便: 上質世界の壁の額を押すと、題名・ひとことと関係する画面への入口（室内のときだけ） */}
         {scene.indoor &&
           WALL_SPOTS.filter((w) => !wall?.items.find((i) => i.id === w.id)?.hidden).map((w) => {
@@ -328,7 +342,20 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
             className="focus:outline-none"
             style={onBed ? SLEEP_POS : { ...stagePos(60 + x * 4, 8, DOG_AWAKE_W), transition: "left 2.4s ease-in-out" }}
           >
-            <div style={{ transform: faceLeft ? "scaleX(-1)" : undefined, filter: mood === "sulky" ? "grayscale(0.3)" : undefined }}>
+            {/* 第92便: お世話されたら、ハート（なでる）やクッキーのかけら（おやつ）がふわっと出て、ぴょんと跳ねる */}
+            {gladOn && (
+              <span aria-hidden className="pointer-events-none absolute inset-x-0 -top-2 flex justify-center gap-1 text-[clamp(10px,2.2cqw,16px)]">
+                {(gladKind === "feed" ? ["🍪", "♡", "🍪"] : ["♡", "♡", "♡"]).map((c, i) => (
+                  <span key={i} className="motion-safe:animate-[dogHeart_1.6s_ease-out_forwards] text-[#C27C7B]" style={{ animationDelay: `${i * 0.18}s` }}>
+                    {c}
+                  </span>
+                ))}
+              </span>
+            )}
+            <div
+              className={gladOn ? "motion-safe:animate-[dogHop_0.5s_ease-out_2]" : undefined}
+              style={{ transform: faceLeft ? "scaleX(-1)" : undefined, filter: mood === "sulky" ? "grayscale(0.3)" : undefined }}
+            >
               <PortalDog
                 key={glad}
                 fill
@@ -369,40 +396,40 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
       </div>
       </div>
 
-      {/* お世話 */}
+      {/* お世話（第92便: 2つのボタンを同じ形に。おやつ＝丸いクッキー、ごきげん＝ハート。みんなの街は月をまたいで育つ） */}
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button
           type="button"
           disabled={busy || fedToday || sleeping || away}
           onClick={() => act("feed")}
-          className="min-h-[44px] rounded-full bg-[#5F735D] px-4 text-sm font-medium text-white hover:bg-[#4F614D] disabled:opacity-50"
+          className="min-h-[44px] rounded-full border border-[#CCD8CA] bg-white px-4 text-sm font-medium text-[#3C4F3D] hover:bg-[#EFF3EE] disabled:opacity-50"
         >
           <span className="inline-flex items-center gap-1.5">
-            <Biscuit filled /> {fedToday ? "今日のおやつはあげたよ" : "おやつをあげる"}
+            <Cookie filled /> {fedToday ? "おやつはあげたよ" : "おやつをあげる"}
           </span>
         </button>
         <button
           type="button"
           disabled={busy || away}
           onClick={() => act("pet")}
-          className="min-h-[44px] rounded-full border border-[#CCD8CA] bg-white px-4 text-sm text-[#3C4F3D] hover:bg-[#EFF3EE] disabled:opacity-50"
+          className="min-h-[44px] rounded-full border border-[#CCD8CA] bg-white px-4 text-sm font-medium text-[#3C4F3D] hover:bg-[#EFF3EE] disabled:opacity-50"
         >
           <span className="inline-flex items-center gap-1.5">
-            <Heart filled={false} /> なでる
+            <Heart filled /> なでる
           </span>
         </button>
         {care && (
           <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#3C4F3D]">
-            <CareMeter label="おなか" value={care.fullness} kind="biscuit" />
+            <CareMeter label="おやつ" value={care.fullness} kind="cookie" />
             <CareMeter label="ごきげん" value={care.mood} kind="heart" />
           </span>
         )}
         {care && (
           <span
             className="text-xs text-[#3C4F3D]"
-            title={`みんなの庭 レベル${garden.level}${garden.next !== null ? `（次のレベルまで あと${garden.next}）` : "（いちばん大きな庭）"}。おやつ・なでるで育ちます`}
+            title={`みんなの街 レベル${garden.level}${garden.next !== null ? `（次のレベルまで あと${garden.next}）` : ""}。みんなのおやつ・なでるで、お庭・お花・木・建物が少しずつ増えていきます`}
           >
-            🌱 庭 Lv.{garden.level}
+            🏘 みんなの街 Lv.{garden.level}
           </span>
         )}
       </div>
@@ -452,28 +479,28 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
   );
 }
 
-// 第74便: おなか＝ビスケット・ごきげん＝ハート。満たされた分は塗りつぶし、まだの分は輪郭だけ（色だけに頼らない）
-function Biscuit({ filled }: { filled: boolean }) {
+// 第92便: おやつ＝丸いクッキー・ごきげん＝ハート。満たされた分は色つき、まだの分は薄い輪郭だけ（色だけに頼らない）
+function Cookie({ filled }: { filled: boolean }) {
   return (
     <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
-      <rect x="2" y="3" width="16" height="14" rx="4" fill={filled ? "#C2A27A" : "none"} stroke="#8C6E58" strokeWidth="1.6" />
-      {filled && [[7, 8], [13, 8], [10, 12.5]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.1" fill="#8C6E58" />)}
+      <circle cx="10" cy="10" r="7.6" fill={filled ? "#D8B48A" : "none"} stroke={filled ? "#A9805C" : "#D5C7B6"} strokeWidth="1.5" />
+      {filled && [[7, 7.5], [12.5, 7], [8.5, 12.5], [13, 12]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.15" fill="#7A5A43" />)}
     </svg>
   );
 }
 function Heart({ filled }: { filled: boolean }) {
   return (
     <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
-      <path d="M10 17 C3 12 1.5 9 1.5 6.5 A4 4 0 0 1 10 5 A4 4 0 0 1 18.5 6.5 C18.5 9 17 12 10 17 Z" fill={filled ? "#C27C7B" : "none"} stroke="#9E5F5E" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M10 17 C3 12 1.5 9 1.5 6.5 A4 4 0 0 1 10 5 A4 4 0 0 1 18.5 6.5 C18.5 9 17 12 10 17 Z" fill={filled ? "#C27C7B" : "none"} stroke={filled ? "#9E5F5E" : "#DDC3C2"} strokeWidth="1.6" strokeLinejoin="round" />
     </svg>
   );
 }
-function CareMeter({ label, value, kind }: { label: string; value: number; kind: "biscuit" | "heart" }) {
+function CareMeter({ label, value, kind }: { label: string; value: number; kind: "cookie" | "heart" }) {
   const k = Math.max(0, Math.min(5, Math.round(value / 20)));
   return (
     <span className="inline-flex items-center gap-1" aria-label={`${label} 5つのうち${k}つ`}>
       <span className="mr-0.5">{label}</span>
-      {Array.from({ length: 5 }, (_, i) => (kind === "biscuit" ? <Biscuit key={i} filled={i < k} /> : <Heart key={i} filled={i < k} />))}
+      {Array.from({ length: 5 }, (_, i) => (kind === "cookie" ? <Cookie key={i} filled={i < k} /> : <Heart key={i} filled={i < k} />))}
     </span>
   );
 }

@@ -33,7 +33,7 @@ export async function GET() {
   const now = new Date();
   const care = await load(now);
   const fedToday = care.feeders.includes(markOf(gate.user.id, care.feedDay));
-  return NextResponse.json({ care: { ...care, feeders: [], petters: [], feedersToday: care.feeders.length }, fedToday }, { headers: NO_STORE });
+  return NextResponse.json({ care: { ...care, feeders: [], petters: [], feedersToday: care.feeders.length, pettersToday: care.petters.length }, fedToday }, { headers: NO_STORE });
 }
 
 export async function POST(req: Request) {
@@ -86,7 +86,7 @@ export async function POST(req: Request) {
     await serverPutContentRow(MASCOT_CARE_KEY, "portal", care, "mascot-care");
   }
   return NextResponse.json(
-    { care: { ...care, feeders: [], petters: [], feedersToday: care.feeders.length }, fedToday: care.feeders.includes(mark), result },
+    { care: { ...care, feeders: [], petters: [], feedersToday: care.feeders.length, pettersToday: care.petters.length }, fedToday: care.feeders.includes(mark), result },
     { headers: NO_STORE }
   );
 }
