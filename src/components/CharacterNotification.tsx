@@ -769,8 +769,8 @@ export function CharacterSVG({
     happa: (
       <svg width={size} height={size} viewBox="0 0 100 100">
         {/* まんまるボディに大きな葉っぱ1枚（ふたば=双葉+植木鉢 と差別化） */}
-        <path d="M50 40 Q50 34 53 30" stroke="#1D9E75" strokeWidth="3" fill="none" strokeLinecap="round" />
-        <path d="M52 34 C55 14 72 8 82 15 C80 30 66 40 53 36 Z" fill="#1D9E75" />
+        <path d="M50 40 Q50 34 53 30" stroke="#56705A" strokeWidth="3" fill="none" strokeLinecap="round" />
+        <path d="M52 34 C55 14 72 8 82 15 C80 30 66 40 53 36 Z" fill="#56705A" />
         <path d="M56 32 Q66 23 77 18" stroke="#7FCBAF" strokeWidth="1.8" fill="none" strokeLinecap="round" />
         {/* まんまるのからだ（ミントグリーン） */}
         <circle cx="50" cy="63" r="26" fill="#D7EFE3" />
@@ -824,8 +824,8 @@ export function CharacterSVG({
         <path d="M47 64.5 Q50 67 53 64.5" stroke="#544434" strokeWidth="1.8" fill="none" strokeLinecap="round" />
         <circle cx="33" cy="61" r="4.5" fill="#F5B8BF" opacity="0.8" />
         <circle cx="67" cy="61" r="4.5" fill="#F5B8BF" opacity="0.8" />
-        <path d="M28 76 Q50 86 72 76 L72 82 Q50 92 28 82 Z" fill="#1D9E75" />
-        <rect x="60" y="78" width="9" height="14" rx="4" fill="#1D9E75" />
+        <path d="M28 76 Q50 86 72 76 L72 82 Q50 92 28 82 Z" fill="#56705A" />
+        <rect x="60" y="78" width="9" height="14" rx="4" fill="#56705A" />
       </svg>
     ),
     azaran: (

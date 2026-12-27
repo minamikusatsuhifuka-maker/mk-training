@@ -85,45 +85,62 @@
   --shadow-2xl: 0 28px 56px -16px rgb(23 60 48 / 0.20);
 }
 
+/* 第79便: 全画面の色をくすみカラーに統一（アイボリー・セージグリーン・ピンクブラウン・グレージュ・ダスティブルー）。
+   画面じゅうで使っている teal（青緑）の色を、同じ濃さのセージグリーンに置き換える。
+   白い文字をのせる 600 以上は、文字と背景の差（コントラスト比）4.5 以上。緊急・警報の赤・橙はそのまま（通常の配色と区別） */
+@theme {
+  --color-teal-50: #F3F6F1;
+  --color-teal-100: #E6ECE3;
+  --color-teal-200: #CCD8CA;
+  --color-teal-300: #AFC1AD;
+  --color-teal-400: #8FA88E;
+  --color-teal-500: #728E72;
+  --color-teal-600: #56705A;
+  --color-teal-700: #4E6650;
+  --color-teal-800: #3F5442;
+  --color-teal-900: #33443A;
+  --color-teal-950: #26332B;
+}
+
 :root {
   /* 139: フォント切替（FontSwitcher・html[data-font] で上書き） */
   --app-font: var(--font-noto-sans-jp);
   /* 139: 下地はミント寄りのやわらかいクリーム・文字は黒基調（WCAG AA担保） */
-  --background: #fafcfa;
-  --foreground: #1f2937;
+  --background: #FAF8F4;
+  --foreground: #2F3A34;
   --card: oklch(1 0 0);
-  --card-foreground: #1f2937;
+  --card-foreground: #2F3A34;
   --popover: oklch(1 0 0);
-  --popover-foreground: #1f2937;
-  --primary: #1D9E75;
+  --popover-foreground: #2F3A34;
+  --primary: #56705A;
   --primary-foreground: #ffffff;
-  --secondary: #f0f6f2;
-  --secondary-foreground: #1f2937;
-  --muted: #f0f6f2;
-  --muted-foreground: #4b5563;
-  --accent: #e9f4ee;
-  --accent-foreground: #1f2937;
+  --secondary: #F3F0EA;
+  --secondary-foreground: #2F3A34;
+  --muted: #F3F0EA;
+  --muted-foreground: #4F5A54;
+  --accent: #EEF2EC;
+  --accent-foreground: #2F3A34;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: #dee9e3;
-  --input: #dee9e3;
-  --ring: #1D9E75;
-  --chart-1: #1D9E75;
-  --chart-2: #16a085;
+  --border: #E5DFD6;
+  --input: #DDD6CB;
+  --ring: #789480;
+  --chart-1: #56705A;
+  --chart-2: #8198AD;
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.75rem;
-  --sidebar: #f3f8f5;
-  --sidebar-foreground: #1f2937;
-  --sidebar-primary: #1D9E75;
+  --sidebar: #F6F3EE;
+  --sidebar-foreground: #2F3A34;
+  --sidebar-primary: #56705A;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e6f7f1;
-  --sidebar-accent-foreground: #145f48;
-  --sidebar-border: #dee9e3;
-  --sidebar-ring: #1D9E75;
-  --teal: #1D9E75;
+  --sidebar-accent: #EEF2EC;
+  --sidebar-accent-foreground: #3F5442;
+  --sidebar-border: #E5DFD6;
+  --sidebar-ring: #789480;
+  --teal: #56705A;
   --teal-foreground: #ffffff;
-  --teal-light: #e6f7f1;
+  --teal-light: #EEF2EC;
 }
 
 /* 139: フォント切替（layout.tsx の初期化スクリプトが data-font を設定。271: Cookie mk_font → 端末の控え の順） */
