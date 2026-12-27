@@ -76,11 +76,13 @@ function Person({
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
       {style === "long" && <path d="M-4.4 1 Q-5 8 -3.6 9 L3.6 9 Q5 8 4.4 1 Z" fill={hair} />}
-      <path d="M-5.2 15 Q-5.2 7 0 7 Q5.2 7 5.2 15 Z" fill={coat ? "#FBFBF8" : uniform ? "#2F3445" : body} stroke={coat ? "#D8D2C8" : "none"} strokeWidth="0.4" />
+      {/* 第99便: かわいく — 頭を大きめ・体は小さく丸く、ユニフォームはやわらかい紺 */}
+      <path d="M-4.6 15 Q-4.8 8.2 0 8 Q4.8 8.2 4.6 15 Z" fill={coat ? "#FBFBF8" : uniform ? "#4A5573" : body} stroke={coat ? "#D8D2C8" : "none"} strokeWidth="0.4" />
       {tie && <path d="M0 7.6 L-0.8 9 L0 13 L0.8 9 Z" fill="#6F86A0" />}
-      {uniform && <path d="M-2 7.4 L-3.2 15 M2 7.4 L3.2 15" stroke="#F4F2EE" strokeWidth="0.55" />}
+      {uniform && <path d="M-1.6 8.2 L0 10 L1.6 8.2" stroke="#F4F2EE" strokeWidth="0.55" fill="none" strokeLinecap="round" />}
       {coat && <path d="M-1.2 7.4 L0 10 L1.2 7.4 M-2.2 8 Q-2.6 11 0 12 Q2.6 11 2.2 8" stroke="#8198AD" strokeWidth="0.5" fill="none" />}
-      <circle cx="0" cy="2.6" r="3.6" fill="#F3DCCB" />
+      <g transform="translate(0 3) scale(1.16) translate(0 -3)">
+      <circle cx="0" cy="2.6" r="3.6" fill="#F6E0CF" />
       {style === "bun" && <circle cx="0" cy="-1.8" r="1.8" fill={hair} />}
       {style === "pony" && <path d="M3.2 0.6 Q6 2 4.6 5.4 Q4 3 3 2.2 Z" fill={hair} />}
       {style === "twin" && (
@@ -104,12 +106,15 @@ function Person({
           <line x1="-0.3" y1="2.7" x2="0.3" y2="2.7" />
         </g>
       )}
-      {/* 目と笑った口・ほお */}
-      <circle cx="-1.3" cy="2.7" r="0.42" fill="#3F3530" />
-      <circle cx="1.3" cy="2.7" r="0.42" fill="#3F3530" />
-      <path d="M-1 4.1 Q0 5 1 4.1" stroke="#B86B60" strokeWidth="0.45" fill="none" strokeLinecap="round" />
-      <circle cx="-2.3" cy="3.9" r="0.6" fill="#EBAFA4" opacity="0.7" />
-      <circle cx="2.3" cy="3.9" r="0.6" fill="#EBAFA4" opacity="0.7" />
+      {/* 目（光の点つき）・にっこり開いた口・ほお */}
+      <circle cx="-1.3" cy="2.8" r="0.52" fill="#3F3530" />
+      <circle cx="1.3" cy="2.8" r="0.52" fill="#3F3530" />
+      <circle cx="-1.12" cy="2.6" r="0.17" fill="#FFFFFF" />
+      <circle cx="1.48" cy="2.6" r="0.17" fill="#FFFFFF" />
+      <path d="M-0.9 4.15 Q0 5.3 0.9 4.15 Z" fill="#D9827C" />
+      <circle cx="-2.35" cy="3.95" r="0.75" fill="#F2A7A0" opacity="0.8" />
+      <circle cx="2.35" cy="3.95" r="0.75" fill="#F2A7A0" opacity="0.8" />
+      </g>
     </g>
   );
 }
@@ -270,7 +275,17 @@ export function QualityWorldWall({ wishes, hidden = [] }: { wishes?: string[]; h
 
       {/* 大切な仲間（院長・女性医師・スタッフ10名の12名） */}
       {show("staff") && (<Frame id="staff">
-        <rect x={st.x + 2} y={st.y + 2} width={st.w - 4} height={st.h - 4} fill="#EEF2EC" />
+        {/* 第99便: 写真の背景をやさしいグラデーションに、小さなハートときらきら */}
+        <defs>
+          <linearGradient id="staffBg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#FBEFEF" />
+            <stop offset="1" stopColor="#EAF1EA" />
+          </linearGradient>
+        </defs>
+        <rect x={st.x + 2} y={st.y + 2} width={st.w - 4} height={st.h - 4} fill="url(#staffBg)" />
+        {[[6, 6, "#E8A6A6"], [st.w - 7, 7, "#E8B98A"], [st.w / 2, 4.5, "#E8A6A6"]].map(([dx, dy, c], i) => (
+          <path key={`h${i}`} transform={`translate(${st.x + (dx as number)} ${st.y + (dy as number)}) scale(0.5)`} d="M0 2 C-3 0 -3 -2.4 -1.4 -2.6 C-0.6 -2.7 0 -2 0 -1.4 C0 -2 0.6 -2.7 1.4 -2.6 C3 -2.4 3 0 0 2 Z" fill={c as string} opacity="0.8" />
+        ))}
         {/* 第82便: 当院のユニフォーム（紺のスクラブ）・ベージュのジャケット1名・白衣の女性医師1名。写真ではなくイラスト */}
         {[
           { hair: "#2E2724", style: "pony", glasses: true },

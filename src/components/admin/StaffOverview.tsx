@@ -81,13 +81,17 @@ export function StaffOverview({ userId }: { userId: string }) {
   const overdue = myTasks.filter((t) => bucketOf(t, now) === "overdue").length;
 
   if (members === null) return <p className="text-sm text-[#5F6B64]">読み込み中…</p>;
+  // 第99便: 名簿とつながっていない人（名前の食い違いなど）でも、ポートフォリオはそのまま開く
   if (!m)
     return (
-      <div className="space-y-3">
-        <p className="text-sm text-[#38443E]">このスタッフは名簿で見つかりませんでした。</p>
-        <Link href="/admin/staff-members" className="text-sm text-[#56705A] underline">
-          ← スタッフ管理へ
-        </Link>
+      <div className="max-w-5xl space-y-3">
+        <StaffAdminTabs />
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          この人は名簿とつながっていないため、まとめは出せません（名簿の名前と本人のプロフィール名をそろえると出ます）。
+        </p>
+        <div className="rounded-xl border border-[#E3DED6] bg-white">
+          <StaffGrowthDetail key={userId} userId={userId} />
+        </div>
       </div>
     );
 

@@ -62,7 +62,7 @@ const SEARCH_WORDS: Record<string, string> = {
 const norm = (v: string) => v.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
 
 // 第98便: 担当・役割管理のタブに入れた「任せる機能・育成の担当」も、メニューでは「みんなの担当・役割」にまとめる
-const IN_STAFF_HUB = new Set(["x:staff-contacts", "x:staff-contacts-settings", "staff-accounts", "profile-fields", "delegation"]);
+const IN_STAFF_HUB = new Set(["x:staff-contacts", "x:staff-contacts-settings", "staff-accounts", "profile-fields", "delegation", "x:staff-growth"]);
 
 export function AdminShell({
   children,
