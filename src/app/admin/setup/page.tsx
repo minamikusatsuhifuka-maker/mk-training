@@ -34,9 +34,13 @@ const SECTIONS: { title: string; lead: string; tone: string; cards: Card[] }[] =
     tone: "border-slate-200 bg-slate-50",
     cards: [
       { href: "/admin/admin-menu", title: "🗂 管理画面のメニューの並び", desc: "この画面の左のメニューのグループと順番" },
-      { href: "/admin/delegation", title: "🔑 任せる機能・育成の担当", desc: "管理画面のどの項目を、だれに任せるか" },
+      { href: "/admin/assignments", title: "🔑 任せること", desc: "だれに何を任せるか（見る・任せる・外すをここ1つで）" },
       { href: "/admin/settings", title: "⚙️ AI設定", desc: "AIのプロバイダとモデル" },
       { href: "/admin/test-seed", title: "🧪 検証用データ", desc: "テスト花子・テスト次郎と架空データ" },
+      // 第106便: 左メニューの「システム設定」はこのまとめ1つにしたので、ここに全部を置く
+      { href: "/admin/terminals", title: "🖥 院内端末", desc: "共用端末のPINログインと自動ログアウト" },
+      { href: "/admin/delete-password", title: "🗑 削除用パスワード", desc: "大切なデータを消すときの確認" },
+      { href: "/admin/changelog", title: "📝 更新履歴", desc: "STAFF PORTAL の変更の記録" },
     ],
   },
 ];

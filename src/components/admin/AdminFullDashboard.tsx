@@ -37,7 +37,7 @@ export function AdminFullDashboard() {
 
       <details className="rounded-xl border border-[#E3DED6] bg-white">
         <summary className="cursor-pointer select-none px-4 py-3 text-sm font-medium text-[#38443E]">
-          📈 院の動き（画面の使われ方・毎朝の自動処理）
+          📈 使われ方と見直し候補・毎朝の自動処理
         </summary>
         <div className="space-y-4 px-4 pb-4">
           <UsageCard />

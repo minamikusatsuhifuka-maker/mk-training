@@ -207,17 +207,18 @@ function AddPanel({
   const [text, setText] = useState("");
   const [due, setDue] = useState("");
   const [picked, setPicked] = useState<string[]>(karteIds);
+  const [find, setFind] = useState("");
+  const match = (t: string) => !find.trim() || t.includes(find.trim());
   const has = (k: GrantKind, ref: string) => person.grants.some((g) => g.kind === k && g.ref === ref);
-  const icons: Record<GrantKind, string> = { duty: "🧑‍💼", note: "📝", item: "🔑", karte: "🌱", access: "👁" };
   const row = "flex w-full items-center gap-2 rounded-lg border border-[#EEEAE3] px-3 py-2 text-left text-sm hover:bg-[#FAF8F4] min-h-[44px]";
 
   return (
     <div className="mt-3 rounded-xl border border-[#C9D6C6] bg-[#F7F9F6] p-3" data-assign-add>
       <div className="mb-2 flex items-center gap-2">
-        <p className="flex-1 text-sm font-semibold text-[#2F3A34]">{kind ? `② ${KIND_LABEL[kind].title}を選ぶ` : `① ${person.name}さんに、何を任せますか`}</p>
+        <p className="flex-1 text-sm font-semibold text-[#2F3A34]">{kind ? `${KIND_LABEL[kind].title}を選ぶ` : `${person.name}さんに任せること（押すだけで任せます）`}</p>
         {kind && (
           <button type="button" onClick={() => setKind(null)} className="min-h-[36px] rounded px-2 text-xs text-[#56705A] underline">
-            ← 種類に戻る
+            ← 一覧に戻る
           </button>
         )}
         <button type="button" onClick={onClose} aria-label="閉じる" className="h-9 w-9 rounded-lg text-[#5F6B64] hover:bg-[#ECE8E1]">
@@ -225,17 +226,67 @@ function AddPanel({
         </button>
       </div>
 
+      {/* 第106便: クリックを最小に — 種類を選ばずに、すべての「任せられること」から1回押すだけで任せる */}
       {!kind && (
-        <div className="grid gap-2 sm:grid-cols-2">
-          {KIND_ORDER.map((k) => (
-            <button key={k} type="button" onClick={() => setKind(k)} className="flex min-h-[56px] items-center gap-3 rounded-lg border border-[#E3DED6] bg-white p-3 text-left hover:bg-[#FAF8F4]">
-              <span className="text-2xl" aria-hidden>{icons[k]}</span>
-              <span>
-                <span className="block text-sm font-semibold text-[#2F3A34]">{KIND_LABEL[k].title}</span>
-                <span className="block text-xs text-[#5F6B64]">{KIND_LABEL[k].desc}</span>
-              </span>
+        <div className="space-y-2">
+          <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="🔎 任せることを探す（例：年間計画、連絡先、面談）" aria-label="任せることを探す" className="min-h-[44px] w-full rounded-lg border border-[#DDD6CB] bg-white px-3 text-sm" autoFocus />
+          <div className="flex gap-2">
+            <input value={text} onChange={(e) => setText(e.target.value)} maxLength={120} placeholder="📝 そのつど任せること（例：年賀状の宛名の確認）" aria-label="その他の任せごと" className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-[#DDD6CB] bg-white px-3 text-sm" />
+            <input type="date" value={due} onChange={(e) => setDue(e.target.value)} aria-label="期限" className="min-h-[44px] w-36 rounded-lg border border-[#DDD6CB] bg-white px-2 text-sm" />
+            <button type="button" disabled={!text.trim()} onClick={() => void onPost({ op: "grant", kind: "note", text, due }, `${person.name}さんに「${text.trim()}」を任せました`)} className="min-h-[44px] rounded-lg bg-[#3F5442] px-4 text-sm font-semibold text-white disabled:opacity-40">
+              任せる
             </button>
-          ))}
+          </div>
+          <ul className="max-h-96 space-y-1 overflow-y-auto">
+            {catalog.duties.filter((d) => match(d.name)).map((d) => (
+              <li key={`d-${d.id}`} className="flex items-center gap-2 rounded-lg border border-[#EEEAE3] bg-white px-3 py-1.5">
+                <span aria-hidden>🧑‍💼</span>
+                <span className="min-w-0 flex-1 text-sm text-[#2F3A34]">
+                  {d.name} <span className={`ml-1 rounded-full px-1.5 text-[10px] ${KIND_LABEL.duty.cls}`}>担当業務</span>
+                </span>
+                {(["main", "sub"] as const).map((r) => (
+                  <button key={r} type="button" onClick={() => void onPost({ op: "grant", kind: "duty", ref: d.id, role: r }, `${person.name}さんを「${d.name}」の${r === "main" ? "主担当" : "副担当"}にしました`)} className="min-h-[40px] rounded-lg border border-[#C9D6C6] px-2.5 text-xs text-[#3F5442] hover:bg-[#E4ECE2]">
+                    {r === "main" ? "主" : "副"}
+                  </button>
+                ))}
+              </li>
+            ))}
+            {catalog.access.filter((a) => match(a.label + a.can)).map((a) => (
+              <li key={`a-${a.id}`}>
+                <button type="button" disabled={has("access", a.id)} onClick={() => void onPost({ op: "grant", kind: "access", ref: a.id }, `${person.name}さんに「${a.label}」を任せました`)} className={`${row} bg-white disabled:opacity-40`}>
+                  <span aria-hidden className="text-lg">{a.icon}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[#2F3A34]">{a.label} <span className={`ml-1 rounded-full px-1.5 text-[10px] ${KIND_LABEL.access.cls}`}>見られる記録</span></span>
+                    <span className="block text-xs text-[#5F6B64]">{a.can}</span>
+                  </span>
+                  <span className="shrink-0 text-xs text-[#56705A]">{has("access", a.id) ? "任せ済み" : "任せる"}</span>
+                </button>
+              </li>
+            ))}
+            {match("育成の担当 ポートフォリオ") && (
+              <li>
+                <button type="button" onClick={() => setKind("karte")} className={`${row} bg-white`}>
+                  <span aria-hidden className="text-lg">🌱</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[#2F3A34]">育成の担当 <span className={`ml-1 rounded-full px-1.5 text-[10px] ${KIND_LABEL.karte.cls}`}>育成の担当</span></span>
+                    <span className="block text-xs text-[#5F6B64]">支えるスタッフを選ぶ（ポートフォリオを見られる）</span>
+                  </span>
+                  <span className="shrink-0 text-xs text-[#56705A]">選ぶ →</span>
+                </button>
+              </li>
+            )}
+            {catalog.items.filter((it) => match(it.label + it.can)).map((it) => (
+              <li key={`i-${it.key}`}>
+                <button type="button" disabled={has("item", it.key)} onClick={() => void onPost({ op: "grant", kind: "item", ref: it.key }, `${person.name}さんに「${it.label}」を任せました`)} className={`${row} bg-white disabled:opacity-40`}>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[#2F3A34]">{it.label} <span className={`ml-1 rounded-full px-1.5 text-[10px] ${KIND_LABEL.item.cls}`}>管理画面</span></span>
+                    <span className="block text-xs text-[#5F6B64]">{it.can}</span>
+                  </span>
+                  <span className="shrink-0 text-xs text-[#56705A]">{has("item", it.key) ? "任せ済み" : "任せる"}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 

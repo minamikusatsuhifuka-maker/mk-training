@@ -656,3 +656,12 @@ g.pd-sniff { animation: pdFloat 1.2s ease-out infinite; }
   0%, 100% { transform: translate(0, 0) rotate(0deg); }
   50% { transform: translate(3px, -3px) rotate(-8deg); }
 }
+
+/* 第106便: 届いた紙飛行機が、開くまで画面の右上をふわりと飛ぶ */
+@keyframes planeFly {
+  0% { transform: translate(0, 0) rotate(-6deg); }
+  25% { transform: translate(-60px, 18px) rotate(4deg); }
+  50% { transform: translate(-120px, -6px) rotate(-10deg); }
+  75% { transform: translate(-50px, -22px) rotate(2deg); }
+  100% { transform: translate(0, 0) rotate(-6deg); }
+}

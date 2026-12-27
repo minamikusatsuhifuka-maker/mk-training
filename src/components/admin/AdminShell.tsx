@@ -64,7 +64,10 @@ const norm = (v: string) => v.normalize("NFKC").toLowerCase().replace(/\s+/g, ""
 // 第98便: 担当・役割管理のタブに入れた「任せる機能・育成の担当」も、メニューでは「みんなの担当・役割」にまとめる
 const IN_STAFF_HUB = new Set(["x:staff-contacts", "x:staff-contacts-settings", "staff-accounts", "profile-fields", "delegation", "role-board", "x:staff-growth",
   // 第103便: 人材育成のタブ（1on1の準備／成長の仕組み）に入れたもの。メニューには先頭の「1on1の日程」「成長の道しるべ」だけ
-  "presurvey-answers", "presurvey", "expert", "x:courses", "x:needs-overview", "x:needs-guide", "people-training"]);
+  "presurvey-answers", "presurvey", "expert", "x:courses", "x:needs-overview", "x:needs-guide", "people-training",
+  // 第106便: 知識・資料は「📚 知識・資料（一覧）」1つに。システム設定は下の「⚙ 設定のまとめ」1つに
+  "knowledge-system", "ai-background", "knowledge", "diseases", "drugs", "quiz", "contraindications", "interactions", "pregnancy", "biologics", "medical-fees", "counseling", "cosmetic", "skincare",
+  "nav", "publish", "font-default", "admin-menu", "terminals", "delete-password", "test-seed", "changelog"]);
 
 export function AdminShell({
   children,
@@ -331,7 +334,7 @@ export function AdminShell({
             <div className="space-y-1">{favItems.map(link)}</div>
           )}
         </div>}
-        {showAll && menu.groups.map((g) => (
+        {showAll && menu.groups.filter((g) => g.items.some((i) => !IN_STAFF_HUB.has(i.key))).map((g) => (
           <details
             key={g.id}
             open={isOpen(g.id)}

@@ -31,6 +31,8 @@ export const NEEDS_OVERVIEW_MENU_KEY = "x:needs-overview";
  * 名前と行き先は AdminShell と同じ（変えない）。
  */
 export const EXTRA_MENU_ITEMS: readonly { key: string; label: string; href: string }[] = [
+  // 第106便: 知識・資料の14画面をアイコンの一覧で
+  { key: "x:knowledge-hub", label: "📚 知識・資料（一覧）", href: "/admin/knowledge-hub" },
   // 第105便: だれに何を任せるかの入口（見る・任せる・外すをここ1つで）
   { key: "x:assignments", label: "🔑 任せること", href: "/admin/assignments" },
   { key: "x:member-notes", label: "📔 面談メモの設定（開ける人・取り込み）", href: "/member-notes" },
@@ -64,6 +66,7 @@ export const DEFAULT_PLACE_AFTER: Readonly<Record<string, string>> = {
   gifts: "task-categories",
   // 第105便: 保存済みの並びでも「みんなの担当・役割」の前後に出す
   "x:assignments": "delegation",
+  "x:knowledge-hub": "knowledge-system",
 };
 
 export type AdminMenuGroup = { id: string; label: string; items: string[] };
@@ -85,7 +88,7 @@ export const DEFAULT_ADMIN_MENU_GROUPS: readonly AdminMenuGroup[] = [
   {
     id: "g-knowledge",
     label: "📚 知識・資料管理",
-    items: ["knowledge-system", "ai-background", "knowledge", "diseases", "drugs", "quiz", "contraindications", "interactions", "pregnancy", "biologics", "medical-fees", "counseling", "cosmetic", "skincare"],
+    items: ["x:knowledge-hub", "knowledge-system", "ai-background", "knowledge", "diseases", "drugs", "quiz", "contraindications", "interactions", "pregnancy", "biologics", "medical-fees", "counseling", "cosmetic", "skincare"],
   },
   { id: "g-clinic", label: "🏥 経営・運営", items: ["gifts", "priority-matrix", "x:retro"] },
   { id: "g-culture", label: "💐 組織文化", items: ["flowers", "quality-world"] },

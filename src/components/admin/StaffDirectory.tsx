@@ -21,15 +21,17 @@ type Member = {
   survey?: { state: SurveyInputState };
   yearReview?: { core: number; coreTotal: number; comment: boolean };
   hasContact?: boolean;
+  /** 第106便: 🧪 デモ（検証用）アカウント。人数に数えない */
+  testSeed?: boolean;
 };
-type Filter = "now" | "away" | "left" | "all";
+type Filter = "now" | "away" | "left" | "demo" | "all";
 type Sort = "name" | "next" | "todo";
 /** 第101便: 対応すること。「だれが」するのかを分けて、文で出す（以前の名簿の書き方に近づける）。押すとその人のページの該当タブ */
 type Todo = { who: "admin" | "self"; text: string; view: string };
 const EMP: Record<string, { label: string; cls: string }> = {
   active: { label: "在職中", cls: "bg-[#E4ECE2] text-[#3F5442]" },
-  maternity: { label: "産休・育休", cls: "bg-pink-50 text-pink-800" },
-  leave: { label: "休職中", cls: "bg-amber-50 text-amber-800" },
+  maternity: { label: "🤱 産休・育休中", cls: "bg-pink-50 text-pink-800" },
+  leave: { label: "🌿 休職中", cls: "bg-amber-50 text-amber-800" },
   left: { label: "退職", cls: "bg-[#F1EEE8] text-[#5F6B64]" },
 };
 
@@ -74,6 +76,8 @@ export function StaffDirectory() {
     return list
       .filter((m) => {
         const e = m.employment ?? "active";
+        if (filter === "demo") return !!m.testSeed;
+        if (filter !== "all" && m.testSeed) return false; // デモはふだん出さない（人数にも数えない）
         if (filter === "now" && e !== "active") return false;
         if (filter === "away" && e !== "maternity" && e !== "leave") return false;
         if (filter === "left" && e !== "left") return false;
@@ -92,8 +96,11 @@ export function StaffDirectory() {
 
   const count = (f: Filter) =>
     (members ?? []).filter((m) => {
+      if (f === "demo") return !!m.testSeed;
+      if (f === "all") return true;
+      if (m.testSeed) return false;
       const e = m.employment ?? "active";
-      return f === "all" ? true : f === "now" ? e === "active" : f === "away" ? e === "maternity" || e === "leave" : e === "left";
+      return f === "now" ? e === "active" : f === "away" ? e === "maternity" || e === "leave" : e === "left";
     }).length;
   const href = (m: Member) => (m.userId ? `/admin/staff-members/${encodeURIComponent(m.userId)}` : null);
 
@@ -114,10 +121,10 @@ export function StaffDirectory() {
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
           {(
             [
-              { k: "now", icon: "👥", label: "在職中", n: count("now"), on: filter === "now" && !needOnly, act: () => { setFilter("now"); setNeedOnly(""); } },
-              { k: "week", icon: "🗓", label: "7日以内の1on1", n: (members ?? []).filter((m) => m.next && daysTo(m.next.date) >= 0 && daysTo(m.next.date) <= 7).length, on: sort === "next", act: () => { setSort("next"); setNeedOnly(""); } },
-              { k: "admin", icon: "✍️", label: "管理者がすること", n: (members ?? []).filter((m) => todo(m).some((t) => t.who === "admin")).length, on: needOnly === "admin", act: () => setNeedOnly(needOnly === "admin" ? "" : "admin") },
-              { k: "self", icon: "⏳", label: "本人にお願い中", n: (members ?? []).filter((m) => todo(m).some((t) => t.who === "self")).length, on: needOnly === "self", act: () => setNeedOnly(needOnly === "self" ? "" : "self") },
+              { k: "now", icon: "👥", label: `在職中${count("away") ? `（ほか休業中 ${count("away")}人）` : ""}`, n: count("now"), on: filter === "now" && !needOnly, act: () => { setFilter("now"); setNeedOnly(""); } },
+              { k: "week", icon: "🗓", label: "7日以内の1on1", n: (members ?? []).filter((m) => !m.testSeed && m.next && daysTo(m.next.date) >= 0 && daysTo(m.next.date) <= 7).length, on: sort === "next", act: () => { setSort("next"); setNeedOnly(""); } },
+              { k: "admin", icon: "✍️", label: "管理者がすること", n: (members ?? []).filter((m) => !m.testSeed && todo(m).some((t) => t.who === "admin")).length, on: needOnly === "admin", act: () => setNeedOnly(needOnly === "admin" ? "" : "admin") },
+              { k: "self", icon: "⏳", label: "本人にお願い中", n: (members ?? []).filter((m) => !m.testSeed && todo(m).some((t) => t.who === "self")).length, on: needOnly === "self", act: () => setNeedOnly(needOnly === "self" ? "" : "self") },
             ] as const
           ).map((c) => (
             <button
@@ -155,9 +162,10 @@ export function StaffDirectory() {
               ["now", "在職中"],
               ["away", "産休・育休・休職"],
               ["left", "退職"],
+              ["demo", "🧪 デモ"],
               ["all", "すべて"],
             ] as const
-          ).map(([k, l]) => (
+          ).filter(([k]) => k !== "demo" || count("demo") > 0).map(([k, l]) => (
             <button
               key={k}
               type="button"
@@ -225,6 +233,7 @@ export function StaffDirectory() {
                             {formatPersonName(m.name)} <span className="text-[11px] text-amber-700">（アカウント未連携）</span>
                           </span>
                         )}
+                        {m.testSeed && <span className="ml-1 rounded-full bg-violet-100 px-1.5 text-[10px] text-violet-900">🧪 デモ</span>}
                         {m.account === "disabled" && <span className="ml-1 text-[11px] text-[#8A938D]">🔒</span>}
                         </span>
                       </td>
@@ -256,7 +265,10 @@ export function StaffDirectory() {
                 <div className="rounded-xl border border-[#E3DED6] bg-white p-3">
                   <div className="flex items-center gap-2">
                     <Avatar name={m.name} />
-                    <span className="flex-1 font-medium text-[#2F3A34]">{formatPersonName(m.name)}</span>
+                    <span className="flex-1 font-medium text-[#2F3A34]">
+                      {formatPersonName(m.name)}
+                      {m.testSeed && <span className="ml-1 rounded-full bg-violet-100 px-1.5 text-[10px] text-violet-900">🧪 デモ</span>}
+                    </span>
                     <span className={`rounded-full px-2 py-0.5 text-[11px] ${e.cls}`}>{e.label}</span>
                     {h && <span className="text-[#8A938D]">›</span>}
                   </div>

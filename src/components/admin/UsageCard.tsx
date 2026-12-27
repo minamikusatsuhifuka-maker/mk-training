@@ -39,6 +39,8 @@ export function UsageCard() {
   const total = Object.values(data.counts).reduce((a, b) => a + b, 0);
   const top = topUsage(data.counts, 10);
   const unused = MASTER_ITEMS.filter((i) => i.href?.startsWith("/") && !data.counts[i.href]).map((i) => i.label);
+  // 第106便: 管理画面の見直し候補（今月まだ一度も開かれていない画面）
+  const adminUnused = [...ADMIN_ITEMS, ...EXTRA_MENU_ITEMS].filter((i, k, arr) => arr.findIndex((x) => x.href === i.href) === k && !data.counts[i.href]).map((i) => i.label);
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3" data-usage-card>
@@ -64,6 +66,13 @@ export function UsageCard() {
           <summary className="cursor-pointer select-none">今月まだ開かれていないスタッフ画面のメニュー（{unused.length}）</summary>
           <p className="mt-1 leading-relaxed">{unused.join("／")}</p>
         </details>
+      )}
+      {total > 0 && adminUnused.length > 0 && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-2 text-xs text-amber-900" data-usage-review>
+          <p className="font-semibold">🔎 見直し候補：今月まだ開かれていない管理画面（{adminUnused.length}）</p>
+          <p className="mt-1 leading-relaxed">{adminUnused.join("／")}</p>
+          <p className="mt-1 text-[11px]">1〜2か月続けて0回なら、タブの中へ移す・まとめる・休ませる（データは消さない）を検討します。</p>
+        </div>
       )}
     </section>
   );

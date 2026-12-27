@@ -44,6 +44,8 @@ export type RosterMemberView = {
   link: "open" | "unlinked" | "ambiguous" | "none";
   userId?: string;
   next?: { date: string; time: string; answered: boolean; state: string } | null;
+  /** 第106便: 🧪 検証用（デモ）アカウント。スタッフの人数には数えない */
+  testSeed?: boolean;
   /** 第2便：アカウントの状態（院長だけ）。disabled=無効化（退職の扱い・169-3-4） */
   account?: "active" | "disabled";
   /** 第2便：入職日 YYYY-MM-DD（院長だけ・スタッフ連絡先から。未登録は空） */
@@ -160,8 +162,10 @@ export async function GET() {
         const { data } = await adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 });
         const disabledIds = new Set<string>();
         const authIds = new Set<string>();
+        const testIds = new Set<string>();
         for (const u of data?.users ?? []) {
           authIds.add(u.id);
+          if ((u.app_metadata as Record<string, unknown> | null)?.test_seed === true) testIds.add(u.id);
           const until = (u as { banned_until?: string | null }).banned_until;
           if (until && !Number.isNaN(new Date(until).getTime()) && new Date(until).getTime() > now) {
             disabledIds.add(u.id);
@@ -169,6 +173,7 @@ export async function GET() {
         }
         for (const m of members) {
           if (m.userId) m.account = disabledIds.has(m.userId) ? "disabled" : "active";
+          if (m.userId && testIds.has(m.userId)) m.testSeed = true;
         }
         // 名簿（正規化名）に無いプロフィール登録者 ＝ 「一覧に出ないスタッフ」の主な原因
         const rosterKeys = new Set(matches.map((m) => normalizePersonName(m.name)));
