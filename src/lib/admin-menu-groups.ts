@@ -83,7 +83,7 @@ export const DEFAULT_ADMIN_MENU_GROUPS: readonly AdminMenuGroup[] = [
     label: "📚 知識・資料管理",
     items: ["knowledge-system", "ai-background", "knowledge", "diseases", "drugs", "quiz", "contraindications", "interactions", "pregnancy", "biologics", "medical-fees", "counseling", "cosmetic", "skincare"],
   },
-  { id: "g-clinic", label: "🏥 クリニック運営", items: ["gifts", "priority-matrix", "x:retro"] },
+  { id: "g-clinic", label: "🏥 経営・運営", items: ["gifts", "priority-matrix", "x:retro"] },
   { id: "g-culture", label: "💐 組織文化", items: ["flowers", "quality-world"] },
   { id: "g-ai", label: "✨ AI・自動化", items: ["ai-hub", "settings", "deep-research"] },
   { id: "g-settings", label: "⚙ システム設定", items: ["nav", "publish", "font-default", "admin-menu", "terminals", "delete-password", "test-seed", "changelog"] },

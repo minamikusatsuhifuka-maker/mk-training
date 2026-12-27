@@ -12,26 +12,27 @@ import { CronStatusCard } from "@/components/admin/CronStatusCard";
 import { AdminPurposeHub, ADMIN_PURPOSE_CARDS } from "@/components/admin/AdminPurposeHub";
 import { UsageCard } from "@/components/admin/UsageCard";
 import { AdminTodayCard } from "@/components/admin/AdminTodayCard";
+import { AdminRoutinesCard } from "@/components/admin/AdminRoutinesCard";
 
 export function AdminFullDashboard() {
   return (
     <div className="max-w-4xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-800">管理ダッシュボード</h1>
-        <p className="text-sm text-slate-600 mt-1">
-          やりたいことを下から選ぶか、左上の「🔎 メニューを探す」に言葉を入れてください（例：年賀状、1on1、公開）。
-        </p>
+        <h1 className="text-2xl font-bold text-[#2F3A34]">管理ダッシュボード</h1>
       </div>
 
       {/* 第33便③: 今日やること（院長の秘書）。いちばん上に */}
       <AdminTodayCard />
 
+      {/* 第91便: 毎日・毎週・月初・月末に確かめること */}
+      <AdminRoutinesCard />
+
       <AdminPurposeHub cards={ADMIN_PURPOSE_CARDS} />
 
       <PriorityFocusMini />
 
-      <details className="rounded-xl border border-slate-200 bg-white">
-        <summary className="cursor-pointer select-none px-4 py-3 text-sm font-medium text-slate-700">
+      <details className="rounded-xl border border-[#E3DED6] bg-white">
+        <summary className="cursor-pointer select-none px-4 py-3 text-sm font-medium text-[#38443E]">
           📈 院の動き（画面の使われ方・毎朝の自動処理）
         </summary>
         <div className="space-y-4 px-4 pb-4">

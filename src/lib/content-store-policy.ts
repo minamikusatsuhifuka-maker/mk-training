@@ -13,6 +13,8 @@
 
 // 完全一致で管理者のみ書き込み可
 const ADMIN_ONLY_KEYS = new Set<string>([
+  // 第91便: 管理業務の定期化（毎日・毎週・月初・月末の確認項目。院長・事務長だけ）
+  "admin_routines",
   // 第90便: お花の演出の設定（院長・事務長だけ）
   "flower_settings",
   // 第87便: AIアシスタントの設定（使う／使わない・ひな形。院長・事務長だけ）
@@ -105,6 +107,8 @@ const ADMIN_ONLY_CONTENT_KEYS = new Set<string>([
 // ログイン済みなら誰でも読める既定の扱い（読み取りは全キー一律）に置くと秘匿が崩れるため。
 // 読み書きは lib/menu-access-server.ts（service-role）と、それを使う管理者専用APIだけ。
 const SERVER_ONLY_KEYS = new Set<string>([
+  // 第91便: 管理業務の定期化（読み書きは /api/admin/routines だけ）
+  "admin_routines",
   "menu_access",
   // 第88便: AIの予算・上限の設定（読み書きは /api/admin/ai-assistant とサーバーの判定だけ）
   "ai_budget_settings",

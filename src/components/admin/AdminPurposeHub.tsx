@@ -32,7 +32,7 @@ const SHARE_STYLE: Record<PurposeShare, { border: string; tag: string; tagCls: s
   admin: {
     border: "border-l-slate-400",
     tag: "🔒 管理者だけ（本人も見られません）",
-    tagCls: "bg-slate-100 text-slate-700 border-slate-200",
+    tagCls: "bg-slate-100 text-[#38443E] border-[#E3DED6]",
   },
 };
 
@@ -42,8 +42,8 @@ export function AdminPurposeHub({ cards }: { cards: PurposeCard[] }) {
   return (
     <section className="space-y-2" data-admin-purpose-hub>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h2 className="text-sm font-bold text-slate-800">📍 やりたいことから選ぶ</h2>
-        <p className="text-[11px] text-slate-500">
+        <h2 className="text-sm font-bold text-[#2F3A34]">📍 やりたいことから選ぶ</h2>
+        <p className="text-[11px] text-[#5F6B64]">
           左端の色＝スタッフにどこまで見えるか（🟢 全スタッフが見る／🟡 本人が自分の分だけ見る／⚪ 管理者だけ）
         </p>
       </div>
@@ -53,22 +53,22 @@ export function AdminPurposeHub({ cards }: { cards: PurposeCard[] }) {
           return (
             <div
               key={c.title}
-              className={`rounded-xl border border-slate-200 bg-white border-l-4 ${s.border} p-3 space-y-2`}
+              className={`rounded-xl border border-[#E3DED6] bg-white border-l-4 ${s.border} p-3 space-y-2`}
               data-purpose-card
             >
               <div className="flex items-start justify-between gap-2">
-                <p className="text-sm font-bold text-slate-800">
+                <p className="text-sm font-bold text-[#2F3A34]">
                   {c.icon} {c.title}
                 </p>
                 <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] ${s.tagCls}`}>{s.tag}</span>
               </div>
-              <p className="text-[11px] text-slate-600 leading-relaxed">{c.desc}</p>
+              <p className="text-[11px] text-[#5F6B64] leading-relaxed">{c.desc}</p>
               <div className="flex flex-wrap gap-1.5">
                 {c.links.map((l) => (
                   <Link
                     key={l.href}
                     href={l.href}
-                    className="rounded-full border border-teal-300 bg-teal-50/50 px-3 py-1.5 text-xs text-teal-800 hover:bg-teal-100 min-h-[36px] inline-flex items-center"
+                    className="rounded-full border border-[#C9D6C6] bg-[#F3F6F2] px-3 py-1.5 text-xs text-[#3F5442] hover:bg-[#E4ECE2] min-h-[36px] inline-flex items-center"
                   >
                     {l.label}
                   </Link>
@@ -115,7 +115,7 @@ export const ADMIN_PURPOSE_CARDS: PurposeCard[] = [
     { label: "📚 疾患・薬剤・クイズ", href: "/admin/diseases" },
     { label: "✨ 美容・カウンセリング", href: "/admin/counseling" },
   ] },
-  { icon: "🏥", title: "クリニック運営", desc: "関係先の名簿・四象限マトリクス・振り返り", share: "admin", links: [
+  { icon: "🏥", title: "経営・運営", desc: "関係先の名簿・四象限マトリクス・振り返り", share: "admin", links: [
     { label: "📇 関係先の名簿", href: "/admin/gifts" },
     { label: "🧭 四象限マトリクス", href: "/admin/priority-matrix" },
   ] },

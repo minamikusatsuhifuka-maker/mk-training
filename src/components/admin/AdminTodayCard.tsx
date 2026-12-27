@@ -1,12 +1,14 @@
 "use client";
 
-// 第33便③: 管理画面のいちばん上「今日やること（院長の秘書）」
-// スタッフ管理・人事手続き・タスクの情報から、院長が今日やることだけを短く並べる。
+// 第33便③ → 第91便: 管理画面のいちばん上「今日の管理」
+// 一人ずつ縦に並べていたものを、内容ごとに「振り返りへの返信 5件」のようにまとめる。
+// 件数を押すと対象者が開き、そのまま各画面へ。済んだものは元のデータから消えるので、ここからも自動で消える。
+// 並び順：緊急（期限切れ・今日の面談）→ 返信・承認待ち → 締切が近い → 今週の予定 → 進み具合。
 // 中身（面談の記録・ふりかえりの文）は出さない。数と名前と行き先だけ。
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { jstTodayYmd } from "@/lib/library";
-import { loadTasks, taskCounts } from "@/lib/staff-tasks";
+import { assigneesOf, bucketOf, loadTasks } from "@/lib/staff-tasks";
 
 type Member = {
   name: string;
@@ -17,132 +19,209 @@ type Member = {
   employment?: string;
 };
 
-type Item = { key: string; tone: "now" | "todo" | "info"; title: string; detail?: string; href: string; action: string };
+type Row = { name: string; note?: string; href: string };
+type Group = {
+  key: string;
+  level: "urgent" | "wait" | "soon" | "week" | "info";
+  icon: string;
+  label: string;
+  rows: Row[];
+  /** まとめて開く画面 */
+  href: string;
+  /** 件数でなく文で出すもの（進み具合） */
+  summary?: string;
+};
+
+const LEVEL = {
+  urgent: { tag: "緊急", cls: "bg-rose-50 text-rose-700 border-rose-200", bar: "border-l-rose-400" },
+  wait: { tag: "返信・承認待ち", cls: "bg-amber-50 text-amber-800 border-amber-200", bar: "border-l-amber-400" },
+  soon: { tag: "締切が近い", cls: "bg-orange-50 text-orange-800 border-orange-200", bar: "border-l-orange-300" },
+  week: { tag: "今週の予定", cls: "bg-[#E4ECE2] text-[#3F5442] border-[#C9D6C6]", bar: "border-l-[#789480]" },
+  info: { tag: "進み具合", cls: "bg-[#F1EEE8] text-[#5F6B64] border-[#E3DED6]", bar: "border-l-[#CFC7BA]" },
+} as const;
+const ORDER = ["urgent", "wait", "soon", "week", "info"] as const;
 
 function addDays(ymd: string, n: number): string {
   const d = new Date(`${ymd}T00:00:00+09:00`);
   d.setDate(d.getDate() + n);
   return d.toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
 }
+const md = (ymd: string) => `${Number(ymd.slice(5, 7))}/${Number(ymd.slice(8, 10))}`;
 
 export function AdminTodayCard() {
-  const [items, setItems] = useState<Item[] | null>(null);
+  const [groups, setGroups] = useState<Group[] | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
     const today = jstTodayYmd();
     const tomorrow = addDays(today, 1);
+    const weekEnd = addDays(today, 7);
     Promise.all([
       fetch("/api/growth/roster", { cache: "no-store", credentials: "same-origin" })
         .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null) as Promise<{ members?: Member[]; isAdmin?: boolean } | null>,
+        .catch(() => null) as Promise<{ members?: Member[] } | null>,
       fetch("/api/staff-file/hr-events?pending=1", { cache: "no-store", credentials: "same-origin" })
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null) as Promise<{ pendingByUser?: Record<string, number> } | null>,
       loadTasks().catch(() => []),
     ]).then(([roster, hr, tasks]) => {
       if (!alive) return;
-      const out: Item[] = [];
       const members = (roster?.members ?? []).filter((m) => m.employment !== "left");
       const sheet = (m: Member) => (m.userId ? `/staff-growth/${encodeURIComponent(m.userId)}` : "/admin/staff-members");
+      const nameOf = new Map(members.filter((m) => m.userId).map((m) => [m.userId!, m.name]));
+      const now = new Date();
+      const out: Group[] = [];
+      const push = (g: Group) => {
+        if (g.rows.length > 0 || g.summary) out.push(g);
+      };
 
-      // 1. 今日・明日の面談
-      for (const m of members) {
-        if (!m.next) continue;
-        if (m.next.date === today || m.next.date === tomorrow) {
-          out.push({
-            key: `mtg-${m.name}`,
-            tone: m.next.date === today ? "now" : "todo",
-            title: `${m.next.date === today ? "今日" : "明日"} ${m.next.time} ${m.name}さんと面談`,
-            detail: m.next.answered ? "事前アンケートは回答済み" : "事前アンケートはまだ",
-            href: sheet(m),
-            action: "ポートフォリオを開く",
-          });
-        }
-      }
-      // 2. ふりかえりが書けた人に「ひとこと」を返す
-      const needComment = members.filter((m) => m.yearReview && m.yearReview.core >= m.yearReview.coreTotal && !m.yearReview.comment);
-      for (const m of needComment.slice(0, 5)) {
-        out.push({
-          key: `cm-${m.name}`,
-          tone: "todo",
-          title: `${m.name}さんのふりかえりに、ひとことを返す`,
-          detail: "書けています。面談タブで読めます",
-          href: sheet(m),
-          action: "読む",
-        });
-      }
-      if (needComment.length > 5) {
-        out.push({ key: "cm-more", tone: "todo", title: `ほかに${needComment.length - 5}人、ひとこと待ち`, href: "/admin/staff-members", action: "一覧へ" });
-      }
-      // 3. ふりかえりの進み具合
+      const openTasks = tasks.filter((t) => t.status !== "done");
+      const taskRow = (t: (typeof tasks)[number]): Row => ({
+        name: t.title,
+        note: [assigneesOf(t).join("・"), t.due ? md(t.due.slice(0, 10)) : ""].filter(Boolean).join("／"),
+        href: "/tasks",
+      });
+      push({ key: "overdue", level: "urgent", icon: "⏰", label: "期限を過ぎたタスク", href: "/tasks", rows: openTasks.filter((t) => bucketOf(t, now) === "overdue").map(taskRow) });
+      push({
+        key: "mtg-today",
+        level: "urgent",
+        icon: "🗣️",
+        label: "今日の面談",
+        href: "/admin/staff-members",
+        rows: members
+          .filter((m) => m.next?.date === today)
+          .map((m) => ({ name: `${m.name}さん`, note: `${m.next!.time}・事前アンケート${m.next!.answered ? "回答済み" : "まだ"}`, href: sheet(m) })),
+      });
+      push({
+        key: "reply",
+        level: "wait",
+        icon: "💬",
+        label: "振り返りへの返信",
+        href: "/admin/staff-members",
+        rows: members
+          .filter((m) => m.yearReview && m.yearReview.core >= m.yearReview.coreTotal && !m.yearReview.comment)
+          .map((m) => ({ name: `${m.name}さん`, note: "書けています・ひとこと待ち", href: sheet(m) })),
+      });
+      push({
+        key: "survey",
+        level: "wait",
+        icon: "📝",
+        label: "サーベイの修正待ち",
+        href: "/admin/staff-members",
+        rows: members.filter((m) => m.survey?.state === "partial").map((m) => ({ name: `${m.name}さん`, note: "本人の画面に知らせが出ています", href: sheet(m) })),
+      });
+      push({
+        key: "hr",
+        level: "wait",
+        icon: "📄",
+        label: "人事手続きの書類 未提出",
+        href: "/admin/staff-members",
+        rows: Object.entries(hr?.pendingByUser ?? {})
+          .filter(([, n]) => n > 0)
+          .map(([uid, n]) => ({ name: nameOf.get(uid) ? `${nameOf.get(uid)}さん` : "スタッフ", note: `${n}件`, href: "/admin/staff-members" })),
+      });
+      push({
+        key: "due-soon",
+        level: "soon",
+        icon: "📌",
+        label: "今日・明日が締切のタスク",
+        href: "/tasks",
+        rows: openTasks.filter((t) => ["today", "tomorrow"].includes(bucketOf(t, now))).map(taskRow),
+      });
+      push({
+        key: "mtg-week",
+        level: "week",
+        icon: "📅",
+        label: "今週の面談",
+        href: "/admin/staff-members",
+        rows: members
+          .filter((m) => m.next && m.next.date >= tomorrow && m.next.date <= weekEnd)
+          .sort((a, b) => (a.next!.date + a.next!.time).localeCompare(b.next!.date + b.next!.time))
+          .map((m) => ({ name: `${m.name}さん`, note: `${md(m.next!.date)} ${m.next!.time}`, href: sheet(m) })),
+      });
       const withReview = members.filter((m) => m.yearReview);
       if (withReview.length > 0) {
         const done = withReview.filter((m) => m.yearReview!.core >= m.yearReview!.coreTotal).length;
-        out.push({
-          key: "rv",
-          tone: "info",
-          title: `今年のふりかえり：${done}/${withReview.length}人 書けています`,
-          detail: done < withReview.length ? "まだの人も、面談から始めて大丈夫です" : undefined,
+        push({
+          key: "progress",
+          level: "info",
+          icon: "🌱",
+          label: "今年のふりかえり",
           href: "/admin/staff-members",
-          action: "スタッフ管理",
+          summary: `${done}/${withReview.length}人`,
+          rows: withReview
+            .filter((m) => m.yearReview!.core < m.yearReview!.coreTotal)
+            .map((m) => ({ name: `${m.name}さん`, note: `${m.yearReview!.core}/${m.yearReview!.coreTotal}`, href: sheet(m) })),
         });
       }
-      // 4. サーベイの修正待ち
-      const fix = members.filter((m) => m.survey?.state === "partial").length;
-      if (fix > 0) {
-        out.push({ key: "sv", tone: "info", title: `サーベイの修正待ち：${fix}人`, detail: "本人の画面には、直し終わるまで知らせが出ています", href: "/admin/staff-members", action: "確かめる" });
-      }
-      // 5. 人事手続きの未提出
-      const pending = Object.values(hr?.pendingByUser ?? {}).reduce((a, b) => a + b, 0);
-      if (pending > 0) {
-        out.push({ key: "hr", tone: "todo", title: `人事手続きの書類 未提出：${pending}件`, href: "/admin/staff-members", action: "確かめる" });
-      }
-      // 6. タスク
-      const c = taskCounts(tasks, new Date());
-      if (c.overdue > 0 || c.today > 0) {
-        out.push({
-          key: "tk",
-          tone: c.overdue > 0 ? "now" : "todo",
-          title: `みんなのタスク：期限切れ ${c.overdue}件・今日まで ${c.today}件`,
-          href: "/tasks",
-          action: "開く",
-        });
-      }
-      setItems(out);
+      out.sort((a, b) => ORDER.indexOf(a.level) - ORDER.indexOf(b.level));
+      setGroups(out);
     });
     return () => {
       alive = false;
     };
   }, []);
 
-  const tone = { now: "border-l-rose-400", todo: "border-l-amber-400", info: "border-l-slate-300" } as const;
+  const actionable = (groups ?? []).filter((g) => g.level !== "info").reduce((a, g) => a + g.rows.length, 0);
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4" data-admin-today aria-label="今日やること">
+    <section className="rounded-2xl border border-[#E3DED6] bg-white p-4" data-admin-today aria-label="今日の管理">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-bold text-slate-800">今日やること</h2>
-        <p className="text-xs text-slate-500">面談・ふりかえり・手続き・タスクから、今日の分だけ</p>
+        <h2 className="text-lg font-bold text-[#2F3A34]">今日の管理</h2>
+        {groups && <p className="text-xs text-[#5F6B64]">{actionable > 0 ? `対応すること ${actionable}件` : "対応待ちはありません"}</p>}
       </div>
-      {items === null ? (
-        <p className="mt-2 text-sm text-slate-500">読み込み中…</p>
-      ) : items.length === 0 ? (
-        <p className="mt-2 text-sm text-slate-700">今日やることはありません。おつかれさまです。</p>
+      {groups === null ? (
+        <p className="mt-2 text-sm text-[#5F6B64]">読み込み中…</p>
+      ) : groups.length === 0 ? (
+        <p className="mt-2 text-sm text-[#38443E]">今日やることはありません。おつかれさまです。</p>
       ) : (
-        <ul className="mt-2 space-y-2">
-          {items.map((it) => (
-            <li key={it.key}>
-              <Link
-                href={it.href}
-                className={`flex items-center gap-3 rounded-lg border border-slate-100 border-l-4 ${tone[it.tone]} bg-white px-3 py-2.5 hover:bg-slate-50`}
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-slate-800">{it.title}</p>
-                  {it.detail && <p className="text-xs text-slate-500">{it.detail}</p>}
-                </div>
-                <span className="shrink-0 text-xs text-teal-700 underline underline-offset-2">{it.action} →</span>
-              </Link>
-            </li>
-          ))}
+        <ul className="mt-3 space-y-2">
+          {groups.map((g) => {
+            const lv = LEVEL[g.level];
+            const isOpen = open === g.key;
+            return (
+              <li key={g.key} className={`rounded-lg border border-[#EEEAE3] border-l-4 ${lv.bar} bg-white`} data-admin-today-group={g.key}>
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpen(isOpen ? null : g.key)}
+                  className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-[#FAF8F4]"
+                >
+                  <span className="text-lg" aria-hidden>
+                    {g.icon}
+                  </span>
+                  <span className="min-w-0 flex-1 text-sm font-medium text-[#2F3A34]">{g.label}</span>
+                  <span className={`hidden sm:inline rounded-full border px-2 py-0.5 text-[11px] ${lv.cls}`}>{lv.tag}</span>
+                  <span className="shrink-0 text-sm font-bold text-[#2F3A34]">{g.summary ?? `${g.rows.length}件`}</span>
+                  <span className="shrink-0 text-xs text-[#8A938D]" aria-hidden>
+                    {isOpen ? "▴" : "▾"}
+                  </span>
+                </button>
+                {isOpen && (
+                  <div className="border-t border-[#EEEAE3] px-3 py-2">
+                    {g.rows.length === 0 ? (
+                      <p className="py-1 text-xs text-[#5F6B64]">全員済んでいます。</p>
+                    ) : (
+                      <ul className="divide-y divide-[#F1EEE8]">
+                        {g.rows.slice(0, 30).map((r, i) => (
+                          <li key={`${r.name}-${i}`}>
+                            <Link href={r.href} className="flex items-center gap-2 py-2 text-sm hover:bg-[#FAF8F4]">
+                              <span className="min-w-0 flex-1 truncate text-[#2F3A34]">{r.name}</span>
+                              {r.note && <span className="shrink-0 text-xs text-[#5F6B64]">{r.note}</span>}
+                              <span className="shrink-0 text-xs text-[#56705A]">開く →</span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <Link href={g.href} className="mt-1 inline-block text-xs text-[#56705A] underline underline-offset-2">
+                      まとめて見る
+                    </Link>
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>
