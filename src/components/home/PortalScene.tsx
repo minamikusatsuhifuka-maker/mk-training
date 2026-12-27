@@ -7,6 +7,7 @@
 import { GardenScene, gardenSeasonOf, gardenTopColor, type GardenSeason } from "@/components/home/GardenScene";
 import { IndoorScene, indoorTopColor } from "@/components/home/IndoorScene";
 import { jstHour, phaseOf, type DayPhase } from "@/lib/day-phase";
+import { prefersIndoor } from "@/lib/dog-rhythm";
 import { skyKindOf, tempOf, useWeather, type SkyKind } from "@/lib/use-weather";
 
 export type PortalSceneState = {
@@ -28,13 +29,14 @@ export function usePortalScene(now: Date, napping = false): PortalSceneState {
   const phase = phaseOf(h);
   const cold = temp !== null && temp <= 6;
   const ymd = now.toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
-  const bedtime = h >= 21 || h < 5;
+  // 第86便: 生活リズム（17:30〜はおうちでくつろぐ・21:00〜6:00は眠る）
+  const bedtime = h >= 21 || h < 6;
   return {
     phase,
     sky,
     season: gardenSeasonOf(ymd),
     cold,
-    indoor: phase === "night" || sky === "rain" || sky === "snow" || cold || napping,
+    indoor: phase === "night" || prefersIndoor(now) || sky === "rain" || sky === "snow" || cold || napping,
     lightsOut: bedtime,
     bedtime,
   };

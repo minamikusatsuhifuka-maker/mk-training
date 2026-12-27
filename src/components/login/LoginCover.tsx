@@ -11,25 +11,13 @@ import { dogDayOf } from "@/lib/portal-dog-days";
 import { WeatherStrip } from "@/components/WeatherStrip";
 import { XmasTree } from "@/components/home/GardenScene";
 import { DOG_AWAKE_W, SLEEP_POS, SceneStage, stagePos, usePortalScene } from "@/components/home/PortalScene";
-import { jstHour, phaseOf, type DayPhase } from "@/lib/day-phase";
-import { isSleepHour } from "@/lib/mascot-care";
+import { dogLineOf, isDogSleeping } from "@/lib/dog-rhythm";
 
 /** 表紙の写真（public/ からのパス）。null のあいだは写真なし */
 export const COVER_PHOTO: string | null = null;
 
 const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
 
-const COVER_LINE: Record<DayPhase, string> = {
-  morning: "おはようございます！今日もよろしくね",
-  day: "こんにちは！ログインして、今日のことを見てみよう",
-  evening: "おつかれさまです！今日もありがとう",
-  night: "今日も一日おつかれさまです。おやすみなさい……",
-};
-function greeting(phase: DayPhase): string {
-  const day = dogDayOf(new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" }));
-  if (day) return day.line;
-  return COVER_LINE[phase];
-}
 
 /** 1分ごとに時刻を進める */
 function useNow(): Date {
@@ -45,7 +33,7 @@ function useNow(): Date {
 export function LoginCover() {
   const now = useNow();
   const ymd = now.toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
-  const asleep = isSleepHour(jstHour(now));
+  const asleep = isDogSleeping(now);
   const scene = usePortalScene(now, asleep);
   const [level, setLevel] = useState(9);
   useEffect(() => {
@@ -86,8 +74,6 @@ export function LoginInfo() {
   const ymd = now.toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
   const dow = new Date(`${ymd}T12:00:00+09:00`).getUTCDay();
   const hm = now.toLocaleTimeString("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" });
-  const h = jstHour(now);
-  const phase = phaseOf(h);
   return (
     <div className="space-y-3 text-[#38443E]" suppressHydrationWarning>
       <div>
@@ -100,10 +86,10 @@ export function LoginInfo() {
       <p className="text-2xl font-bold tabular-nums" suppressHydrationWarning>
         {Number(ymd.slice(5, 7))}月{Number(ymd.slice(8, 10))}日（{WEEK[dow]}）<span className="ml-2 text-lg font-semibold text-[#4A5650]">{hm}</span>
       </p>
-      <WeatherStrip variant="home" />
+      <WeatherStrip variant="home" regions={false} />
       <p className="flex items-start gap-2 rounded-xl border border-[#E3DED6] bg-[#FBF8F3] px-3 py-2 text-sm" suppressHydrationWarning>
-        <DogFace size={26} mood={isSleepHour(h) ? "sleepy" : "idle"} />
-        <span className="pt-0.5">{greeting(phase)}</span>
+        <DogFace size={26} mood={isDogSleeping(now) ? "sleepy" : "idle"} />
+        <span className="pt-0.5">{dogDayOf(ymd)?.line ?? dogLineOf(now)}</span>
       </p>
     </div>
   );

@@ -11,10 +11,10 @@ import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { DogFace, PortalDog } from "@/components/portal-dog/PortalDog";
+import { dogLineOf, isClinicHoliday } from "@/lib/dog-rhythm";
 import { WALL_SPOTS } from "@/components/home/QualityWorldWall";
 import type { WallConfig } from "@/lib/quality-world";
 import { dogDayOf } from "@/lib/portal-dog-days";
-import { jstHour } from "@/lib/day-phase";
 import { DOG_AWAKE_W, SLEEP_POS, SceneStage, stagePos, usePortalScene } from "@/components/home/PortalScene";
 import { gardenOf, mascotMoodOf, type MascotCare, type MascotMood } from "@/lib/mascot-care";
 import { jstTodayYmd } from "@/lib/library";
@@ -29,7 +29,7 @@ function daysLeft(today: string, due: string): number {
 }
 
 const MOOD_LINE: Record<MascotMood, string> = {
-  sleep: "すやすや……（お昼休みと夜は寝ているよ）",
+  sleep: "お昼寝中……すやすや（13時半に起きるよ）",
   sulky: "さみしいな……なでてくれたら元気が出るかも",
   hungry: "おなかがすいたなあ。おやつ、もらえるとうれしいな",
   happy: "みんなのおかげで、今日もごきげん！",
@@ -148,7 +148,7 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
           setTimeout(() => setSniffing(false), 1800);
         }
       }, 2400);
-    }, 4500);
+    }, isClinicHoliday(new Date()) ? 3200 : 4500);
     return () => clearInterval(t);
   }, [sleeping, away]);
 
@@ -194,9 +194,8 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
     const word = todayWord?.text ? `今日の一言：${todayWord.text}${todayWord.author ? `（${todayWord.author}）` : ""}` : "";
     if (word) out.push(word);
     // 第76便: 21時からは「おやすみなさい」
-    const h = jstHour(new Date());
-    if (sleeping && (h >= 21 || h < 5)) return [...out, "おやすみなさい……すやすや。今日も一日ありがとう"];
-    if (sleeping) return [...out, MOOD_LINE.sleep];
+    // 第86便: 生活リズムのひとこと（お昼寝・夜・朝・お出迎え・午後・くつろぎ。休診日は休日らしく）
+    if (sleeping) return [...out, dogLineOf(new Date())];
     if (events && events.length > 0) {
       const timed = events.filter((e) => !e.allDay);
       out.push(
@@ -209,7 +208,7 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
     if (overdue > 0) out.push(`期限が過ぎたタスクが${overdue}件あるよ。みんなで確かめよう`);
     const soon = deadlines.find((d) => d.left >= 0);
     if (soon) out.push(soon.left === 0 ? `「${soon.title}」は今日までだよ！` : `「${soon.title}」は、あと${soon.left}日だよ`);
-    out.push(MOOD_LINE[mood]);
+    out.push(mood === "normal" ? dogLineOf(new Date()) : MOOD_LINE[mood]);
     return out;
   }, [events, deadlines, mood, sleeping, today, todayWord?.text, todayWord?.author]);
 

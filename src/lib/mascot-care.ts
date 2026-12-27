@@ -3,6 +3,7 @@
 // 保存先: content_store `mascot_care`（書けるのはサーバーだけ・/api/mascot-care）。
 // だれがおやつをあげたかは名前もIDも残さず、その日だけの印（ハッシュ）で「1人1日1回」を数える。
 // おなか・きげんは時間がたつと少しずつ下がる（読むときに計算する）。月が替わると次の当番に交代して元気に戻る。
+import { isDogSleeping } from "./dog-rhythm";
 
 export const MASCOT_CARE_KEY = "mascot_care";
 
@@ -59,15 +60,14 @@ export function jstHour(now: Date): number {
 
 export type MascotMood = "sleep" | "sulky" | "hungry" | "happy" | "normal";
 
-/** 第77便: 眠る時間（お昼休み12〜14時・夜20〜7時）。表紙とホームで同じ */
+/** 第77便→第86便: 眠る時間はチワワの生活リズム（dog-rhythm）に一本化：お昼寝12:00〜13:30・夜21:00〜6:00 */
 export function isSleepHour(hour: number): boolean {
-  return (hour >= 12 && hour < 14) || hour >= 20 || hour < 7;
+  return hour === 12 || hour >= 21 || hour < 6;
 }
 
-/** 画面に出す様子（お昼休み12〜14時と夜20〜7時は寝る／24時間だれもお世話しない・きげんが低いとすねる） */
+/** 画面に出す様子（第86便: お昼寝12:00〜13:30と夜21:00〜6:00は寝る／24時間だれもお世話しない・きげんが低いとすねる） */
 export function mascotMoodOf(c: MascotCare, now: Date): MascotMood {
-  const hour = jstHour(now);
-  if (isSleepHour(hour)) return "sleep";
+  if (isDogSleeping(now)) return "sleep";
   const sinceCare = (now.getTime() - new Date(c.lastCareAt).getTime()) / 3600000;
   if (sinceCare > 24 || c.mood < 25) return "sulky";
   if (c.fullness < 30) return "hungry";

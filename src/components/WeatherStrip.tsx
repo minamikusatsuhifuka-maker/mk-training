@@ -4,7 +4,8 @@
 // - ふだんは1行。警報（レベル3）以上は目立つ帯、注意報は小さな札
 // - 取れなかったものは「取得できていません」と出す（正常とは表示しない）
 import { reloadWeather, useWeather } from "@/lib/use-weather";
-import { WeatherRegions } from "@/components/WeatherRegions";
+import { useState } from "react";
+import { RegionLine, RegionTabs, useRegionWeather } from "@/components/WeatherRegions";
 
 const icon = (code: string, text: string) => {
   const c = code.charAt(0);
@@ -16,9 +17,14 @@ const icon = (code: string, text: string) => {
 };
 const hm = (iso: string) => (iso ? new Date(iso).toLocaleTimeString("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" }) : "");
 
-export function WeatherStrip({ variant = "home" }: { variant?: "home" | "cover" }) {
+export function WeatherStrip({ variant = "home", regions: showRegions = true }: { variant?: "home" | "cover"; regions?: boolean }) {
   // 第74便: 天気は1回だけ取り、庭の景色とも同じものを使う
   const { weather: w, failed, loadFailed, fresh } = useWeather();
+  // 第86便: 登録した地域はタブで切り替え（ログイン後のホームだけ）。詳細は押したときだけ開く
+  const reg = useRegionWeather();
+  const [sel, setSel] = useState("kusatsu");
+  const [open, setOpen] = useState(false);
+  const regionsOn = showRegions && variant === "home" && (reg.regions?.length ?? 0) > 0;
 
   const cover = variant === "cover";
   const box = cover ? "text-[13px]" : "rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm";
@@ -67,6 +73,14 @@ export function WeatherStrip({ variant = "home" }: { variant?: "home" | "cover" 
         </div>
       )}
       <div className={box}>
+        {regionsOn && (
+          <div className="mb-1">
+            <RegionTabs sel={sel} onSel={setSel} regions={reg.regions ?? []} items={reg.items} kusatsuAlert={big.length > 0} />
+          </div>
+        )}
+        {regionsOn && sel !== "kusatsu" ? (
+          <RegionLine item={reg.items?.find((i) => i.code === sel)} failed={reg.failed} />
+        ) : (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {f.ok ? (
             <span className="font-medium">
@@ -94,13 +108,20 @@ export function WeatherStrip({ variant = "home" }: { variant?: "home" | "cover" 
               {loadFailed ? "警報・注意報：取得できません（気象庁で確認↗）" : "警報・注意報：最新を確認中…"}
             </a>
           )}
+          {!cover && w.fetchedAt && <span className="text-[11px] text-gray-500">{hm(w.fetchedAt)}更新</span>}
           {cover && w.fetchedAt && (
             <span className="text-[11px] opacity-80">
               {hm(w.fetchedAt)}更新{loadFailed ? "（前回の内容）" : ""}
             </span>
           )}
         </div>
+        )}
         {!cover && (
+          <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="mt-0.5 text-[10px] text-gray-500 hover:underline">
+            {open ? "詳細を閉じる ▴" : "情報源・更新時刻 ▾"}
+          </button>
+        )}
+        {!cover && open && (
           <p className="mt-0.5 text-[10px] text-gray-500">
             草津市（気温は大津）・{w.source}
             {f.reportedAt && ` ${hm(f.reportedAt)}発表`}
@@ -115,8 +136,6 @@ export function WeatherStrip({ variant = "home" }: { variant?: "home" | "cover" 
             </a>
           </p>
         )}
-        {/* 第85便: 自分で登録した地域（最大3つ・自分にだけ見える） */}
-        {!cover && <WeatherRegions />}
       </div>
     </div>
   );
