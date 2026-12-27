@@ -220,10 +220,7 @@ function DrawerNav({
         </div>
       ))}
 
-      {/* 262: 任された人にだけ出る項目のうち、グループに置かれていないもの（今までどおりいちばん下） */}
-      {gatedBottom.map((g) => (
-        <GatedNavLink key={g.key} item={g} badge={gatedAccess[g.key]?.badge} variant="drawer" onNavigate={onNavigate} />
-      ))}
+      {/* 第85便: 任された機能は「私の担当・役割」の中にまとめた（お気に入りには登録できる） */}
         </>
       )}
     </nav>

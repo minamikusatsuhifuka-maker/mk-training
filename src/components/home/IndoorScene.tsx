@@ -11,8 +11,8 @@ import { QualityWorldWall } from "@/components/home/QualityWorldWall";
 export function indoorTopColor(phase: DayPhase, lightsOut: boolean): string {
   // 第79便: 舞台の上はいつも天井（余白が出ても天井の色）
   if (lightsOut) return "#2F2F38";
-  if (phase === "night") return "#CDBFAE";
-  return phase === "evening" ? "#E3D3BD" : "#EEE5D7";
+  if (phase === "night") return "#C9C6C1";
+  return phase === "evening" ? "#E2DDD6" : "#E8E7E4";
 }
 
 export function IndoorScene({
@@ -51,17 +51,17 @@ export function IndoorScene({
     <svg viewBox="0 -70 400 260" preserveAspectRatio="xMidYMid meet" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
       <defs>
         <linearGradient id="wallG" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={lampOn ? "#F1E6D5" : "#F8F3EA"} />
-          <stop offset="1" stopColor={lampOn ? "#EADCC7" : "#F1E9DC"} />
+          <stop offset="0" stopColor={lampOn ? "#ECE8E2" : "#EFEEEB"} />
+          <stop offset="1" stopColor={lampOn ? "#E4DFD8" : "#E7E5E1"} />
         </linearGradient>
         <linearGradient id="oakG" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#D3B893" />
           <stop offset="1" stopColor="#E3CDAC" />
         </linearGradient>
         <linearGradient id="plasterG" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#E6DED2" />
-          <stop offset="0.5" stopColor="#EFE9DF" />
-          <stop offset="1" stopColor="#E2D9CC" />
+          <stop offset="0" stopColor="#ABA9A5" />
+          <stop offset="0.5" stopColor="#BDBBB7" />
+          <stop offset="1" stopColor="#A7A5A1" />
         </linearGradient>
         <radialGradient id="warmGlow">
           <stop offset="0" stopColor="#FFE3A6" stopOpacity="0.55" />
@@ -70,16 +70,16 @@ export function IndoorScene({
       </defs>
       {/* 壁・天井 */}
       <rect x="0" y="-70" width="400" height="216" fill="url(#wallG)" />
-      <rect x="0" y="-70" width="400" height="6" fill={lampOn ? "#E6D8C3" : "#F0E8DB"} />
-      <rect x="0" y="-64" width="400" height="1.6" fill="#DCCDB8" />
+      <rect x="0" y="-70" width="400" height="6" fill={lampOn ? "#E2DDD6" : "#E8E7E4"} />
+      <rect x="0" y="-64" width="400" height="1.6" fill="#D4D1CC" />
       {/* 腰壁（セージグリーンの羽目板） */}
-      <rect x="0" y="100" width="400" height="42" fill="#C7D1C0" />
+      <rect x="0" y="100" width="400" height="42" fill="#CEC7BC" />
       {Array.from({ length: 50 }, (_, i) => (
-        <line key={i} x1={i * 8 + 4} y1="101" x2={i * 8 + 4} y2="141" stroke="#B9C5B2" strokeWidth="0.6" />
+        <line key={i} x1={i * 8 + 4} y1="101" x2={i * 8 + 4} y2="141" stroke="#C2BAAE" strokeWidth="0.6" />
       ))}
       <rect x="0" y="97.5" width="400" height="3" fill="#C9AE8A" />
       {/* 幅木とオークの床（手前ほど板が広い） */}
-      <rect x="0" y="141" width="400" height="5" fill="#F4EEE5" />
+      <rect x="0" y="141" width="400" height="5" fill="#F1F0ED" />
       <rect x="0" y="146" width="400" height="44" fill="url(#oakG)" />
       {[[150, 0.5], [156, 0.55], [163, 0.6], [171, 0.65], [180, 0.7]].map(([y, o], i) => (
         <g key={y} stroke="#C2A37C" opacity={o}>
@@ -147,41 +147,39 @@ export function IndoorScene({
       <rect x="88.5" y="34" width="3" height="66" fill="#FBF8F3" />
       <rect x="40" y="65.5" width="100" height="3" fill="#FBF8F3" />
       {/* リネンのカーテン */}
-      <rect x="18" y="21" width="144" height="2" rx="1" fill="#B8987A" />
-      <path d="M30 23 Q37 70 26 112 L20 112 L20 23 Z" fill="#E4D9CA" />
-      <path d="M150 23 Q143 70 154 112 L160 112 L160 23 Z" fill="#E4D9CA" />
+      <rect x="18" y="21" width="144" height="2" rx="1" fill="#8F8C88" />
+      <path d="M30 23 Q37 70 26 112 L20 112 L20 23 Z" fill="#D9D6D1" />
+      <path d="M150 23 Q143 70 154 112 L160 112 L160 23 Z" fill="#D9D6D1" />
       <rect x="32" y="104" width="116" height="3" rx="1" fill="#EFE7DB" />
       </g>
 
       {/* オークのサイドボード（脚つき）と本・花瓶 */}
-      <rect x="30" y="112" width="110" height="24" rx="2" fill="#C9A57E" />
-      <rect x="30" y="112" width="110" height="2.5" fill="#D8B88F" />
-      <line x1="66.6" y1="115" x2="66.6" y2="134" stroke="#B48E67" strokeWidth="0.7" />
-      <line x1="103.3" y1="115" x2="103.3" y2="134" stroke="#B48E67" strokeWidth="0.7" />
+      <rect x="30" y="112" width="110" height="24" rx="2" fill="#A4A6A7" />
+      <rect x="29" y="110.5" width="112" height="3" rx="1" fill="#C9A57E" />
+      <line x1="66.6" y1="115" x2="66.6" y2="134" stroke="#8E9091" strokeWidth="0.7" />
+      <line x1="103.3" y1="115" x2="103.3" y2="134" stroke="#8E9091" strokeWidth="0.7" />
       {[48, 85, 122].map((x) => (
-        <circle key={x} cx={x} cy="124" r="1.1" fill="#9C7B5E" />
+        <rect key={x} x={x - 3} y="123.4" width="6" height="1.2" rx="0.6" fill="#6E7072" />
       ))}
       <path d="M36 136 l-2 9 h2 l2.5 -9 Z M134 136 l2 9 h-2 l-2.5 -9 Z" fill="#B48E67" />
       {/* 天板の上 */}
       <rect x="38" y="104" width="22" height="3.2" rx="0.6" fill="#E9DFD0" />
-      <rect x="40" y="100.8" width="18" height="3.2" rx="0.6" fill="#A9BBA8" />
-      <rect x="39" y="97.6" width="20" height="3.2" rx="0.6" fill="#C2A09B" />
+      <rect x="40" y="100.8" width="18" height="3.2" rx="0.6" fill="#9A9C9E" />
+      <rect x="39" y="97.6" width="20" height="3.2" rx="0.6" fill="#D2C9BF" />
       <path d="M86 112 Q84 104 88 100 L92 100 Q96 104 94 112 Z" fill="#EFE9DF" stroke="#D8CBB9" strokeWidth="0.5" />
       <path d="M90 100 C88 88 84 80 80 74 M90 100 C90 86 92 78 95 72 M90 100 C92 90 98 84 102 80" stroke="#C8AF8A" strokeWidth="0.9" fill="none" />
       {[[80, 74], [95, 72], [102, 80]].map(([x, y], i) => (
         <ellipse key={i} cx={x} cy={y} rx="2.4" ry="5" fill="#E8D9BF" transform={`rotate(${[-25, 8, 35][i]} ${x} ${y})`} />
       ))}
-      <path d="M116 112 l1.5 -7 h9 l1.5 7 Z" fill="#B7C4B4" />
-      <path d="M122 105 C116 100 112 104 110 110 M122 105 C126 99 132 101 134 108 M122 105 C121 110 118 116 116 120" stroke="#7F9C80" strokeWidth="1.2" fill="none" strokeLinecap="round" />
       {/* 挑戦・成長の記録（小さなトロフィー） */}
       <path d="M68 105 h7 v2.5 q0 3.5 -3.5 4.5 v0 h-0 q-3.5 -1 -3.5 -4.5 Z" fill="#D9B86A" />
       <rect x="70.5" y="109.5" width="2" height="1.6" fill="#C9A55A" />
 
       {/* しっくいの暖炉（オークのマントル） */}
-      <rect x="150" y="140" width="100" height="7" rx="1" fill="#DDD3C6" />
+      <rect x="150" y="140" width="100" height="7" rx="1" fill="#9C9A96" />
       <path d="M156 140 L156 74 L244 74 L244 140 Z" fill="url(#plasterG)" />
-      <path d="M176 140 L176 112 Q176 98 200 98 Q224 98 224 112 L224 140 Z" fill="#3B3430" />
-      <path d="M176 140 L176 112 Q176 98 200 98 Q224 98 224 112 L224 140" fill="none" stroke="#D5CABB" strokeWidth="1.2" />
+      <path d="M176 140 L176 112 Q176 98 200 98 Q224 98 224 112 L224 140 Z" fill="#2E2C2B" />
+      <path d="M176 140 L176 112 Q176 98 200 98 Q224 98 224 112 L224 140" fill="none" stroke="#C9C7C3" strokeWidth="1.2" />
       <rect x="146" y="66" width="108" height="8" rx="1.5" fill="#C29C72" />
       <rect x="146" y="66" width="108" height="2" rx="1" fill="#D3B086" />
       {(lampOn || night) && <rect x="150" y="74" width="100" height="5" fill="url(#warmGlow)" opacity="0.8" />}
@@ -214,8 +212,6 @@ export function IndoorScene({
               <path d="M164.2 54 C163 51.5 163.8 50 164.2 49 C164.6 50 165.4 51.5 164.2 54 Z" fill="#F6B04A" />
             </g>
           )}
-          <path d="M236 66 Q233 60 237 56 L241 56 Q245 60 242 66 Z" fill="#C2A09B" />
-          <path d="M239 56 C237 50 233 48 231 47 M239 56 C240 50 244 47 246 46" stroke="#7F9C80" strokeWidth="1" fill="none" />
         </g>
       )}
       {season === "newyear" && (
@@ -230,9 +226,9 @@ export function IndoorScene({
       <QualityWorldWall wishes={wall?.wishes} hidden={wall?.hidden} />
 
       {/* 観葉植物（フィドルリーフ・かごの鉢） */}
-      <path d="M258 146 l-3 -16 h22 l-3 16 Z" fill="#D2BC9B" />
+      <path d="M258 146 l-3 -16 h22 l-3 16 Z" fill="#B7B5B1" />
       {[0, 1, 2].map((i) => (
-        <line key={i} x1="256" y1={134 + i * 4} x2="276" y2={134 + i * 4} stroke="#BFA582" strokeWidth="0.6" />
+        <line key={i} x1="256" y1={134 + i * 4} x2="276" y2={134 + i * 4} stroke="#A9A7A3" strokeWidth="0.6" />
       ))}
       <path d="M266 130 C266 110 264 92 268 74" stroke="#7A6450" strokeWidth="1.4" fill="none" />
       {[[262, 120, -40], [271, 112, 35], [260, 100, -50], [273, 94, 40], [264, 84, -30], [270, 76, 20]].map(([x, y, r], i) => (
@@ -246,21 +242,21 @@ export function IndoorScene({
       {lampOn && <ellipse cx="356" cy="70" rx="34" ry="40" fill="url(#warmGlow)" />}
 
       {/* ラグ（ピンクブラウン×グレージュ・房つき） */}
-      <path d="M128 156 L272 156 L300 184 L100 184 Z" fill="#D8C4B8" />
-      <path d="M138 159 L262 159 L286 181 L114 181 Z" fill="none" stroke="#C3A59C" strokeWidth="1.1" />
-      <path d="M150 163 L250 163 L268 177 L132 177 Z" fill="none" stroke="#E8DBD1" strokeWidth="0.8" strokeDasharray="2 2" />
+      <path d="M128 156 L272 156 L300 184 L100 184 Z" fill="#D3CCC2" />
+      <path d="M138 159 L262 159 L286 181 L114 181 Z" fill="none" stroke="#BDB4A8" strokeWidth="1.1" />
+      <path d="M150 163 L250 163 L268 177 L132 177 Z" fill="none" stroke="#E2DDD5" strokeWidth="0.8" strokeDasharray="2 2" />
       {Array.from({ length: 21 }, (_, i) => (
-        <line key={i} x1={100 + i * 10} y1="184" x2={100 + i * 10} y2="187" stroke="#CDB7AA" strokeWidth="0.7" />
+        <line key={i} x1={100 + i * 10} y1="184" x2={100 + i * 10} y2="187" stroke="#C6BEB2" strokeWidth="0.7" />
       ))}
 
       {/* プーフ（ダスティブルー） */}
-      <ellipse cx="96" cy="160" rx="18" ry="5" fill="#93A6B8" />
-      <path d="M78 160 L78 152 Q96 146 114 152 L114 160 Q96 166 78 160 Z" fill="#A7B8C8" />
-      <ellipse cx="96" cy="152" rx="18" ry="5" fill="#B7C6D3" />
+      <ellipse cx="96" cy="160" rx="18" ry="5" fill="#C9A6A0" />
+      <path d="M78 160 L78 152 Q96 146 114 152 L114 160 Q96 166 78 160 Z" fill="#D7B7B1" />
+      <ellipse cx="96" cy="152" rx="18" ry="5" fill="#E3CAC5" />
 
       {/* 犬用ベッド（オークの枠＋セージのクッション） */}
       <ellipse cx="340" cy="157" rx="30" ry="8" fill="#C29C72" />
-      <ellipse cx="340" cy="153.5" rx="27" ry="6.5" fill="#A9BBA8" />
+      <ellipse cx="340" cy="153.5" rx="27" ry="6.5" fill="#B4BBB3" />
       <ellipse cx="340" cy="153.5" rx="19" ry="4" fill="#F4EEE6" />
 
       {/* クリスマスはサイドボードの上に小さなツリー */}

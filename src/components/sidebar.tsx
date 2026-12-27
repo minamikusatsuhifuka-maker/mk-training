@@ -213,15 +213,7 @@ export function Sidebar() {
                   </div>
                 );
               })}
-              {/* 任された人にだけ出る項目（グループに置かれていないもの） */}
-              {gatedBottom.length > 0 && (
-                <div className="pt-2">
-                  <Link href="/my-roles" className="block px-2 pb-1 text-[11px] font-semibold text-[#5F6B64] hover:underline">🧑‍💼 私の担当・役割</Link>
-                  {gatedBottom.map((g) => (
-                    <GatedNavLink key={g.key} item={g} badge={gatedAccess[g.key]?.badge} variant="sidebar" />
-                  ))}
-                </div>
-              )}
+              {/* 第85便: 任された機能は「私の担当・役割」の中にまとめた（左のメニューに重ねて出さない。お気に入りには登録できる） */}
             </>
           )}
         </nav>

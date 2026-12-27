@@ -46,6 +46,8 @@ const CONTENT_TYPES = [
   // 第34便: わたしの画面の指標（今週やった✓・続けて記録した日）
   "goal_checks",
   "activity_days",
+  // 第85便: 天気の地域（本人だけ・最大3つ。市区町村コードと名前だけ）
+  "weather_regions",
 ] as const;
 type PrivateContentType = (typeof CONTENT_TYPES)[number];
 const DATA_MAX_BYTES = 200 * 1024; // 1レコード 200KB（JSON文字列長）

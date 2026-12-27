@@ -47,7 +47,7 @@ export function usePortalScene(now: Date, napping = false): PortalSceneState {
  */
 export function SceneStage({ scene, level, tree = true, wall = null, children }: { scene: PortalSceneState; level: number; tree?: boolean; wall?: WallView | null; children?: React.ReactNode }) {
   const top = scene.indoor ? indoorTopColor(scene.phase, scene.lightsOut) : gardenTopColor(scene.phase, scene.sky, scene.season);
-  const bottom = scene.indoor ? (scene.lightsOut ? "#4A4238" : "#E3CDAC") : "#C9D8C0";
+  const bottom = scene.indoor ? (scene.lightsOut ? "#4A4238" : "#E3CDAC") : "#C9D8C0"; // 床はオークのまま
   return (
     <div className="absolute inset-0 overflow-hidden" style={{ containerType: "size", background: `linear-gradient(${top} 50%, ${bottom} 50%)` }}>
       <div

@@ -127,7 +127,9 @@ export function UserMenu({ onNavigate }: { onNavigate?: () => void }) {
             <span aria-hidden="true">✏️</span>マイプロフィール・個人設定
           </Link>
           <Soon icon="🏠" label="わたしの部屋" />
-          <Soon icon="⛅" label="天気・地域の設定" />
+          <Link href="/profile/weather" onClick={onNavigate} className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm text-[#38443E] hover:bg-accent" role="menuitem">
+            <span aria-hidden="true">⛅</span>天気・地域の設定
+          </Link>
           <details className="rounded-md">
             <summary className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm text-[#38443E] hover:bg-accent cursor-pointer list-none">
               <span aria-hidden="true">🎨</span>表示の設定（文字の大きさ・フォント）

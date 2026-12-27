@@ -60,7 +60,7 @@ export type WeatherWarning = { code: string; name: string; level: 1 | 2 | 3 | 4;
 export type WeatherQuake = { at: string; place: string; maxShiga: string; magnitude: string };
 export type WeatherInfo = {
   fetchedAt: string;
-  forecast: { ok: boolean; text: string; code: string; high: string; low: string; pop: string; reportedAt: string };
+  forecast: { ok: boolean; text: string; code: string; high: string; low: string; pop: string; reportedAt: string; point?: string };
   now: { ok: boolean; temp: string; at: string };
   warnings: { ok: boolean; list: WeatherWarning[]; reportedAt: string };
   quake: { ok: boolean; recent: WeatherQuake | null };
@@ -83,10 +83,10 @@ const arr = (v: unknown): Obj[] => (Array.isArray(v) ? (v as Obj[]) : []);
 const s = (v: unknown) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "");
 const jstYmd = (d = new Date()) => d.toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
 
-async function loadForecast(): Promise<WeatherInfo["forecast"]> {
+async function loadForecast(office = OFFICE, area = AREA, amedas = AMEDAS): Promise<WeatherInfo["forecast"]> {
   const empty = { ok: false, text: "", code: "", high: "", low: "", pop: "", reportedAt: "" };
   try {
-    const data = arr(await getJson(`https://www.jma.go.jp/bosai/forecast/data/forecast/${OFFICE}.json`));
+    const data = arr(await getJson(`https://www.jma.go.jp/bosai/forecast/data/forecast/${office}.json`));
     const first = data[0];
     if (!first) return empty;
     const series = arr(first.timeSeries);
@@ -95,10 +95,11 @@ async function loadForecast(): Promise<WeatherInfo["forecast"]> {
     let pop = "";
     let high = "";
     let low = "";
+    let point = "";
     for (const ts of series) {
       const defs = (Array.isArray(ts.timeDefines) ? ts.timeDefines : []) as string[];
       const areas = arr(ts.areas);
-      const mine = areas.find((a) => s((a.area as Obj)?.code) === AREA || s((a.area as Obj)?.code) === AMEDAS) ?? areas[0];
+      const mine = areas.find((a) => s((a.area as Obj)?.code) === area || s((a.area as Obj)?.code) === amedas) ?? areas[0];
       if (!mine) continue;
       if (Array.isArray(mine.weathers) && !text) {
         text = s((mine.weathers as unknown[])[0]).replace(/\u3000/g, " ");
@@ -110,6 +111,7 @@ async function loadForecast(): Promise<WeatherInfo["forecast"]> {
         const vals = (mine.pops as unknown[]).map(s).filter((_, i) => (defs[i] ?? "").startsWith(today) && s((mine.pops as unknown[])[i]) !== "");
         pop = vals.length ? String(Math.max(...vals.map(Number))) : "";
       }
+      if (Array.isArray(mine.temps) && !point) point = s((mine.area as Obj)?.name);
       if (Array.isArray(mine.temps) && !high) {
         // temps は [今日の最低, 今日の最高, ...] か、朝の発表では [今日の最高, 今日の最高] の形
         const t = (mine.temps as unknown[]).map(s);
@@ -125,7 +127,7 @@ async function loadForecast(): Promise<WeatherInfo["forecast"]> {
         }
       }
     }
-    return { ok: !!text, text, code, high, low, pop, reportedAt: s(first.reportDatetime) };
+    return { ok: !!text, text, code, high, low, pop, reportedAt: s(first.reportDatetime), point };
   } catch {
     return empty;
   }
@@ -148,9 +150,9 @@ async function loadNow(): Promise<WeatherInfo["now"]> {
   }
 }
 
-async function loadWarnings(): Promise<WeatherInfo["warnings"]> {
+async function loadWarnings(office = OFFICE, city = CITY): Promise<WeatherInfo["warnings"]> {
   try {
-    const reports = arr(await getJson(`https://www.jma.go.jp/bosai/warning/data/r8/${OFFICE}.json`));
+    const reports = arr(await getJson(`https://www.jma.go.jp/bosai/warning/data/r8/${office}.json`));
     if (reports.length === 0) return { ok: false, list: [], reportedAt: "" };
     const state = new Map<string, { status: string; at: string }>();
     let reportedAt = "";
@@ -159,7 +161,7 @@ async function loadWarnings(): Promise<WeatherInfo["warnings"]> {
       const at = s(r.reportDatetime);
       if (at > reportedAt) reportedAt = at;
       const items = arr((r.warning as Obj | undefined)?.class20Items);
-      const mine = items.find((i) => s(i.areaCode) === CITY);
+      const mine = items.find((i) => s(i.areaCode) === city);
       if (!mine) continue;
       for (const k of arr(mine.kinds)) {
         const code = s(k.code);
@@ -219,4 +221,49 @@ export async function loadWeather(): Promise<WeatherInfo> {
     },
     source: "気象庁",
   };
+}
+
+// ─── 第85便: 個人で登録する地域（全国の市区町村・最大3つ）────────────────────────
+// 市区町村の一覧は気象庁の area.json（class20s＝警報・注意報の区域）。親をたどって一次細分区域（class10）と府県予報区（office）を求める
+type AreaJson = { offices: Record<string, { name: string }>; class10s: Record<string, { name: string; parent: string }>; class15s: Record<string, { name: string; parent: string }>; class20s: Record<string, { name: string; parent: string }> };
+async function loadAreaJson(): Promise<AreaJson> {
+  const r = await fetch("https://www.jma.go.jp/bosai/common/const/area.json", { headers: UA, next: { revalidate: 86400 }, signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error(String(r.status));
+  return (await r.json()) as AreaJson;
+}
+export type RegionRef = { code: string; name: string; pref: string };
+function resolveRegion(a: AreaJson, code: string): (RegionRef & { office: string; class10: string }) | null {
+  const c20 = a.class20s[code];
+  if (!c20) return null;
+  const c15 = a.class15s[c20.parent];
+  const class10 = c15?.parent ?? "";
+  const office = a.class10s[class10]?.parent ?? "";
+  if (!office) return null;
+  return { code, name: c20.name, pref: a.offices[office]?.name ?? "", office, class10 };
+}
+/** 市区町村を名前で探す（最大20件） */
+export async function searchRegions(q: string): Promise<RegionRef[]> {
+  const term = q.trim();
+  if (!term) return [];
+  const a = await loadAreaJson();
+  const out: RegionRef[] = [];
+  for (const code of Object.keys(a.class20s)) {
+    const r = resolveRegion(a, code);
+    if (!r) continue;
+    if (`${r.pref}${r.name}`.includes(term)) out.push({ code: r.code, name: r.name, pref: r.pref });
+    if (out.length >= 20) break;
+  }
+  return out;
+}
+export type RegionWeather = RegionRef & { forecast: WeatherInfo["forecast"]; warnings: WeatherInfo["warnings"]; jma: string };
+/** 登録した地域の天気・警報（公開情報だけ。だれが登録したかはここでは扱わない） */
+export async function loadRegionWeather(codes: string[]): Promise<RegionWeather[]> {
+  const a = await loadAreaJson();
+  const refs = codes.slice(0, 3).map((c) => resolveRegion(a, c)).filter((r): r is NonNullable<typeof r> => !!r);
+  return Promise.all(
+    refs.map(async (r) => {
+      const [forecast, warnings] = await Promise.all([loadForecast(r.office, r.class10, ""), loadWarnings(r.office, r.code)]);
+      return { code: r.code, name: r.name, pref: r.pref, forecast, warnings, jma: `https://www.jma.go.jp/bosai/warning/#area_type=class20s&area_code=${r.code}&lang=ja` };
+    })
+  );
 }

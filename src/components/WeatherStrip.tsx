@@ -4,6 +4,7 @@
 // - ふだんは1行。警報（レベル3）以上は目立つ帯、注意報は小さな札
 // - 取れなかったものは「取得できていません」と出す（正常とは表示しない）
 import { reloadWeather, useWeather } from "@/lib/use-weather";
+import { WeatherRegions } from "@/components/WeatherRegions";
 
 const icon = (code: string, text: string) => {
   const c = code.charAt(0);
@@ -114,6 +115,8 @@ export function WeatherStrip({ variant = "home" }: { variant?: "home" | "cover" 
             </a>
           </p>
         )}
+        {/* 第85便: 自分で登録した地域（最大3つ・自分にだけ見える） */}
+        {!cover && <WeatherRegions />}
       </div>
     </div>
   );

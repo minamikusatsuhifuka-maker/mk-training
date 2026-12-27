@@ -18,7 +18,9 @@ export type PrivateContentType =
   | "nav_favorites"
   | "sheet_theme"
   | "goal_checks"
-  | "activity_days";
+  | "activity_days"
+  // 第85便: 天気の地域（本人だけ）
+  | "weather_regions";
 
 // 「本人＋相手」で読める content_type（involved=1 が使える・指示書112／197）
 export const INVOLVED_CONTENT_TYPES = [

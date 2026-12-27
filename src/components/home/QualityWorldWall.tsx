@@ -13,7 +13,7 @@ export const WALL_SPOTS: WallSpot[] = [
   { id: "history", label: "クリニックの歴史（当院の歩み）", href: "/ayumi", x: 94, y: -60, w: 40, h: 26 },
   { id: "values", label: "理念（理念・院長の想い）", href: "/philosophy", x: 158, y: -62, w: 84, h: 30 },
   { id: "clinic", label: "南草津皮フ科（当院の歩み）", href: "/ayumi", x: 166, y: -28, w: 68, h: 56 },
-  { id: "family", label: "院長の家族とチワワ", href: "/philosophy", x: 252, y: -52, w: 46, h: 44 },
+  { id: "family", label: "院長の家族", href: "/philosophy", x: 250, y: -54, w: 50, h: 48 },
   { id: "staff", label: "大切な仲間（メンバー紹介）", href: "/members", x: 304, y: -52, w: 88, h: 44 },
   { id: "future", label: "未来の美容棟（年間計画）", href: "/gantt", x: 252, y: 0, w: 42, h: 36 },
   { id: "wish", label: "実現したい願望（私のポートフォリオ）", href: "/my-growth", x: 300, y: 0, w: 46, h: 40 },
@@ -24,7 +24,7 @@ const spot = (id: string) => WALL_SPOTS.find((s) => s.id === id)!;
 const HAND = "'Klee One','Hiragino Maru Gothic ProN','Yu Gothic',sans-serif";
 
 /** 額縁（オーク／白の細い枠＋台紙）。紙はマスキングテープ留め */
-function Frame({ id, kind = "oak", children }: { id: string; kind?: "oak" | "white" | "paper"; children: React.ReactNode }) {
+function Frame({ id, kind = "oak", children }: { id: string; kind?: "oak" | "white" | "paper" | "charcoal"; children: React.ReactNode }) {
   const { x, y, w, h } = spot(id);
   if (kind === "paper") {
     return (
@@ -39,7 +39,7 @@ function Frame({ id, kind = "oak", children }: { id: string; kind?: "oak" | "whi
   return (
     <g>
       <rect x={x + 1} y={y + 1.4} width={w} height={h} fill="#000" opacity="0.07" />
-      <rect x={x} y={y} width={w} height={h} fill={kind === "oak" ? "#B48E67" : "#FBF8F3"} stroke={kind === "white" ? "#DCD0BF" : "none"} strokeWidth="0.6" />
+      <rect x={x} y={y} width={w} height={h} fill={kind === "oak" ? "#B9976F" : kind === "charcoal" ? "#45474A" : "#FBF8F3"} stroke={kind === "white" ? "#D6D3CE" : "none"} strokeWidth="0.6" />
       <rect x={x + 2} y={y + 2} width={w - 4} height={h - 4} fill="#FBF7F0" />
       {children}
     </g>
@@ -109,6 +109,59 @@ function Person({
       <path d="M-1 4.1 Q0 5 1 4.1" stroke="#B86B60" strokeWidth="0.45" fill="none" strokeLinecap="round" />
       <circle cx="-2.3" cy="3.9" r="0.6" fill="#EBAFA4" opacity="0.7" />
       <circle cx="2.3" cy="3.9" r="0.6" fill="#EBAFA4" opacity="0.7" />
+    </g>
+  );
+}
+
+/** 家族の絵（額の左上を (x,y) として 50×48 に描く） */
+function FamilyPortrait({ x, y }: { x: number; y: number }) {
+  const face = (cx: number, cy: number, r: number) => (
+    <g>
+      <circle cx={cx} cy={cy} r={r} fill="#F5DECE" />
+      <circle cx={cx - r * 0.36} cy={cy + r * 0.08} r={r * 0.11} fill="#3B302B" />
+      <circle cx={cx + r * 0.36} cy={cy + r * 0.08} r={r * 0.11} fill="#3B302B" />
+      <path d={`M${cx - r * 0.26} ${cy + r * 0.42} Q${cx} ${cy + r * 0.68} ${cx + r * 0.26} ${cy + r * 0.42}`} stroke="#B9695E" strokeWidth={r * 0.1} fill="none" strokeLinecap="round" />
+      <circle cx={cx - r * 0.62} cy={cy + r * 0.38} r={r * 0.17} fill="#EFAFA5" opacity="0.7" />
+      <circle cx={cx + r * 0.62} cy={cy + r * 0.38} r={r * 0.17} fill="#EFAFA5" opacity="0.7" />
+    </g>
+  );
+  return (
+    <g>
+      {/* 院長：やさしい表情・メガネ・グレーのカーディガン */}
+      <path d={`M${x + 4} ${y + 46} Q${x + 4} ${y + 25} ${x + 14} ${y + 25} Q${x + 24} ${y + 25} ${x + 24} ${y + 46} Z`} fill="#8E9499" />
+      <path d={`M${x + 12} ${y + 25.5} L${x + 14} ${y + 31} L${x + 16} ${y + 25.5}`} fill="#F4F2EE" />
+      {face(x + 14, y + 17, 6.2)}
+      <path d={`M${x + 7.8} ${y + 15.4} Q${x + 8.6} ${y + 9.4} ${x + 14} ${y + 9.6} Q${x + 19.6} ${y + 9.4} ${x + 20.2} ${y + 15.4} Q${x + 17.6} ${y + 12} ${x + 14} ${y + 12.6} Q${x + 10.4} ${y + 12} ${x + 7.8} ${y + 15.4} Z`} fill="#2E2826" />
+      <g fill="none" stroke="#5E5650" strokeWidth="0.45">
+        <circle cx={x + 11.8} cy={y + 17.5} r="1.7" />
+        <circle cx={x + 16.2} cy={y + 17.5} r="1.7" />
+        <line x1={x + 13.5} y1={y + 17.5} x2={x + 14.5} y2={y + 17.5} />
+      </g>
+      {/* 奥様：ゆるいウェーブのボブ・パールのイヤリング・ベージュのブラウス */}
+      <path d={`M${x + 27} ${y + 46} Q${x + 27} ${y + 26} ${x + 36} ${y + 26} Q${x + 45} ${y + 26} ${x + 45} ${y + 46} Z`} fill="#D8C2AE" />
+      <path d={`M${x + 33.4} ${y + 26.4} Q${x + 36} ${y + 29.6} ${x + 38.6} ${y + 26.4}`} stroke="#C2AA94" strokeWidth="0.6" fill="none" />
+      <path d={`M${x + 29.6} ${y + 22} Q${x + 28.6} ${y + 12} ${x + 36} ${y + 11.4} Q${x + 43.4} ${y + 12} ${x + 42.4} ${y + 22} Q${x + 43} ${y + 24.6} ${x + 41} ${y + 25} L${x + 31} ${y + 25} Q${x + 29} ${y + 24.6} ${x + 29.6} ${y + 22} Z`} fill="#5B4339" />
+      {face(x + 36, y + 18.6, 5.6)}
+      <path d={`M${x + 30.6} ${y + 17} Q${x + 32} ${y + 12.8} ${x + 36} ${y + 13} Q${x + 40} ${y + 12.8} ${x + 41.4} ${y + 17} Q${x + 38.6} ${y + 14.6} ${x + 34.6} ${y + 15.4} Q${x + 32.4} ${y + 15.8} ${x + 30.6} ${y + 17} Z`} fill="#5B4339" />
+      <circle cx={x + 30.6} cy={y + 21.4} r="0.7" fill="#FFFFFF" stroke="#E6DCCF" strokeWidth="0.2" />
+      <circle cx={x + 41.4} cy={y + 21.4} r="0.7" fill="#FFFFFF" stroke="#E6DCCF" strokeWidth="0.2" />
+      {/* お嬢様（小学生）：前髪＋ハーフアップのお団子・リボンとヘアピン・パステルのショートジャケットとプリーツスカート */}
+      <path d={`M${x + 18.5} ${y + 46} L${x + 19.4} ${y + 40} L${x + 30.6} ${y + 40} L${x + 31.5} ${y + 46} Z`} fill="#B9A3C4" />
+      {[21, 23.5, 26, 28.5].map((k) => (
+        <line key={k} x1={x + k} y1={y + 40.4} x2={x + k - 0.4} y2={y + 46} stroke="#A891B3" strokeWidth="0.35" />
+      ))}
+      <path d={`M${x + 19} ${y + 40.6} Q${x + 19} ${y + 31} ${x + 25} ${y + 31} Q${x + 31} ${y + 31} ${x + 31} ${y + 40.6} Z`} fill="#F2C9CF" />
+      <path d={`M${x + 23.6} ${y + 31.4} L${x + 25} ${y + 34} L${x + 26.4} ${y + 31.4}`} fill="#FFFFFF" />
+      <circle cx={x + 21.2} cy={y + 18.4} r="2.2" fill="#3A2E2A" />
+      <circle cx={x + 28.8} cy={y + 18.4} r="2.2" fill="#3A2E2A" />
+      {face(x + 25, y + 25.4, 5)}
+      <path d={`M${x + 20} ${y + 24.6} Q${x + 20.4} ${y + 19} ${x + 25} ${y + 19.2} Q${x + 29.6} ${y + 19} ${x + 30} ${y + 24.6} Q${x + 28.4} ${y + 22} ${x + 25} ${y + 22.4} Q${x + 21.6} ${y + 22} ${x + 20} ${y + 24.6} Z`} fill="#3A2E2A" />
+      <path d={`M${x + 19.4} ${y + 16.6} l-1.8 -1.2 l0 2.6 Z M${x + 19.4} ${y + 16.6} l1.8 -1.2 l0 2.6 Z`} fill="#E7A2B0" />
+      <path d={`M${x + 30.6} ${y + 16.6} l-1.8 -1.2 l0 2.6 Z M${x + 30.6} ${y + 16.6} l1.8 -1.2 l0 2.6 Z`} fill="#E7A2B0" />
+      <rect x={x + 27.2} y={y + 20.4} width="2" height="0.7" rx="0.35" fill="#F6E08A" transform={`rotate(-20 ${x + 28.2} ${y + 20.7})`} />
+      <path d={`M${x + 25} ${y + 13.6} c-0.7 -1 -2 -0.3 -1.3 0.7 l1.3 1.1 l1.3 -1.1 c0.7 -1 -0.6 -1.7 -1.3 -0.7 Z`} fill="#E3A9A2" />
+      {/* チワワ（メインキャラクターと同じブラックタン） */}
+      <MiniChihuahua x={x + 41} y={y + 40} s={1.15} />
     </g>
   );
 }
@@ -216,20 +269,18 @@ export function QualityWorldWall({ wishes, hidden = [] }: { wishes?: string[]; h
       )}
 
       {/* 南草津皮フ科（中央の大きな額） */}
-      {show("clinic") && (<Frame id="clinic">
+      {show("clinic") && (<Frame id="clinic" kind="charcoal">
         <rect x={c.x + 2} y={c.y + 2} width={c.w - 4} height={c.h - 4} fill="#E3EEF3" />
         <rect x={c.x + 2} y={c.y + c.h - 14} width={c.w - 4} height="12" fill="#DCE5D6" />
         <ClinicBuilding x={c.x + 4} y={c.y + 3} s={1} />
       </Frame>)}
 
       {/* 院長・奥様・小学生のお嬢様・チワワ */}
-      {show("family") && (<Frame id="family" kind="white">
-        <rect x={f.x + 2} y={f.y + 2} width={f.w - 4} height={f.h - 4} fill="#F7EEE6" />
-        <path d={`M${f.x + 23} ${f.y + 9} c-1.6 -2.2 -4.6 -0.6 -3 1.6 l3 2.6 l3 -2.6 c1.6 -2.2 -1.4 -3.8 -3 -1.6 Z`} fill="#E3A9A2" />
-        <Person x={f.x + 12} y={f.y + 18} s={1.2} hair="#3F3530" body="#8198AD" />
-        <Person x={f.x + 34} y={f.y + 18} s={1.15} hair="#5A4238" body="#C2A09B" style="long" />
-        <Person x={f.x + 23} y={f.y + 25} s={0.85} hair="#4A3A33" body="#E7C9AE" style="twin" />
-        <MiniChihuahua x={f.x + 36} y={f.y + 36} s={0.9} />
+      {/* 院長・奥様・小学生のお嬢様・チワワ（第85便：かわいく、おしゃれに。院長は穏やか、奥様は上品、お嬢様は韓国風のファッションと髪飾り） */}
+      {show("family") && (<Frame id="family" kind="charcoal">
+        <rect x={f.x + 2} y={f.y + 2} width={f.w - 4} height={f.h - 4} fill="#F4EFEA" />
+        <ellipse cx={f.x + f.w / 2} cy={f.y + f.h - 4} rx={f.w / 2 - 4} ry="3" fill="#E6DED6" />
+        <FamilyPortrait x={f.x} y={f.y} />
       </Frame>)}
 
       {/* 大切な仲間（院長・女性医師・スタッフ10名の12名） */}

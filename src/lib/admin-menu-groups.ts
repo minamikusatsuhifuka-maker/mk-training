@@ -11,7 +11,9 @@
 
 /** 第46便: 一般的な並び（6つのグループ）に組み直したので、保存先を新しくした。
  *  前の振り分けは content_store の "admin_menu_groups" にそのまま残っている（戻すときはこの値を元に戻す） */
-export const ADMIN_MENU_GROUPS_KEY = "admin_menu_groups_v2";
+export const ADMIN_MENU_GROUPS_KEY = "admin_menu_groups_v3";
+// 第85便: 管理画面全体を見直し、関連する設定を9つのまとまりに組み直したので保存先を新しくした。
+//   前の振り分けは "admin_menu_groups_v2"（その前は "admin_menu_groups"）にそのまま残っている
 /** 「🧭 サイドバー構成」で保存したら、すぐ左のメニューに反映するための合図（window のイベント名） */
 export const ADMIN_MENU_UPDATED_EVENT = "mk-admin-menu-updated";
 export const OTHER_GROUP_ID = "other";
@@ -65,15 +67,12 @@ export type AdminMenuConfig = { groups: AdminMenuGroup[]; updatedAt?: string };
 /** はじめの振り分け（241 §1・グループの名前は仮。院長が画面で変えられる）
  *  第7便: 作業の種類ごとに並べ替え（よく使う「スタッフ」を上に。項目の中身・権限は不変） */
 export const DEFAULT_ADMIN_MENU_GROUPS: readonly AdminMenuGroup[] = [
-  // 第46便: ダッシュボードの「やりたいことから選ぶ」と同じ名前・同じ順の6つにそろえた
-  {
-    id: "g-staff",
-    label: "👥 スタッフを管理する",
-    items: ["staff-members", "x:staff-contacts", "staff-accounts", "role-board", "delegation", "profile-fields", "x:staff-contacts-settings"],
-  },
+  // 第85便: 管理画面の全機能を見直し、関連する設定を1か所に。まだ作っていない機能（A.I.R.通信・院内アプリ・外部連携など）は出さない
+  { id: "g-staff", label: "👥 スタッフ・アカウント", items: ["staff-members", "x:staff-contacts", "x:staff-contacts-settings", "staff-accounts", "profile-fields"] },
+  { id: "g-roles", label: "🔑 担当・権限", items: ["role-board", "delegation"] },
   {
     id: "g-growth",
-    label: "🌱 育てる・1on1",
+    label: "🌱 人材育成・1on1",
     items: [
       "x:staff-growth",
       "one-on-one-slots",
@@ -89,35 +88,17 @@ export const DEFAULT_ADMIN_MENU_GROUPS: readonly AdminMenuGroup[] = [
       "deep-research",
     ],
   },
-  {
-    id: "g-portal",
-    label: "📣 スタッフに見せるもの",
-    items: ["portal", "quote-of-day", "quality-world", "notice-attendance", "task-categories", "operations", "publish", "nav", "font-default"],
-  },
-  {
-    id: "g-office",
-    label: "🏢 院の運営・事務",
-    items: ["gifts", "x:doc-tasks", "x:doc-tasks-settings", "priority-matrix", "x:retro", "knowledge-system", "ai-background"],
-  },
+  { id: "g-portal", label: "📣 お知らせ・スタッフの画面", items: ["portal", "notice-attendance", "nav", "publish", "font-default"] },
+  { id: "g-work", label: "🗓 予定・業務", items: ["task-categories", "operations", "x:doc-tasks", "x:doc-tasks-settings", "priority-matrix"] },
+  { id: "g-info", label: "📜 情報・格言・院内知識", items: ["quote-of-day", "knowledge-system", "ai-background", "knowledge"] },
   {
     id: "g-learning",
-    label: "📚 学びの中身",
-    items: [
-      "diseases",
-      "drugs",
-      "quiz",
-      "contraindications",
-      "interactions",
-      "pregnancy",
-      "biologics",
-      "medical-fees",
-      "knowledge",
-      "counseling",
-      "cosmetic",
-      "skincare",
-    ],
+    label: "📚 研修の中身",
+    items: ["diseases", "drugs", "quiz", "contraindications", "interactions", "pregnancy", "biologics", "medical-fees", "counseling", "cosmetic", "skincare"],
   },
-  { id: "g-settings", label: "⚙ 設定・検証", items: ["admin-menu", "settings", "terminals", "delete-password", "test-seed", "changelog"] },
+  { id: "g-world", label: "🖼 上質世界・チワワ", items: ["quality-world"] },
+  { id: "g-office", label: "🏢 経営・事務", items: ["gifts", "x:retro"] },
+  { id: "g-settings", label: "⚙ AI・システム設定", items: ["settings", "admin-menu", "terminals", "delete-password", "test-seed", "changelog"] },
   { id: OTHER_GROUP_ID, label: OTHER_GROUP_LABEL, items: [] },
 ];
 

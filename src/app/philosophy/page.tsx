@@ -304,6 +304,11 @@ export default function PhilosophyPage() {
             — 全員にとって良い選択をする
           </span>
         </div>
+        {/* 第85便: ホームに毎日出していた院長の言葉を、ここで意味と一緒に伝える */}
+        <p className="mb-4 rounded-xl border border-[#E3DED6] bg-[#FBF8F3] px-4 py-3 text-base text-slate-800">
+          「本日の診療も、四方よしの精神で。」
+          <span className="mt-1 block text-sm text-muted-foreground">患者様・スタッフ・クリニック・社会、四方すべてにとって良い選択を、毎日の診療の一つひとつで。</span>
+        </p>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
           {sankaku.map((s) => (
             <Card

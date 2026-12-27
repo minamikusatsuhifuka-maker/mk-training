@@ -96,6 +96,16 @@ export const ADMIN_PURPOSE_CARDS: PurposeCard[] = [
     ],
   },
   {
+    icon: "🔑",
+    title: "担当・権限",
+    desc: "みんなの担当・役割（誰が何を担当しているか・主担当と副担当・相談先）は、スタッフの画面にそのまま出ます。見たり直したりできる権限は「委任の設定」で別に決めます。",
+    share: "staff",
+    links: [
+      { label: "🧑‍🤝‍🧑 みんなの担当・役割", href: "/admin/role-board" },
+      { label: "🔑 委任の設定（権限）", href: "/admin/delegation" },
+    ],
+  },
+  {
     icon: "🌱",
     title: "育てる・1on1・サーベイ",
     desc: "流れ: 🗓 日程で1on1を登録 → 本人の画面に予定と事前アンケートが出る → 回答は「事前アンケートの回答」で確認 → 面談の記録はポートフォリオへ。",
@@ -116,6 +126,16 @@ export const ADMIN_PURPOSE_CARDS: PurposeCard[] = [
       { label: "📣 ポータルの中身", href: "/admin/portal" },
       { label: "📣 イベントの出欠", href: "/admin/notice-attendance" },
       { label: "🧭 スタッフのメニューの並び", href: "/admin/nav" },
+    ],
+  },
+  {
+    icon: "📜",
+    title: "格言・上質世界",
+    desc: "ホームと朝礼に出す今日の格言（日付ごとに指定）と、チワワの部屋の壁に飾る上質世界。保存するとスタッフの画面に出ます。",
+    share: "staff",
+    links: [
+      { label: "📜 今日の格言の指定", href: "/admin/quote-of-day" },
+      { label: "🖼 上質世界の壁", href: "/admin/quality-world" },
     ],
   },
   {

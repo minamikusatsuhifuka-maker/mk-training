@@ -25,6 +25,8 @@ const ADMIN_ONLY_KEYS = new Set<string>([
   "admin_menu_groups",
   // 第46便: 管理画面のメニューを一般的な並びに組み直した（前の保存は admin_menu_groups に残す）
   "admin_menu_groups_v2",
+  // 第85便: 管理画面のメニューの振り分け（新しい9つのまとまり）
+  "admin_menu_groups_v3",
   // 公開範囲・導線
   "portal_feature_flags",
   "portal_nav_config",

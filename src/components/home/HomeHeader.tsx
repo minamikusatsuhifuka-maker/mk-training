@@ -19,26 +19,20 @@ export function HomeHeader() {
     return () => clearInterval(t);
   }, []);
   const jst = now ? new Date(now.toLocaleString("en-US", { timeZone: "Asia/Tokyo" })) : null;
+  // 第85便: 軸は理念とキャッチコピー。日付・時刻・あいさつは小さく1行、今日の格言は日々の学びとして1行
+  // 「本日の診療も、四方よしの精神で。」は毎日の固定表示から外し、理念・院長の想いのページで意味と背景を伝える
   return (
     <div className="relative min-w-0 flex-1">
-      {/* 第77便: 使い方・ヘルプは左のメニューの下（スマホはメニューの中）に一本化 */}
       {jst && (
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5" suppressHydrationWarning>
-          <p className="text-xl font-bold leading-tight text-[#38443E]">
-            {jst.getMonth() + 1}月{jst.getDate()}日（{WEEK[jst.getDay()]}）
-            <span className="ml-2 tabular-nums">
-              {jst.getHours()}:{String(jst.getMinutes()).padStart(2, "0")}
-            </span>
-          </p>
-          <p className="text-base font-semibold text-[#38443E]">{GREETING[phaseOf(jst.getHours())]}</p>
-          <p className="text-sm text-[#4A5650]">本日の診療も、四方よしの精神で。</p>
-        </div>
+        <p className="text-[13px] text-[#4F5A54]" suppressHydrationWarning>
+          <span className="tabular-nums">
+            {jst.getMonth() + 1}月{jst.getDate()}日（{WEEK[jst.getDay()]}） {jst.getHours()}:{String(jst.getMinutes()).padStart(2, "0")}
+          </span>
+          <span className="ml-2">{GREETING[phaseOf(jst.getHours())]}</span>
+        </p>
       )}
-      <p className="mt-0.5 text-xs text-[#4A5650]">
-        <span className="font-semibold">感謝、誠実、分かち愛</span>
-        <span className="mx-1.5 text-gray-400">｜</span>変化を楽しむ最高のチーム医療
-      </p>
-      {/* 第84便: 今日の格言（登録済みの格言から毎日1件）。四方よしの一言はそのまま */}
+      <p className="mt-0.5 text-lg font-bold leading-snug tracking-wide text-[#2F3A34]">感謝、誠実、分かち愛</p>
+      <p className="text-[13px] font-medium tracking-wide text-[#56705A]">変化を楽しむ最高のチーム医療</p>
       <TodayQuote />
     </div>
   );
