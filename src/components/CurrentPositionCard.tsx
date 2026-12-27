@@ -135,7 +135,7 @@ export function CurrentPositionCard({ userId, mode }: { userId?: string; mode: "
         <h2 className="text-sm font-medium text-gray-900">🧭 現在地（成長マトリクス）</h2>
         <Link href="/hr/matrix" className="text-[11px] text-teal-800 underline underline-offset-2">確定版の全文</Link>
       </div>
-      <p className="text-[10px] text-gray-600">{isDirector ? "本人と院長だけが見られます（担当幹部には出しません）。" : "あなたと院長だけが見られます。"}移行はチェックの数ではなく対話で合意します。位置や等級で他の人と比べたり並べ替えたりはしません。</p>
+      <p className="text-[10px] text-gray-600">{isDirector ? "本人と院長だけが見られます（担当の管理者には出しません）。" : "あなたと院長だけが見られます。"}移行はチェックの数ではなく対話で合意します。位置や等級で他の人と比べたり並べ替えたりはしません。</p>
       {error && <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-2">{error}</p>}
       {msg && <p className="text-xs text-teal-800 bg-teal-50 border border-teal-200 rounded-lg p-2">{msg}</p>}
 

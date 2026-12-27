@@ -278,7 +278,7 @@ export function QualityWorldWall({ wishes, hidden = [] }: { wishes?: string[]; h
           { hair: "#2E2724", style: "bob" },
           { hair: "#4A3A33", style: "bun", glasses: true },
           { hair: "#3A302B", style: "pony" },
-          { hair: "#2E2724", style: "short", coat: true, glasses: true },
+          { hair: "#2E2724", style: "bob", coat: true, glasses: true },
         ].map((p, i) => (
           <Person key={`b${i}`} x={st.x + 10 + i * 12.6} y={st.y + 14} s={0.9} hair={p.hair} style={p.style as "bob"} uniform={!p.coat} coat={p.coat} glasses={p.glasses} />
         ))}

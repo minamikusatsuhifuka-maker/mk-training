@@ -138,7 +138,7 @@ export async function PUT(req: Request) {
       if (!ok) return NextResponse.json({ error: `${item.label} の保存に失敗しました` }, { status: 500 });
       const prev = before.items[key] ?? [];
       if ([...prev].sort().join() !== [...ids].sort().join()) {
-        changes.push({ field: `管理画面「${item.label}」を開ける幹部`, before: `${prev.length}人`, after: `${ids.length}人` });
+        changes.push({ field: `管理画面「${item.label}」を開ける人`, before: `${prev.length}人`, after: `${ids.length}人` });
         // 人材育成研修の受講者は、指定・解除の記録（いつ・誰を）を名前で残す
         if (key === PEOPLE_TRAINING_ITEM_KEY) {
           trainingChange = { added: ids.filter((id) => !prev.includes(id)), removed: prev.filter((id) => !ids.includes(id)) };
@@ -165,7 +165,7 @@ export async function PUT(req: Request) {
       if (!ok) return NextResponse.json({ error: "担当スタッフの保存に失敗しました" }, { status: 500 });
       const prev = before.karte[managerId] ?? [];
       if ([...prev].sort().join() !== [...ids].sort().join()) {
-        changes.push({ field: "可能性ノートの担当スタッフ（幹部1人分）", before: `${prev.length}人`, after: `${ids.length}人` });
+        changes.push({ field: "可能性ノートの担当スタッフ（管理者1人分）", before: `${prev.length}人`, after: `${ids.length}人` });
       }
     }
   }
@@ -177,7 +177,7 @@ export async function PUT(req: Request) {
     if (next !== prev) {
       await saveDeepResearchLimit(next);
       changes.push({
-        field: "ディープリサーチの月の上限（任された幹部1人あたり）",
+        field: "ディープリサーチの月の上限（任された管理者1人あたり）",
         before: `${prev}回`,
         after: `${next}回`,
       });
@@ -218,7 +218,7 @@ export async function PUT(req: Request) {
     rejected,
     rejectedKarte,
     ...(rejectedKarte.length > 0
-      ? { error: "🧪 検証用の幹部には 🧪 検証用のスタッフだけを指定できます（実在のスタッフとは組み合わせられません）" }
+      ? { error: "🧪 検証用の管理者には 🧪 検証用のスタッフだけを指定できます（実在のスタッフとは組み合わせられません）" }
       : rejected.includes(PEOPLE_TRAINING_ITEM_KEY)
         ? { error: "人材育成研修の受講者を指定・解除できるのは院長だけです" }
         : {}),

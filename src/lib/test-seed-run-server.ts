@@ -193,7 +193,7 @@ export async function seedTestData(admin: Admin, by: string, directorId: string,
 
   // 3. 担当幹部の指定（183）
   await saveKarteAssignment(jid, [hid], by);
-  bump("担当幹部の指定");
+  bump("担当の管理者の指定");
 
   // 4. 連絡先（169）
   const { contacts } = await fetchAllStaffContacts(admin);
@@ -740,7 +740,7 @@ export async function purgeTestData(admin: Admin, by: string): Promise<PurgeResu
   for (const m of targets.karteManagers) {
     const rest = testIds.has(m) ? [] : (snap.karte[m] ?? []).filter((s) => !testIds.has(s));
     await saveKarteAssignment(m, rest, by);
-    add("担当幹部の指定", 1);
+    add("担当の管理者の指定", 1);
   }
   // 6-2. 管理画面の委任（207-4）。検証用アカウントのidだけを外す（実在の幹部の指名は残す）
   for (const key of targets.itemDelegations) {

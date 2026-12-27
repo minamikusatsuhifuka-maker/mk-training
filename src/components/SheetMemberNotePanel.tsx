@@ -118,7 +118,7 @@ export function SheetMemberNotePanel({ userId }: { userId: string }) {
       </div>
       {msg && <p className="text-[12px] text-teal-800">{msg}</p>}
       {error && <p className="text-[12px] text-red-700">{error}</p>}
-      <p className="text-[11px] text-gray-500">1on1の「ウェルネスの視点」は、1on1のタブにあります（院長・担当の幹部だけ）。</p>
+      <p className="text-[11px] text-gray-500">1on1の「ウェルネスの視点」は、1on1のタブにあります（院長・担当の管理者だけ）。</p>
     </section>
   );
 }

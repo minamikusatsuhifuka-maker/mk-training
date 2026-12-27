@@ -167,7 +167,8 @@ const KIND_TONE: Record<TimelineKind, string> = {
   feedback: "bg-yellow-50 text-yellow-900",
 };
 
-export function StaffGrowthDetail({ userId }: { userId: string }) {
+// 第95便: embedTab を渡すと、スタッフ管理の「その人のページ」の中で、そのタブの中身だけを出す（上の見出し・タブの帯は出さない）
+export function StaffGrowthDetail({ userId, embedTab }: { userId: string; embedTab?: string }) {
   const [detail, setDetail] = useState<KarteDetailResponse | null>(null);
   const [records, setRecords] = useState<LearningRecord[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
@@ -344,7 +345,7 @@ export function StaffGrowthDetail({ userId }: { userId: string }) {
     // 第11便: 🔒 採用・管理者メモ（履歴書・スカウター・事務長代行の入職時面談メモ）は管理者だけ
     admin: isAdmin,
   });
-  const tab = resolveGrowthTab(rememberedTab, tabs);
+  const tab = resolveGrowthTab((embedTab as typeof rememberedTab | undefined) ?? rememberedTab, tabs);
 
   // 220 §2-3: 概要のカードに出す「最新の1件」
   const goals = goalsState?.goals ?? [];
@@ -358,6 +359,7 @@ export function StaffGrowthDetail({ userId }: { userId: string }) {
 
   return (
     <div className="max-w-3xl mx-auto p-3 sm:p-4 space-y-3">
+      {!embedTab && (<>
       <div className="flex items-center justify-between gap-2">
         <Link href="/staff-growth" className="text-xs text-teal-800 underline underline-offset-2">
           ← スタッフのポートフォリオ 一覧
@@ -433,6 +435,13 @@ export function StaffGrowthDetail({ userId }: { userId: string }) {
 
       {/* 220 §2-2: タブ。見られないタブは出さない（判定はサーバー側の結果をそのまま使う） */}
       <GrowthTabsBar tabs={tabs} current={tab} onChange={setTab} />
+      </>)}
+      {embedTab === "one_on_one" && !isProspect && (
+        <>
+          <SheetMemberNotePanel userId={userId} />
+          <NeedsPerspectiveSection userId={userId} />
+        </>
+      )}
       {/* 第12便: このタブの中身がスタッフにどこまで見えるか（管理画面の色分けと同じ） */}
       <TabVisibilityNote tab={tab} />
 

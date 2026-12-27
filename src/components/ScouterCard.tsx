@@ -242,7 +242,7 @@ export function ScouterCard({ userId }: { userId: string }) {
     <section id="scouter" className="rounded-xl border border-indigo-200 bg-indigo-50/30 p-3 space-y-2" data-scouter-card>
       <h2 className="text-sm font-medium text-gray-900">🧭 適性検査（スカウター）（院長のみ）</h2>
       <p className="text-[10px] text-gray-600 leading-relaxed">
-        採用資料に登録した検査結果から転記した内容と、AIのポイント整理です。幹部には出ません。得点は検索・絞り込みに使いません。転記は「📁 採用資料」の「🪄 検査結果を取り込む」から。
+        採用資料に登録した検査結果から転記した内容と、AIのポイント整理です。院長以外には出ません。得点は検索・絞り込みに使いません。転記は「📁 採用資料」の「🪄 検査結果を取り込む」から。
       </p>
       {error && <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-2">{error}</p>}
       {msg && <p className="text-xs text-teal-800 bg-teal-50 border border-teal-200 rounded-lg p-2">{msg}</p>}

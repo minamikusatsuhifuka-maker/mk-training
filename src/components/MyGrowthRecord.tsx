@@ -463,7 +463,7 @@ export function MyGrowthRecord() {
     <div className="max-w-3xl mx-auto space-y-3" style={sheetColorStyle(sheetTheme.color)} data-sheet-color={sheetTheme.color}>
       {/* 227 §1: 「3つだけです」は実際のタブ（7つ）と合っていないので消した。
           すぐ下のタブの帯が、見られるものの一覧になっている。
-          227 §2: 担当の幹部も見られる（220の決まり）ので「院長と担当の方」に直した */}
+          227 §2: 担当の管理者も見られる（220の決まり）ので「院長と担当の方」に直した */}
       {/* 第27便: わたしのシート（キャラクターと色を選べる・学びの記録の入口） */}
       {loaded && (
         <SheetHero
@@ -792,7 +792,7 @@ export function MyGrowthRecord() {
           <h3 className="text-sm font-medium text-gray-900">🌟 フィードバックの記録</h3>
         <div>
           <p className="text-[11px] text-gray-600 leading-relaxed">
-            院長・担当幹部からの<strong>ポジティブフィードバック（もらった承認）</strong>と、対面で話し合ったあとに記録された
+            院長・担当の管理者からの<strong>ポジティブフィードバック（もらった承認）</strong>と、対面で話し合ったあとに記録された
             <strong>ギャップフィードバック</strong>（①事実・②すり合わせ・③改善計画・その後）です。反応や改善計画の進捗はあなたが書けます。
           </p>
           <FeedbackPanel mode="owner" onLoaded={(list) => setFeedbackAll(list)} />

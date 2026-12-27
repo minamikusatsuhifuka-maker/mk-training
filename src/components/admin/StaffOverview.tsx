@@ -35,7 +35,12 @@ const EMPLOYMENT: Record<string, string> = { active: "在職中", maternity: "�
 export function StaffOverview({ userId }: { userId: string }) {
   const router = useRouter();
   // 第94便: その人のページの中で「まとめ」と「ポートフォリオ」を切り替える（別の画面へ移らない）
-  const view = useSearchParams()?.get("view") === "pf" ? "pf" : "sum";
+  const VIEWS = ["sum", "basic", "one_on_one", "goals", "learning", "roles"] as const;
+  type View = (typeof VIEWS)[number];
+  const q = useSearchParams()?.get("view") ?? "";
+  // 旧リンク（?view=pf&tab=…）もそのタブで開く
+  const legacyTab = useSearchParams()?.get("tab") ?? "";
+  const view: View = (VIEWS as readonly string[]).includes(q) ? (q as View) : q === "pf" ? ((VIEWS as readonly string[]).includes(legacyTab) ? (legacyTab as View) : "goals") : "sum";
   const [members, setMembers] = useState<Member[] | null>(null);
   const [duties, setDuties] = useState<Duty[]>([]);
   const [deleg, setDeleg] = useState<Deleg | null>(null);
@@ -89,80 +94,15 @@ export function StaffOverview({ userId }: { userId: string }) {
   const idx = linked.findIndex((x) => x.userId === userId);
   const go = (i: number) => {
     const t = linked[(i + linked.length) % linked.length];
-    if (t?.userId) router.push(`/admin/staff-members/${encodeURIComponent(t.userId)}${view === "pf" ? "?view=pf" : ""}`);
+    if (t?.userId) router.push(`/admin/staff-members/${encodeURIComponent(t.userId)}${keep}`);
   };
   const base = `/admin/staff-members/${encodeURIComponent(userId)}`;
-  const pf = (tab?: string) => `${base}?view=pf${tab ? `&tab=${tab}` : ""}`;
+  const pf = (tab?: string) => `${base}?view=${tab && tab !== "overview" ? tab : "goals"}`;
+  const keep = view === "sum" ? "" : `?view=${view}`;
   const emp = m.employment ?? "active";
 
-  return (
-    <div className="max-w-5xl space-y-4" data-staff-overview>
-      <StaffAdminTabs />
-      {/* 見出し：名前・在籍・切り替え */}
-      <div className="flex flex-wrap items-center gap-3">
-        <Link href="/admin/staff-members" className="rounded-md border border-[#DDD6CB] px-2.5 py-1.5 text-sm text-[#38443E] hover:bg-[#F4F2EE]" aria-label="スタッフ管理へ戻る">
-          ← 一覧
-        </Link>
-        <h1 className="text-2xl font-bold text-[#2F3A34]">{formatPersonName(m.name)}さん</h1>
-        <span className={`rounded-full border px-2.5 py-0.5 text-xs ${emp === "active" ? "border-[#C9D6C6] bg-[#E4ECE2] text-[#3F5442]" : emp === "left" ? "border-[#E3DED6] bg-[#F1EEE8] text-[#5F6B64]" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
-          {EMPLOYMENT[emp]}
-        </span>
-        {m.account === "disabled" && <span className="rounded-full border border-[#E3DED6] bg-[#F1EEE8] px-2.5 py-0.5 text-xs text-[#5F6B64]">🔒 ログイン停止中</span>}
-        <div className="ml-auto flex items-center gap-1">
-          <button type="button" onClick={() => go(idx - 1)} className="h-9 w-9 rounded-md border border-[#DDD6CB] text-[#38443E] hover:bg-[#F4F2EE]" aria-label="前のスタッフ">
-            ‹
-          </button>
-          <select
-            value={userId}
-            onChange={(e) => router.push(`/admin/staff-members/${encodeURIComponent(e.target.value)}${view === "pf" ? "?view=pf" : ""}`)}
-            aria-label="スタッフを切り替える"
-            className="h-9 rounded-md border border-[#DDD6CB] bg-white px-2 text-sm text-[#2F3A34]"
-          >
-            {linked.map((x) => (
-              <option key={x.userId} value={x.userId}>
-                {formatPersonName(x.name)}
-              </option>
-            ))}
-          </select>
-          <button type="button" onClick={() => go(idx + 1)} className="h-9 w-9 rounded-md border border-[#DDD6CB] text-[#38443E] hover:bg-[#F4F2EE]" aria-label="次のスタッフ">
-            ›
-          </button>
-        </div>
-      </div>
-
-      <div role="tablist" aria-label="この人のページ" className="flex gap-1 border-b border-[#E3DED6]">
-        {(
-          [
-            ["sum", "📋 まとめ", base],
-            ["pf", "📄 ポートフォリオ（目標・面談・学び・基本情報）", pf()],
-          ] as const
-        ).map(([k, l, h]) => (
-          <Link key={k} href={h} role="tab" aria-selected={view === k} className={`-mb-px rounded-t-lg border px-3 py-2 text-sm ${view === k ? "border-[#E3DED6] border-b-white bg-white font-semibold text-[#2F3A34]" : "border-transparent text-[#5F6B64] hover:text-[#2F3A34]"}`}>
-            {l}
-          </Link>
-        ))}
-      </div>
-
-      {view === "pf" ? (
-        <div className="rounded-xl border border-[#E3DED6] bg-white">
-          <StaffGrowthDetail key={userId} userId={userId} />
-        </div>
-      ) : (
-      <>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Card icon="👤" title="基本情報・在籍" href={pf("basic")} where="ポートフォリオ › 基本情報">
-          <Line k="在籍">{EMPLOYMENT[emp]}</Line>
-          <Line k="入職">{m.joinedOn ? m.joinedOn.replaceAll("-", "/") : "未登録"}</Line>
-          <Line k="職種・役職">{m.hasRole ? "登録あり" : "未登録"}</Line>
-        </Card>
-        <Card icon="📇" title="連絡先" href="/staff-contacts" where="スタッフ連絡先（在籍区分もここ）">
-          <Line k="連絡先">{m.hasContact ? "登録あり" : <Warn>未登録</Warn>}</Line>
-        </Card>
-        <Card icon="🔐" title="アカウント・権限" href="/admin/staff-accounts" where="アカウント招待">
-          <Line k="ログイン">{m.account === "disabled" ? "停止中" : "できる"}</Line>
-          <Line k="立場">{isAdminUser ? "管理者" : myItems.length > 0 ? "幹部（任された機能あり）" : "スタッフ"}</Line>
-        </Card>
-
+  const rolesCards = (
+    <>
         <Card icon="🧑‍💼" title="担当・役割" href="/admin/role-board" where="みんなの担当・役割">
           {myDuties.length === 0 ? (
             <p className="text-sm text-[#5F6B64]">担当はまだありません</p>
@@ -197,6 +137,101 @@ export function StaffOverview({ userId }: { userId: string }) {
           <Line k="支えている人">{supporters.length ? supporters.join("・") : "管理者"}</Line>
           {supports.length > 0 && <Line k="この人が支える">{supports.join("・")}</Line>}
         </Card>
+
+    </>
+  );
+
+  return (
+    <div className="max-w-5xl space-y-4" data-staff-overview>
+      <StaffAdminTabs />
+      {/* 見出し：名前・在籍・切り替え */}
+      <div className="flex flex-wrap items-center gap-3">
+        <Link href="/admin/staff-members" className="rounded-md border border-[#DDD6CB] px-2.5 py-1.5 text-sm text-[#38443E] hover:bg-[#F4F2EE]" aria-label="スタッフ管理へ戻る">
+          ← 一覧
+        </Link>
+        <h1 className="text-2xl font-bold text-[#2F3A34]">{formatPersonName(m.name)}さん</h1>
+        <span className={`rounded-full border px-2.5 py-0.5 text-xs ${emp === "active" ? "border-[#C9D6C6] bg-[#E4ECE2] text-[#3F5442]" : emp === "left" ? "border-[#E3DED6] bg-[#F1EEE8] text-[#5F6B64]" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
+          {EMPLOYMENT[emp]}
+        </span>
+        {m.account === "disabled" && <span className="rounded-full border border-[#E3DED6] bg-[#F1EEE8] px-2.5 py-0.5 text-xs text-[#5F6B64]">🔒 ログイン停止中</span>}
+        <div className="ml-auto flex items-center gap-1">
+          <button type="button" onClick={() => go(idx - 1)} className="h-9 w-9 rounded-md border border-[#DDD6CB] text-[#38443E] hover:bg-[#F4F2EE]" aria-label="前のスタッフ">
+            ‹
+          </button>
+          <select
+            value={userId}
+            onChange={(e) => router.push(`/admin/staff-members/${encodeURIComponent(e.target.value)}${keep}`)}
+            aria-label="スタッフを切り替える"
+            className="h-9 rounded-md border border-[#DDD6CB] bg-white px-2 text-sm text-[#2F3A34]"
+          >
+            {linked.map((x) => (
+              <option key={x.userId} value={x.userId}>
+                {formatPersonName(x.name)}
+              </option>
+            ))}
+          </select>
+          <button type="button" onClick={() => go(idx + 1)} className="h-9 w-9 rounded-md border border-[#DDD6CB] text-[#38443E] hover:bg-[#F4F2EE]" aria-label="次のスタッフ">
+            ›
+          </button>
+        </div>
+      </div>
+
+      {/* 第95便: この人のことは、このページの中のタブで全部できる（ポートフォリオのタブを上の段に並べた） */}
+      <div role="tablist" aria-label="この人のページ" className="-mx-1 flex gap-1 overflow-x-auto border-b border-[#E3DED6] px-1">
+        {(
+          [
+            ["sum", "📋 まとめ"],
+            ["basic", "👤 基本情報・連絡先・書類"],
+            ["one_on_one", "🗣️ 1on1・面談"],
+            ["goals", "🎯 目標と成長"],
+            ["learning", "📚 研修・学び"],
+            ["roles", "🧑‍💼 担当・役割"],
+          ] as const
+        ).map(([k, l]) => (
+          <Link
+            key={k}
+            href={k === "sum" ? base : `${base}?view=${k}`}
+            role="tab"
+            aria-selected={view === k}
+            className={`-mb-px whitespace-nowrap rounded-t-lg border px-3 py-2 text-sm ${view === k ? "border-[#E3DED6] border-b-white bg-white font-semibold text-[#2F3A34]" : "border-transparent text-[#5F6B64] hover:text-[#2F3A34]"}`}
+          >
+            {l}
+          </Link>
+        ))}
+      </div>
+
+      {view === "roles" ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {rolesCards}
+        </div>
+      ) : view !== "sum" ? (
+        <div className="rounded-xl border border-[#E3DED6] bg-white">
+          <StaffGrowthDetail key={`${userId}-${view}`} userId={userId} embedTab={view} />
+          {view === "basic" && (
+            <div className="flex flex-wrap gap-2 border-t border-[#E3DED6] p-3 text-xs">
+              <Link href="/admin/staff-accounts" className="rounded-md border border-[#DDD6CB] px-2.5 py-1.5 text-[#38443E] hover:bg-[#F4F2EE]">
+                🔐 アカウント（ログイン{m.account === "disabled" ? "停止中" : "できる"}）→
+              </Link>
+            </div>
+          )}
+        </div>
+      ) : (
+      <>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <Card icon="👤" title="基本情報・在籍" href={pf("basic")} where="ポートフォリオ › 基本情報">
+          <Line k="在籍">{EMPLOYMENT[emp]}</Line>
+          <Line k="入職">{m.joinedOn ? m.joinedOn.replaceAll("-", "/") : "未登録"}</Line>
+          <Line k="職種・役職">{m.hasRole ? "登録あり" : "未登録"}</Line>
+        </Card>
+        <Card icon="📇" title="連絡先" href={pf("basic")} where="基本情報・連絡先・書類">
+          <Line k="連絡先">{m.hasContact ? "登録あり" : <Warn>未登録</Warn>}</Line>
+        </Card>
+        <Card icon="🔐" title="アカウント・権限" href="/admin/staff-accounts" where="アカウント招待">
+          <Line k="ログイン">{m.account === "disabled" ? "停止中" : "できる"}</Line>
+          <Line k="立場">{isAdminUser ? "管理者" : myItems.length > 0 ? "管理者（任された機能あり）" : "スタッフ"}</Line>
+        </Card>
+
+        {rolesCards}
 
         <Card icon="📄" title="ポートフォリオ" href={pf("overview")} where="ポートフォリオ › 概要">
           <p className="text-sm text-[#38443E]">目標・面談・学びの記録をまとめて見る</p>

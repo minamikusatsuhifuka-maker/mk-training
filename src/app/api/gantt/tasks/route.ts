@@ -274,7 +274,7 @@ export async function PATCH(req: NextRequest) {
     // 中身を直す（タスクを書ける人だけ）
     const fields = readFields(body);
     if (!fields) return bad("不正なリクエストです");
-    if (!manage) return forbid("このタスクを直せるのは、院長・任された幹部・計画の担当です");
+    if (!manage) return forbid("このタスクを直せるのは、院長・任された管理者・計画の担当です");
     const judge = fields.directorJudge ?? task.directorJudge;
     if (task.directorJudge && !judge && !auth.isAdmin) return forbid("「院長が判断」の印を外せるのは院長だけです");
     const status = fields.status ?? task.status;
@@ -321,11 +321,11 @@ export async function DELETE(req: NextRequest) {
       const cm = task.comments.find((x) => x.id === commentId);
       if (!cm || (c.hide && cm.testSeed)) return hidden();
       // 自分のひとこと＝書いた人。どのひとことでも＝院長と任された幹部
-      if (cm.authorId !== auth.user.id && !auth.canWrite) return forbid("このひとことを消せるのは、書いた人・院長・任された幹部です");
+      if (cm.authorId !== auth.user.id && !auth.canWrite) return forbid("このひとことを消せるのは、書いた人・院長・任された管理者です");
       const saved = await saveTask(auth.admin, { ...task, comments: task.comments.filter((x) => x.id !== commentId) }, c.by);
       return NextResponse.json({ task: out(c, saved) }, { headers: NO_STORE });
     }
-    if (!manage) return canTouchTask(task, auth.user.id, false) ? forbid("このタスクを消せるのは、院長・任された幹部・計画の担当です") : hidden();
+    if (!manage) return canTouchTask(task, auth.user.id, false) ? forbid("このタスクを消せるのは、院長・任された管理者・計画の担当です") : hidden();
     await deleteTasks(auth.admin, [task.id]);
     // 265: 応援と知らせも消す
     await deleteConnectOf(auth.admin, [], [task.id]);

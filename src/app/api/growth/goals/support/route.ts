@@ -25,7 +25,7 @@ export async function PUT(req: Request) {
     if (!prev || prev.userId === auth.userId || !canViewStaff(auth, prev.userId)) return hidden();
 
     const by = auth.userEmail || auth.userId;
-    const name = auth.userName || auth.userEmail || "院長・幹部";
+    const name = auth.userName || auth.userEmail || "院長・管理者";
     const now = new Date().toISOString();
     const patch: Record<string, unknown> = {};
     if (typeof body.support === "string") {
@@ -53,7 +53,7 @@ export async function PUT(req: Request) {
     await saveGoal(auth.admin, next, by);
     const changes = buildGoalChanges(prev, next);
     if (changes.length > 0) {
-      await recordGrowthLog(auth.admin, { by, action: "支援・合意", kind: "目標", target: auth.isAdmin ? "院長" : "担当幹部", changes });
+      await recordGrowthLog(auth.admin, { by, action: "支援・合意", kind: "目標", target: auth.isAdmin ? "院長" : "担当の管理者", changes });
     }
     return NextResponse.json({ goal: next });
   } catch (e) {

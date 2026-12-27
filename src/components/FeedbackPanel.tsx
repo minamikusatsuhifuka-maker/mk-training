@@ -133,7 +133,7 @@ export function FeedbackPanel({
         <>
           <p className="text-[11px] text-gray-600 leading-relaxed">
             {staffName ? `${staffName} さんへの` : ""}フィードバックの記録。<strong>記録した内容は本人にも見えます。</strong>
-            {serverMode === "delegate" ? " ここに出るのはあなたが記録したものだけです（院長・他の幹部の記録は見えません）。" : ""}
+            {serverMode === "delegate" ? " ここに出るのはあなたが記録したものだけです（院長・他の管理者の記録は見えません）。" : ""}
           </p>
           {creating === "" ? (
             <div className="flex flex-wrap gap-2">

@@ -7,7 +7,7 @@ export const AIR_SETTINGS_KEY = "air_news_settings";
 export const airDigestKey = (ymd: string) => `air_news_${ymd}`;
 
 export const AIR_CATEGORIES = ["医療・皮膚科", "美容医療・美容", "医薬品・医療安全", "医療制度", "予防・未病", "経営・組織づくり", "人材育成", "AI・DX", "マーケティング", "社会・地域の動向"] as const;
-export const AIR_AUDIENCES = ["全スタッフ", "院長", "医師", "幹部"] as const;
+export const AIR_AUDIENCES = ["全スタッフ", "院長", "医師", "管理者"] as const;
 export type AirAudience = (typeof AIR_AUDIENCES)[number];
 
 export type AirSource = {

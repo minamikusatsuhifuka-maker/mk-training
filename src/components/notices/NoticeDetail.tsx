@@ -302,7 +302,7 @@ function MyRsvp({ d, onSaved }: { d: NoticeDetailResponse; onSaved: () => void }
             {err && <span className="text-xs text-red-600">{err}</span>}
           </div>
           <p className="text-[11px] text-gray-500">
-            締切（<DeadlineMark deadline={d.notice.rsvpDeadline} today={d.today} colored={!d.myRsvp} />）までは変えられます。あなたの回答は、つくった人・院長・指定された幹部だけが見られます。
+            締切（<DeadlineMark deadline={d.notice.rsvpDeadline} today={d.today} colored={!d.myRsvp} />）までは変えられます。あなたの回答は、つくった人・院長・指定された管理者だけが見られます。
           </p>
         </>
       ) : (
@@ -339,7 +339,7 @@ function RsvpList({ d, rows, onSaved }: { d: NoticeDetailResponse; rows: RsvpRow
           出席 {count("yes")}・欠席 {count("no")}・未回答 {count("none")}
         </p>
       </div>
-      <p className="text-[11px] text-gray-500">この一覧が見えるのは、つくった人・院長・指定した幹部だけです。</p>
+      <p className="text-[11px] text-gray-500">この一覧が見えるのは、つくった人・院長・指定した管理者だけです。</p>
       {err && <p className="text-xs text-red-600">{err}</p>}
       <ul className="divide-y divide-gray-100">
         {rows.map((r) => (
@@ -376,7 +376,7 @@ function AttendanceBox({ d, onSaved }: { d: NoticeDetailResponse; onSaved: () =>
     if (!a.confirmed) return null;
     return (
       <section className="rounded-xl border border-gray-200 bg-gray-50 p-3 text-xs text-gray-600">
-        ✅ 参加を確定しました（{formatDateTime(a.confirmedAt)}）。参加の記録は院長と指定した幹部が管理画面で見ます。
+        ✅ 参加を確定しました（{formatDateTime(a.confirmedAt)}）。参加の記録は院長と指定した管理者が管理画面で見ます。
       </section>
     );
   }

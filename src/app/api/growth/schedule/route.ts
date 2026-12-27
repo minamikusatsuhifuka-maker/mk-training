@@ -86,8 +86,8 @@ export async function POST(req: Request) {
     const people = await loadPeople(auth.admin);
     const candidates = await partnerCandidates(auth.admin, userId, people);
     const partner = candidates.find((c) => c.userId === partnerId);
-    if (!partner) return badRequest("担当者は院長か、このスタッフの担当幹部から選んでください");
-    if (!auth.isAdmin && partner.userId !== auth.userId) return badRequest("担当幹部が登録できるのは、自分が担当する1on1だけです");
+    if (!partner) return badRequest("担当者は院長か、このスタッフの担当の管理者から選んでください");
+    if (!auth.isAdmin && partner.userId !== auth.userId) return badRequest("担当の管理者が登録できるのは、自分が担当する1on1だけです");
 
     const id = typeof body.id === "string" && body.id ? body.id : "";
     const prev = id ? await fetchSchedule(auth.admin, id) : null;

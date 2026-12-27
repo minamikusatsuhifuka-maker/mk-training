@@ -181,7 +181,7 @@ export function KartePrintView({ userId, backHref }: { userId?: string; backHref
             🖨 印刷する
           </button>
         </div>
-        <p className="text-[11px] text-gray-700">印刷する項目（{role === "admin" ? "院長" : role === "self" ? "本人" : "担当幹部"}が見られる範囲だけ）</p>
+        <p className="text-[11px] text-gray-700">印刷する項目（{role === "admin" ? "院長" : role === "self" ? "本人" : "担当の管理者"}が見られる範囲だけ）</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1" data-print-sections>
           {PRINT_SECTIONS.filter((s) => data.available.includes(s.key)).map((s) => (
             <label key={s.key} className="flex items-center gap-2 text-[12px] text-gray-800 min-h-[32px]">

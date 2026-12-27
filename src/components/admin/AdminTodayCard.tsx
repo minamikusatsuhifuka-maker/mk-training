@@ -69,7 +69,7 @@ export function AdminTodayCard() {
       if (!alive) return;
       const members = (roster?.members ?? []).filter((m) => m.employment !== "left");
       // 第94便: その人のページ（スタッフ管理の中）の「ポートフォリオ › 面談」を直接開く
-      const sheet = (m: Member) => (m.userId ? `/admin/staff-members/${encodeURIComponent(m.userId)}?view=pf&tab=one_on_one` : "/admin/staff-members");
+      const sheet = (m: Member) => (m.userId ? `/admin/staff-members/${encodeURIComponent(m.userId)}?view=one_on_one` : "/admin/staff-members");
       const nameOf = new Map(members.filter((m) => m.userId).map((m) => [m.userId!, m.name]));
       const now = new Date();
       const out: Group[] = [];

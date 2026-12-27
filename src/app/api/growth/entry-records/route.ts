@@ -66,7 +66,7 @@ export async function GET(req: Request) {
     if (!isAdmin) {
       await recordHiringLog(admin, {
         by: user.email || user.id,
-        action: "入職時の記録を閲覧（担当の幹部）",
+        action: "入職時の記録を閲覧（担当の管理者）",
         target: staff,
         changes: [],
       });

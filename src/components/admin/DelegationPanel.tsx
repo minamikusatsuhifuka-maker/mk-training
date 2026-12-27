@@ -125,7 +125,7 @@ function ItemPopover({
     <div
       ref={ref}
       role="dialog"
-      aria-label={`${label} を任せる幹部`}
+      aria-label={`${label} を任せる人`}
       data-deleg-popover
       onPointerEnter={(e) => {
         if (e.pointerType === "mouse") onPointerEnter();
@@ -318,9 +318,9 @@ export function DelegationPanel() {
       <header>
         <h1 className="text-xl font-bold text-slate-800">🔑 委任の設定</h1>
         <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-          幹部スタッフに「担当スタッフの可能性ノートの閲覧」と「管理画面の一部」を任せる設定です。
+          スタッフに「担当スタッフの可能性ノートの閲覧」と「管理画面の一部」を任せる設定です。
           <strong>既定は誰も指定されていません。</strong>変更はすぐに反映され、アカウントを無効化すると即座に見られなくなります。
-          この画面と設定のAPIは院長だけが使えます（幹部は自分や他人の権限を変えられません）。
+          この画面と設定のAPIは院長だけが使えます（ほかの人は自分や他人の権限を変えられません）。
         </p>
       </header>
       {error && <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-2">{error}</p>}
@@ -328,13 +328,13 @@ export function DelegationPanel() {
 
       {/* A: カルテの担当スタッフ */}
       <section className="rounded-xl border border-slate-200 bg-white p-4 space-y-3" data-section="karte">
-        <h2 className="text-sm font-semibold text-slate-800">🌱 可能性ノート：幹部ごとの担当スタッフ</h2>
+        <h2 className="text-sm font-semibold text-slate-800">🌱 可能性ノート：管理者ごとの担当スタッフ</h2>
         <p className="text-[11px] text-slate-600 leading-relaxed">
-          幹部が見られるのは担当スタッフの可能性ノートだけで、内容は「学びの記録・自分の目標・1on1の約束と取り組み状況・本人が公開したサーベイ」に限られます（閲覧のみ）。
-          院長メモ・評価・適性検査・履歴書・家族構成・連絡先・振り返り記録は出ません。幹部自身の可能性ノートは対象外です。
+          管理者が見られるのは担当スタッフの可能性ノートだけで、内容は「学びの記録・自分の目標・1on1の約束と取り組み状況・本人が公開したサーベイ」に限られます（閲覧のみ）。
+          院長メモ・評価・適性検査・履歴書・家族構成・連絡先・振り返り記録は出ません。管理者自身の可能性ノートは対象外です。
         </p>
         <label className="block text-xs text-slate-700">
-          幹部
+          管理者
           <select value={manager} onChange={(e) => setManager(e.target.value)} className="mt-1 w-full sm:max-w-sm rounded-md border border-slate-300 px-3 py-2 text-sm min-h-[44px] bg-white">
             <option value="">選んでください</option>
             {staff.map((s) => (
@@ -351,8 +351,8 @@ export function DelegationPanel() {
             {/* 207-1: 組み合わせの決まりを画面にも書く（判定はサーバーが正） */}
             <p className="text-[11px] text-violet-700" data-karte-pairing>
               {isTest(manager)
-                ? "🧪 検証用の幹部には、🧪 検証用のスタッフだけを指定できます。"
-                : "実在の幹部に🧪 検証用のスタッフは指定できません。"}
+                ? "🧪 検証用の管理者には、🧪 検証用のスタッフだけを指定できます。"
+                : "実在の管理者に🧪 検証用のスタッフは指定できません。"}
             </p>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1">
               {roster
@@ -395,9 +395,9 @@ export function DelegationPanel() {
 
       {/* B: 管理画面の項目別委任 */}
       <section className="rounded-xl border border-slate-200 bg-white p-4 space-y-3" data-section="items">
-        <h2 className="text-sm font-semibold text-slate-800">⚙️ 管理画面：項目ごとに開ける幹部</h2>
+        <h2 className="text-sm font-semibold text-slate-800">⚙️ 管理画面：項目ごとに開ける人</h2>
         <p className="text-[11px] text-slate-600 leading-relaxed">
-          🔒 の項目は院長だけです（権限・アカウント・AI／課金・機微な個人情報・監査の記録）。指名した幹部の管理画面には、指名された項目だけが出ます。
+          🔒 の項目は院長だけです（権限・アカウント・AI／課金・機微な個人情報・監査の記録）。指名した管理者の管理画面には、指名された項目だけが出ます。
           各行にカーソルを合わせる（スマートフォンはタップ）と、指名する人を選べます。
         </p>
         <ul className="space-y-1.5">
@@ -491,7 +491,7 @@ export function DelegationPanel() {
                 </div>
                 <p className="mt-1 shrink-0 text-[12px] leading-snug text-slate-500">押すと、その人の指名・解除が切り替わり、すぐに保存されます。</p>
                 {staff.length === 0 ? (
-                  <p className="text-[11px] text-slate-500 mt-2">指名できる幹部（管理者でない有効なアカウント）がいません。</p>
+                  <p className="text-[11px] text-slate-500 mt-2">指名できる人（管理画面を持たない有効なアカウント）がいません。</p>
                 ) : (
                   // 人数が多くて入りきらないときは、名前の並びの所だけを中で動かす
                   <ul className="mt-2 min-h-0 flex-1 space-y-1 overflow-y-auto" data-deleg-buttons={it.key}>

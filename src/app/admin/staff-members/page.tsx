@@ -262,7 +262,7 @@ export default function StaffMembersAdminPage() {
             ❓ 名前の横のバッジ・下線の意味（押すと開きます）
           </summary>
           <ul className="mt-2 space-y-1 rounded-lg border border-slate-200 bg-slate-50 p-3 text-slate-700">
-            <li><strong>名前に下線</strong> … 押すとその人の📄ポートフォリオが開く（開けるのは院長・担当の幹部・管理者だけ。下線が無くても連携切れではない）</li>
+            <li><strong>名前に下線</strong> … 押すとその人の📄ポートフォリオが開く（開けるのは管理者だけ。下線が無くても連携切れではない）</li>
             <li><strong>未連携</strong> … 同じ氏名のプロフィールが見つからない（本人がプロフィール未登録か、表記ゆれ。✏️変更でそろえると消える）</li>
             <li><strong>同名あり</strong> … 同じ読みの氏名が2人以上いて自動で結び付けない（別人の統合はしない決まり）</li>
             <li><strong>🤱 産休・育休／🌿 休職／退職</strong> … 📇連絡先の「在籍区分」。ログインの可否とは別</li>
@@ -320,7 +320,7 @@ export default function StaffMembersAdminPage() {
         {extra.rosterManager === true && extra.isAdmin !== true && (
           <p className="text-xs rounded-md bg-slate-50 border border-slate-200 text-slate-600 px-3 py-2">
             この画面では名簿の管理（追加・✏️変更・削除・📇連絡先・未登録アカウント）ができます。
-            名前を押してポートフォリオを開けるのは、ポートフォリオを見られる人（院長・担当の幹部・管理者）だけ、
+            名前を押してポートフォリオを開けるのは、ポートフォリオを見られる人（管理者）だけ、
             🧭サーベイの入力状態は表示されます（点数は出ません。リンクが無くても連携が切れているわけではありません）。
           </p>
         )}

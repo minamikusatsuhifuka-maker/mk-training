@@ -294,7 +294,7 @@ export function HiringDocsPanel({ userId, staffName }: { userId: string; staffNa
       <div>
         <h2 className="text-sm font-medium text-gray-900">📁 採用資料・経歴（院長のみ）</h2>
         <p className="text-[10px] text-gray-600 leading-relaxed">
-          履歴書・適性検査などの原本はここに登録した院長だけが見られます（幹部には出ません）。閲覧のリンクは10分で切れます。退職しても自動では消しません。
+          履歴書・適性検査などの原本はここに登録した院長だけが見られます（院長以外には出ません）。閲覧のリンクは10分で切れます。退職しても自動では消しません。
         </p>
       </div>
       {data.tableMissing && (

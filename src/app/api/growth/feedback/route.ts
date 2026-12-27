@@ -65,7 +65,7 @@ export async function POST(req: Request) {
     ...pick(body, FEEDBACK_AUTHOR_FIELDS),
     userId,
     authorId: auth.userId,
-    authorName: auth.userName || auth.userEmail || (auth.isAdmin ? "院長" : "担当幹部"),
+    authorName: auth.userName || auth.userEmail || (auth.isAdmin ? "院長" : "担当の管理者"),
     seenAt: "",
     createdAt: now,
     updatedAt: now,
@@ -81,7 +81,7 @@ export async function POST(req: Request) {
       by,
       action: "登録",
       kind: f.type === "positive" ? "ポジティブFB" : "ギャップFB",
-      target: auth.isAdmin ? "院長" : "担当幹部",
+      target: auth.isAdmin ? "院長" : "担当の管理者",
       changes: buildFeedbackChanges(null, f),
     });
     return NextResponse.json({ feedback: f });
@@ -112,7 +112,7 @@ export async function PATCH(req: Request) {
     } else if (isAuthor || auth.isAdmin) {
       if (!canViewStaff(auth, prev.userId)) return hidden();
       patch = pick(body, FEEDBACK_AUTHOR_FIELDS);
-      role = auth.isAdmin ? "院長" : "担当幹部";
+      role = auth.isAdmin ? "院長" : "担当の管理者";
     } else {
       return hidden();
     }
@@ -162,7 +162,7 @@ export async function DELETE(req: Request) {
       by: auth.userEmail || auth.userId,
       action: "削除",
       kind: prev.type === "positive" ? "ポジティブFB" : "ギャップFB",
-      target: auth.isAdmin ? "院長" : "担当幹部",
+      target: auth.isAdmin ? "院長" : "担当の管理者",
       changes: buildFeedbackChanges(null, prev),
     });
     return NextResponse.json({ ok: true });

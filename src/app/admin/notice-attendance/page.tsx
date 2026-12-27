@@ -79,7 +79,7 @@ export default function NoticeAttendancePage() {
       <div>
         <h1 className="text-xl font-bold text-gray-900">📣 イベントの参加記録</h1>
         <p className="mt-1 text-xs text-gray-600 leading-relaxed">
-          イベントのあとに「参加を確定」した記録です。見られるのは院長と、委任の設定で指定した幹部だけ（スタッフの画面には出しません）。
+          イベントのあとに「参加を確定」した記録です。見られるのは院長と、委任の設定で指定した管理者だけ（スタッフの画面には出しません）。
           参加の確定は、イベントの画面（<Link href="/notices" className="underline">📣 お知らせ・イベント</Link>）で、開催日時を過ぎると出ます。
         </p>
       </div>
