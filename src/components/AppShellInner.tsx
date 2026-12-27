@@ -10,6 +10,8 @@
 // この階層を dynamic import に切り出すことで、/login と /reset-password では
 // このチャンク自体が要求されない。
 
+import { hideHubChildren } from "@/lib/staff-hubs";
+import { StaffHubBar } from "@/components/StaffHubBar";
 import { PaperPlaneLayer } from "@/components/PaperPlane";
 import { NotifyToasts } from "@/components/NotifyToasts";
 import { useState } from "react";
@@ -93,7 +95,7 @@ export default function AppShellInner({
                 <h1 className="text-lg font-bold text-teal">南草津皮フ科</h1>
                 <p className="text-xs font-semibold tracking-wider text-muted-foreground">STAFF PORTAL</p>
               </div>
-              <DrawerNav resolved={resolvedNav} pathname={pathname} onNavigate={() => setMenuOpen(false)} />
+              <DrawerNav resolved={hideHubChildren(resolvedNav)} pathname={pathname} onNavigate={() => setMenuOpen(false)} />
               <div className="px-3 py-2 border-t space-y-0.5">
                 <Link href="/guide" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 rounded-md px-2 py-2 text-sm text-[#38443E] hover:bg-accent">
                   <span aria-hidden="true">❓</span>使い方・ヘルプ
@@ -111,7 +113,11 @@ export default function AppShellInner({
         <main className="flex-1 min-w-0 overflow-y-auto p-3 md:p-6">
           {/* 切り替え中は中身を隠して（消さずに残す）スケルトンを出す。新しい画面になったら戻る */}
           {navPending && <RouteSkeleton />}
-          <div style={{ display: navPending ? "none" : "contents" }}>{children}</div>
+          <div style={{ display: navPending ? "none" : "contents" }}>
+            {/* 第109便: 1on1・成長・学びの棚は、上のタブで行き来する */}
+            <StaffHubBar />
+            {children}
+          </div>
         </main>
         {/* 第41便: 画面に出る知らせ（タスクの変更・全体と個人） */}
         <NotifyToasts />

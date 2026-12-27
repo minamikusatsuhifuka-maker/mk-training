@@ -4,6 +4,7 @@
 // - 押すと、そのカテゴリーの既存の機能が一覧で開く（中身は左のメニューと同じ行き先へのリンクだけ。新しく作り直さない）
 // - 出すのは、この人に見えている項目だけ（院長のメニュー構成と権限の判定をそのまま使う）
 // - まだ無い機能は「準備中」と明示する
+import { hideHubChildren } from "@/lib/staff-hubs";
 import { useMemo, useState } from "react";
 import type React from "react";
 import Link from "next/link";
@@ -13,7 +14,7 @@ import { ALWAYS_ENTRIES, PORTAL_CATEGORIES as HOME_CATEGORIES } from "@/lib/port
 
 export function HomeCategoryTiles({ extras = {} }: { extras?: Record<string, React.ReactNode[]> } = {}) {
   const gated = useGatedAccess();
-  const resolved = useResolvedNav();
+  const resolved = hideHubChildren(useResolvedNav());
   const visible = useMemo(() => {
     const { sections, bottom } = filterNavForViewer(resolved, gated);
     const m = new Map<string, { href: string; label: string }>();

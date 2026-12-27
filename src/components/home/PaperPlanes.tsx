@@ -6,6 +6,10 @@ import { useCallback, useEffect, useState } from "react";
 import { loadProfilesIndex, type StaffProfileIndexEntry } from "@/lib/staff-profiles";
 import { PLANES_PER_FLOWER, PLANE_TEMPLATES, PLANE_TEXT_MAX, type Plane } from "@/lib/paper-planes";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
+import { loadPortalItems, savePortalItems } from "@/lib/portal-store";
+import { PORTAL_KEYS, type ThankyouItem } from "@/types/portal";
+import { flyPaperPlane } from "@/components/PaperPlane";
+import Link from "next/link";
 
 export function PaperPlanes() {
   const [planes, setPlanes] = useState<Plane[]>([]);
@@ -17,14 +21,19 @@ export function PaperPlanes() {
   const [to, setTo] = useState("");
   const [text, setText] = useState("");
   const [msg, setMsg] = useState("");
+  const [share, setShare] = useState(false);
+  const [mine, setMine] = useState(0);
+  const [history, setHistory] = useState<Record<string, number>>({});
 
   const load = useCallback(async () => {
     const r = await fetch("/api/paper-planes", { cache: "no-store", credentials: "same-origin" }).catch(() => null);
     if (!r || !r.ok) return;
-    const j = (await r.json()) as { planes: Plane[]; unread: number; total?: number };
+    const j = (await r.json()) as { planes: Plane[]; unread: number; total?: number; mine?: number; history?: Record<string, number> };
     setPlanes(j.planes);
     setUnread(j.unread);
     setTotal(j.total ?? 0);
+    setMine(j.mine ?? 0);
+    setHistory(j.history ?? {});
   }, []);
   useEffect(() => {
     const t = setTimeout(() => void load(), 0);
@@ -46,14 +55,22 @@ export function PaperPlanes() {
   const openSend = async () => {
     setOpen("send");
     setMsg("");
-    if (people.length === 0) setPeople((await loadProfilesIndex().catch(() => [])).filter((p) => p.userId !== me));
+    if (people.length === 0) setPeople(await loadProfilesIndex().catch(() => []));
   };
   const send = async () => {
     setMsg("");
     const r = await fetch("/api/paper-planes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ to, text }) });
     const j = (await r.json().catch(() => ({}))) as { error?: string };
     if (!r.ok) return setMsg(j.error ?? "送れませんでした");
-    setMsg("✈️ 飛ばしました！ 感謝の花がまたひとつ育ちます");
+    // 第109便: 「みんなにも見せる」を選んだら、ありがとうカード（みんなの広場）にも出す
+    if (share) {
+      const toName = people.find((p) => p.userId === to)?.name ?? "";
+      const fromName = people.find((p) => p.userId === me)?.name ?? "";
+      const cur = await loadPortalItems<ThankyouItem>(PORTAL_KEYS.thankyou, []).catch(() => [] as ThankyouItem[]);
+      await savePortalItems(PORTAL_KEYS.thankyou, [{ id: `ty_${Date.now()}`, fromName: fromName || "スタッフ", toName: [toName], message: text.trim(), createdAt: new Date().toISOString() }, ...cur]).catch(() => false);
+    }
+    flyPaperPlane();
+    setMsg(share ? "✈️ 飛ばしました！ みんなの広場にも出ました" : "✈️ 飛ばしました！ 感謝の花がまたひとつ育ちます");
     setTotal((t) => t + 1);
     setText("");
     setTo("");
@@ -74,9 +91,9 @@ export function PaperPlanes() {
       </button>
       {/* 第106便: 感謝の花 — みんなの紙飛行機がたまると咲く（数だけ・だれが送ったかは出さない） */}
       {total >= PLANES_PER_FLOWER && (
-        <span className="inline-flex items-center gap-0.5 text-xs text-[#7A4A3E]" title={`みんなの紙飛行機 ${total}通で、感謝の花が${Math.floor(total / PLANES_PER_FLOWER)}輪咲きました`}>
+        <span className="inline-flex items-center gap-0.5 text-xs text-[#7A4A3E]" title={`今月のみんなの紙飛行機 ${total}通で、感謝の花が${Math.floor(total / PLANES_PER_FLOWER)}輪咲いています（月末に押し花になって、来月また咲きます）`}>
           {"🌸".repeat(Math.min(8, Math.floor(total / PLANES_PER_FLOWER)))}
-          <span className="ml-1">感謝の花 {Math.floor(total / PLANES_PER_FLOWER)}輪</span>
+          <span className="ml-1">今月の感謝の花 {Math.floor(total / PLANES_PER_FLOWER)}輪</span>
         </span>
       )}
       {/* 第106便: 届いた紙飛行機は、開くまで画面の中をふわりと飛び続ける */}
@@ -113,6 +130,15 @@ export function PaperPlanes() {
               </button>
             </div>
 
+            {open === "read" && (
+              <div className="mb-2 rounded-xl bg-[#FBF3F1] p-2 text-xs text-[#7A4A3E]" data-flowers>
+                <p>🌷 わたしの花：今月あなたに届いた紙飛行機 <strong>{mine}</strong>通（あなただけに見えます）</p>
+                {Object.keys(history).length > 0 && (
+                  <p className="mt-1">📔 みんなの押し花：{Object.entries(history).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 6).map(([ym, n]) => `${Number(ym.slice(5))}月 ${Math.floor(n / PLANES_PER_FLOWER)}輪`).join("・")}</p>
+                )}
+                <Link href="/thanks" className="mt-1 inline-block underline">💌 みんなの広場の「ありがとう」を見る</Link>
+              </div>
+            )}
             {open === "read" ? (
               planes.length === 0 ? (
                 <p className="py-6 text-center text-sm text-[#5F6B64]">まだ届いていません。あなたから飛ばしてみませんか？<br />届いた紙飛行機は、あなただけが何度でも読み返せます。</p>
@@ -132,7 +158,7 @@ export function PaperPlanes() {
               <div className="space-y-3">
                 <select value={to} onChange={(e) => setTo(e.target.value)} aria-label="だれに" className="min-h-[44px] w-full rounded-lg border border-[#DDD6CB] bg-white px-3 text-sm">
                   <option value="">だれに飛ばしますか？</option>
-                  {people.map((p) => (
+                  {people.filter((p) => p.userId !== me).map((p) => (
                     <option key={p.userId} value={p.userId}>
                       {p.name}
                     </option>
@@ -146,8 +172,12 @@ export function PaperPlanes() {
                   ))}
                 </div>
                 <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={PLANE_TEXT_MAX} rows={3} placeholder="ひとこと（140字まで）" aria-label="ひとこと" className="w-full rounded-lg border border-[#DDD6CB] px-3 py-2 text-sm" />
+                <label className="flex min-h-[40px] items-center gap-2 text-xs text-[#38443E]">
+                  <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="h-4 w-4 accent-[#3F5442]" />
+                  みんなにも見せる（みんなの広場の「ありがとう」に出す）
+                </label>
                 <div className="flex items-center gap-2">
-                  <p className="flex-1 text-xs text-[#5F6B64]">{msg || "見られるのは、あなたと相手だけです。"}</p>
+                  <p className="flex-1 text-xs text-[#5F6B64]">{msg || (share ? "相手に届き、みんなの広場にも出ます。" : "見られるのは、あなたと相手だけです。")}</p>
                   <button type="button" disabled={!to || !text.trim()} onClick={() => void send()} className="min-h-[44px] rounded-lg bg-[#3F5442] px-5 text-sm font-semibold text-white disabled:opacity-50">
                     ✈️ 飛ばす
                   </button>

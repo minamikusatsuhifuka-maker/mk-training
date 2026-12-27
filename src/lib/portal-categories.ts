@@ -65,6 +65,7 @@ export const PORTAL_CATEGORIES: { id: string; icon: string; name: string; desc: 
     desc: "薬剤・資料",
     tone: "bg-[#F4F0E8] border-[#E0D6C3]",
     entries: [
+      "/learn",
       "ai-incho",
       "/ai-chat",
       "/drugs",

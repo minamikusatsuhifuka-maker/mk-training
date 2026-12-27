@@ -10,6 +10,7 @@
 // 262: 管理画面「🧭 サイドバー構成」でグループへ移せるようにした。置き場所が変わっても、判定はここで同じものを使う。
 //   グループに置かれていないものは、今までどおり左のメニューのいちばん下に出る。
 
+import { hideHubChildren } from "@/lib/staff-hubs";
 import { isPreparing } from "@/lib/preparing";
 import { lookLabel, useUiLook } from "@/lib/ui-mode";
 import { useEffect, useState } from "react";
@@ -112,7 +113,8 @@ export function GatedNavLink({
  * - 中身が空になったグループは出さない
  */
 export function filterNavForViewer(resolved: ResolvedCategory[], access: GatedAccess) {
-  const sections = resolved
+  // 第109便: タブ・棚から開く項目は左のメニューに出さない（入口は1つ）
+  const sections = hideHubChildren(resolved)
     .map((s) => ({ ...s, items: s.items.filter((it) => !it.gated || !!access[it.key]) }))
     .filter((s) => s.items.length > 0);
   const bottom = gatedKeysOutsideGroups(resolved).filter((g) => !!access[g.key]);
