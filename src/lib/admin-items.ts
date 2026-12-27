@@ -108,7 +108,7 @@ export const ADMIN_ITEMS: readonly AdminItem[] = [
   { key: "flowers", label: "💐 お花の演出", href: "/admin/flowers", delegable: false, reason: "チワワの部屋の季節のお花・スタッフの誕生月の花束・お誕生日当日のチワワのひとこと（当院のお誕生日にお花を贈る文化）" },
   { key: "air-news", label: "📰 A.I.R.通信", href: "/admin/air-news", delegable: false, reason: "毎朝8時のA.I.R.通信の情報源（利用条件のメモつき）・件数・今すぐ作る・医療情報の確認・配信の結果" },
   { key: "ai-hub", label: "✨ AIの管理", href: "/admin/ai-hub", delegable: false, reason: "AIアシスタントの使う／使わない・文章のひな形・利用回数とエラー・院内で使っているAIの一覧・AIの種類（AI設定）・個人情報の歯止め・外部サービスとのつながり" },
-  { key: "role-board", label: "🧑‍🤝‍🧑 みんなの担当・役割", href: "/admin/role-board", delegable: false, reason: "担当業務の追加・編集、担当者（主担当・副担当）、相談先、担当期間、関係する機能、公開範囲、引き継ぎ、担当者別・業務別の一覧、変更履歴" },
+  { key: "role-board", label: "🔑 担当・任せること", href: "/admin/role-board", delegable: false, reason: "担当業務の追加・編集、担当者（主担当・副担当）、相談先、担当期間、関係する機能、公開範囲、引き継ぎ、担当者別・業務別の一覧、変更履歴" },
   { key: "quote-of-day", label: "📜 今日の格言の指定", href: "/admin/quote-of-day", delegable: false, reason: "ホーム・朝礼に出す今日の格言（登録済みの200件から、日付ごとに指定。指定が無い日は順番どおり）" },
   { key: "quality-world", label: "🖼 上質世界の壁（チワワの部屋）", href: "/admin/quality-world", delegable: false, reason: "チワワの部屋の壁に飾る上質世界（価値観・クリニック・家族・仲間・歩み・未来の美容棟・願望・ビジョン）の題名・ひとこと・開く画面・願望の言葉" },
   { key: "gifts", label: "📇 関係先の名簿（取引先・年賀状）", href: "/admin/gifts", delegable: true, reason: "スタッフ以外で関わる方（取引先・連携先・士業など）の連絡先・院内の担当・先方の担当の移り変わりと、年賀状・暑中見舞い・お歳暮・お中元の記録" },

@@ -16,6 +16,8 @@ export const STAFF_HUB_TABS = [
 
 // 第98便: 担当・役割まわり（みんなの担当・役割／任せる機能と育成の担当／スタッフの画面での見え方）も同じ形のタブに
 export const ROLES_HUB_TABS = [
+  // 第104便: だれに何を任せているかを1か所で（読むだけ）
+  { href: "/admin/assignments", label: "📋 任せていること一覧" },
   { href: "/admin/role-board", label: "🧑‍🤝‍🧑 みんなの担当・役割" },
   { href: "/admin/delegation", label: "🔑 任せる機能・育成の担当" },
   { href: "/roles", label: "👀 スタッフの画面での見え方" },
