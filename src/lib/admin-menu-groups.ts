@@ -31,7 +31,7 @@ export const NEEDS_OVERVIEW_MENU_KEY = "x:needs-overview";
  * 名前と行き先は AdminShell と同じ（変えない）。
  */
 export const EXTRA_MENU_ITEMS: readonly { key: string; label: string; href: string }[] = [
-  { key: "x:member-notes", label: "📔 メンバーノート", href: "/member-notes" },
+  { key: "x:member-notes", label: "📔 面談メモの設定（開ける人・取り込み）", href: "/member-notes" },
   { key: "x:doc-tasks", label: "📋 書類進捗ボード", href: "/doc-tasks" },
   { key: "x:doc-tasks-settings", label: "⚙️ 書類進捗ボードの設定", href: "/doc-tasks/settings" },
   { key: "x:staff-contacts", label: "📇 スタッフ連絡先", href: "/staff-contacts" },

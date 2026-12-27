@@ -436,12 +436,8 @@ export function StaffGrowthDetail({ userId, embedTab }: { userId: string; embedT
       {/* 220 §2-2: タブ。見られないタブは出さない（判定はサーバー側の結果をそのまま使う） */}
       <GrowthTabsBar tabs={tabs} current={tab} onChange={setTab} />
       </>)}
-      {embedTab === "one_on_one" && !isProspect && (
-        <>
-          <SheetMemberNotePanel userId={userId} />
-          <NeedsPerspectiveSection userId={userId} />
-        </>
-      )}
+      {/* 第102便: 面談メモは「その人のページ」の 🔒 面談メモ タブへ（1か所だけ） */}
+      {embedTab === "one_on_one" && !isProspect && <NeedsPerspectiveSection userId={userId} />}
       {/* 第12便: このタブの中身がスタッフにどこまで見えるか（管理画面の色分けと同じ） */}
       <TabVisibilityNote tab={tab} />
 
@@ -871,7 +867,7 @@ export function StaffGrowthDetail({ userId, embedTab }: { userId: string; embedT
       {tab === "admin" && isAdmin && (
         <div className="space-y-3" data-tab-panel="admin">
           <p className="text-[11px] text-slate-600 rounded-lg border border-slate-200 bg-slate-50 p-2">
-            🔒 このタブはスタッフ本人には見えません。院長・河村さんだけのメモは、シート上部の「面談メモ」（見られる人はメンバーノートの設定で指名）に書けます。
+            🔒 このタブはスタッフ本人には見えません。管理者だけのメモは、スタッフ一覧のその人のページ「🔒 面談メモ」タブに書けます。
           </p>
           <HiringDocsPanel userId={userId} staffName={entry.name} />
           <ScouterCard userId={userId} />

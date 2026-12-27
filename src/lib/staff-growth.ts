@@ -913,7 +913,7 @@ export const TIMELINE_KIND_LABEL: Record<TimelineKind, string> = {
   joined: "入職",
   one_on_one: "1on1",
   learning: "学び",
-  member_note: "メンバーノート",
+  member_note: "面談メモ",
   self_review: "自己評価",
   survey: "サーベイ公開",
   delegation: "権限委譲",

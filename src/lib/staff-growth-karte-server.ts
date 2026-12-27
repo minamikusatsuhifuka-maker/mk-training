@@ -555,7 +555,7 @@ function buildTimeline(src: Sources, person: RosterPerson): TimelineItem[] {
     items.push({
       kind: "member_note",
       date: note.updatedAt.slice(0, 10),
-      title: "メンバーノート（最終更新）",
+      title: "面談メモ（最終更新）",
       body: [note.strengths && `強み: ${note.strengths}`, note.memo && `メモ: ${note.memo}`]
         .filter(Boolean)
         .join("\n"),

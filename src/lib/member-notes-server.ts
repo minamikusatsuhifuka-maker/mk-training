@@ -32,7 +32,7 @@ export type NotesAdminClient = ReturnType<typeof createSupabaseAdminClient>;
 export class MemberNotesTableMissingError extends Error {
   constructor() {
     super(
-      "メンバーノートのテーブルがまだ作られていません。交付済みのSQLを実行してください。"
+      "面談メモのテーブルがまだ作られていません。交付済みのSQLを実行してください。"
     );
     this.name = "MemberNotesTableMissingError";
   }

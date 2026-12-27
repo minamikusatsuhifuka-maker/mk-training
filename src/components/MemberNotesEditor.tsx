@@ -4,6 +4,7 @@
 // メンバー一覧 → 1人を選んでノートを編集。管理者は閲覧できるアカウントも指名できる。
 // 画面に到達できている時点でサーバー側の認可は通っている（ここでの出し分けは体裁のみ）。
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   STRENGTH_HINTS,
@@ -23,7 +24,8 @@ type ApiState = {
   tableMissing: boolean;
 };
 
-export function MemberNotesEditor({ isAdmin }: { isAdmin: boolean }) {
+// 第102便: onlyUserId を渡すと、スタッフ管理の「その人のページ」の「🔒 面談メモ」タブで、その人の分だけを出す（一覧・見出し・閲覧者の設定・取り込みは出さない）
+export function MemberNotesEditor({ isAdmin, onlyUserId }: { isAdmin: boolean; onlyUserId?: string }) {
   const [members, setMembers] = useState<StaffProfileIndexEntry[]>([]);
   const [state, setState] = useState<ApiState | null>(null);
   const [selected, setSelected] = useState<string>("");
@@ -66,6 +68,15 @@ export function MemberNotesEditor({ isAdmin }: { isAdmin: boolean }) {
     setDraft(noteOf(userId));
     setMsg("");
   };
+  // その人だけのとき：読み込めたら自動でその人を開く
+  useEffect(() => {
+    if (!onlyUserId || !state || selected === onlyUserId) return;
+    const t = setTimeout(() => {
+      setSelected(onlyUserId);
+      setDraft(state.notes.find((n) => n.staffUserId === onlyUserId) ?? emptyNote(onlyUserId));
+    }, 0);
+    return () => clearTimeout(t);
+  }, [onlyUserId, state, selected]);
 
   const nameOf = useMemo(
     () => (userId: string) =>
@@ -156,7 +167,7 @@ export function MemberNotesEditor({ isAdmin }: { isAdmin: boolean }) {
       <div className="max-w-2xl mx-auto p-4">
         <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl">
           <p className="text-sm font-medium text-gray-900">
-            📔 メンバーノートの準備がまだ終わっていません
+            📔 面談メモの準備がまだ終わっていません
           </p>
           <p className="text-xs text-gray-700 mt-2 leading-relaxed">
             データの保存先（テーブル）がまだ作られていません。
@@ -169,16 +180,22 @@ export function MemberNotesEditor({ isAdmin }: { isAdmin: boolean }) {
   }
 
   return (
-    <div className="max-w-3xl mx-auto p-4 space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-gray-900">📔 メンバーノート</h1>
+    <div className={onlyUserId ? "space-y-4 p-3" : "max-w-3xl mx-auto p-4 space-y-4"}>
+      {!onlyUserId && (<div>
+        <h1 className="text-lg font-bold text-gray-900">📔 面談メモ</h1>
         <p className="text-xs text-gray-600 mt-1 leading-relaxed">
           指名されたアカウントだけが開けるページです。本人や他のスタッフには表示されません。
           <br />
           ここに書いた誕生日・入職日は<strong>お祝い表示には使われません</strong>
           （お祝いは本人がプロフィールで設定したときだけ動きます）。
         </p>
-      </div>
+      </div>)}
+
+      {isAdmin && !onlyUserId && (
+        <p className="rounded-lg border border-[#C9D6C6] bg-[#F3F6F2] px-3 py-2 text-xs text-[#3F5442]">
+          一人ずつの面談メモは、<Link href="/admin/staff-members" className="font-semibold underline">スタッフ一覧</Link>でその人を押し、「🔒 面談メモ」タブで書くのがおすすめです（同じ記録です）。この画面は「開ける人の設定」と「資料からの取り込み」に使います。
+        </p>
+      )}
 
       {error && (
         <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-2">
@@ -192,7 +209,7 @@ export function MemberNotesEditor({ isAdmin }: { isAdmin: boolean }) {
       )}
 
       {/* 閲覧できる人（管理者のみ） */}
-      {isAdmin && (
+      {isAdmin && !onlyUserId && (
         <div className="rounded-xl border border-gray-200 bg-white p-3">
           <button
             type="button"
@@ -255,17 +272,17 @@ export function MemberNotesEditor({ isAdmin }: { isAdmin: boolean }) {
       )}
 
       {/* 150: 資料からのAI取り込み（提案のみ・保存は承認後） */}
-      <MemberNotesImportPanel
+      {!onlyUserId && <MemberNotesImportPanel
         members={members}
         noteOf={noteOf}
         onApplied={async () => {
           await load();
           if (selected) setDraft(noteOf(selected));
         }}
-      />
+      />}
 
       {/* メンバー一覧 */}
-      <div className="rounded-xl border border-gray-200 bg-white p-3">
+      {!onlyUserId && <div className="rounded-xl border border-gray-200 bg-white p-3">
         <p className="text-xs font-medium text-gray-800 mb-2">メンバーを選ぶ</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
           {members.map((m) => {
@@ -303,13 +320,13 @@ export function MemberNotesEditor({ isAdmin }: { isAdmin: boolean }) {
             <p className="text-xs text-gray-600">メンバーがまだいません。</p>
           )}
         </div>
-      </div>
+      </div>}
 
       {/* ノート編集 */}
       {draft && (
         <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-3">
           <p className="text-sm font-semibold text-gray-900">
-            {nameOf(draft.staffUserId)} さんのノート
+            {onlyUserId ? "🔒 面談メモ（本人には見えません）" : `${nameOf(draft.staffUserId)} さんの面談メモ`}
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

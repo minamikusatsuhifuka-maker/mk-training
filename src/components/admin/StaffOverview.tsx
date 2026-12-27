@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { StaffGrowthDetail } from "@/components/StaffGrowthDetail";
 import { StaffAdminTabs } from "@/components/admin/StaffAdminTabs";
+import { MemberNotesEditor } from "@/components/MemberNotesEditor";
 import { formatMonthDayW } from "@/lib/one-on-one-schedule";
 import { SURVEY_STATE_LABEL, type SurveyInputState } from "@/lib/needs-survey";
 import { assigneesOf, bucketOf, loadTasks, type StaffTask } from "@/lib/staff-tasks";
@@ -35,7 +36,7 @@ const EMPLOYMENT: Record<string, string> = { active: "在職中", maternity: "�
 export function StaffOverview({ userId }: { userId: string }) {
   const router = useRouter();
   // 第94便: その人のページの中で「まとめ」と「ポートフォリオ」を切り替える（別の画面へ移らない）
-  const VIEWS = ["sum", "basic", "one_on_one", "goals", "learning", "roles"] as const;
+  const VIEWS = ["sum", "basic", "one_on_one", "memo", "goals", "learning", "roles"] as const;
   type View = (typeof VIEWS)[number];
   const q = useSearchParams()?.get("view") ?? "";
   // 旧リンク（?view=pf&tab=…）もそのタブで開く
@@ -187,6 +188,7 @@ export function StaffOverview({ userId }: { userId: string }) {
             ["sum", "📋 まとめ"],
             ["basic", "👤 基本情報・連絡先・書類"],
             ["one_on_one", "🗣️ 1on1・面談"],
+            ["memo", "🔒 面談メモ"],
             ["goals", "🎯 目標と成長"],
             ["learning", "📚 研修・学び"],
             ["roles", "🧑‍💼 担当・役割"],
@@ -203,8 +205,14 @@ export function StaffOverview({ userId }: { userId: string }) {
           </Link>
         ))}
       </div>
+      {/* 第102便: 本人と共有するもの／管理者だけのものを、ひと目で */}
+      <p className="-mt-2 text-[11px] text-[#5F6B64]">📄 本人も見られる：基本情報・1on1・目標と成長・研修・学び　／　🔒 管理者だけ：まとめ・面談メモ・担当・役割</p>
 
-      {view === "roles" ? (
+      {view === "memo" ? (
+        <div className="rounded-xl border border-violet-200 bg-white">
+          <MemberNotesEditor key={userId} isAdmin onlyUserId={userId} />
+        </div>
+      ) : view === "roles" ? (
         <div className="grid gap-3 sm:grid-cols-2">
           {rolesCards}
         </div>
