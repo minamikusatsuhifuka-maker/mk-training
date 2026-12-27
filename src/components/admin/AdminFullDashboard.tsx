@@ -13,6 +13,7 @@ import { AdminPurposeHub, ADMIN_PURPOSE_CARDS } from "@/components/admin/AdminPu
 import { UsageCard } from "@/components/admin/UsageCard";
 import { AdminTodayCard } from "@/components/admin/AdminTodayCard";
 import { AdminRoutinesCard } from "@/components/admin/AdminRoutinesCard";
+import { AdminNoticesCard } from "@/components/admin/AdminNoticesCard";
 
 export function AdminFullDashboard() {
   return (
@@ -20,6 +21,9 @@ export function AdminFullDashboard() {
       <div>
         <h1 className="text-2xl font-bold text-[#2F3A34]">管理ダッシュボード</h1>
       </div>
+
+      {/* 第103便: 管理者への重要なお知らせ（問題があるときだけ） */}
+      <AdminNoticesCard />
 
       {/* 第33便③: 今日やること（院長の秘書）。いちばん上に */}
       <AdminTodayCard />
