@@ -27,3 +27,9 @@
 - 手元では Chrome のヘッドレスで 1440×900（PC）・1280×800／800×1280（タブレット横・縦）・390×844（スマホ）の画面写真を撮って見る。古い Chrome（UAを87に）でも見る
 - タッチで押すものは高さ44px以上。横向きは左右、縦向きは上下に並べる
 - CSSは postcss-preset-env で古いブラウザ向けに変換している（@layer・oklch・範囲 @media）。新しいCSSを直接書くときは、古いブラウザで崩れない書き方（@supports で分ける）にする
+
+## ルール: 公開前は必ず `pnpm run verify`（2026-12-27 院長の指示・第97便）
+- 公開（main への push）の前に `node scripts/verify-build.mjs`（= `pnpm run verify`）を通す。`npx next build` だけで済ませない（本番の build は生成ファイルの照合も行うため）
+- 生成ファイル（src/lib/needs-guide-data.ts・needs-guide-docs-server.ts・michishirube-seed.ts・成功の原則のデータ）は手で直さない。元資料（docs/…/*.md）を直し、`pnpm run verify:fix` で作り直す
+- 文言の一括置換などで src を直すときも、生成ファイルは対象から外す（直したいときは元資料を直す）
+- GitHub でも push ごとに前段の確認（prebuild-checks）が回る

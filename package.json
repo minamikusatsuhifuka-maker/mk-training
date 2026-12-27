@@ -9,6 +9,8 @@
     "build": "node scripts/check-api-auth.mjs && node scripts/build-needs-guide.mjs --check && node scripts/build-success-principles.mjs --check && node scripts/build-michishirube.mjs --check && next build",
     "start": "next start",
     "lint": "eslint",
+    "verify": "node scripts/verify-build.mjs",
+    "verify:fix": "node scripts/verify-build.mjs --fix",
     "test:permissions": "npx tsx scripts/test-permissions.ts"
   },
   "dependencies": {

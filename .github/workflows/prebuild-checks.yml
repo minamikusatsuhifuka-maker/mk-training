@@ -1,0 +1,25 @@
+# 第97便: main に入る変更ごとに、本番ビルドの前段の確認（生成ファイルと元資料の照合・API認証・型）を GitHub でも回す。
+# 元資料（docs/needs-guide など）を直したのに生成ファイルを作り直していない、などを公開前に見つける。
+name: prebuild-checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/check-api-auth.mjs
+      - run: node scripts/build-needs-guide.mjs --check
+      - run: node scripts/build-success-principles.mjs --check
+      - run: node scripts/build-michishirube.mjs --check
+      - run: npx tsc --noEmit
