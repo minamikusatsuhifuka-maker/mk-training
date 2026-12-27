@@ -120,7 +120,7 @@ export const PORTAL_CATEGORIES: { id: string; icon: string; name: string; desc: 
     desc: "Google・Chatwork",
     tone: "bg-[#ECF0F3] border-[#CBD5DC]",
     entries: [
-      "/calendar",
+      // 第108便: 院内カレンダーは「日常業務」と重複していたので外した（日常業務から開く）
       { ext: "https://www.chatwork.com/", label: "💬 Chatworkを開く" },
       { soon: "Google Drive・フォーム・スプレッドシートの入口" },
     ],

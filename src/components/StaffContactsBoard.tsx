@@ -10,6 +10,7 @@
 // 第6便: ?q=氏名 で来たとき検索欄を埋め、1人に決まればその人を開く。連絡先が
 // まだ無ければ（編集できる人には）氏名入りの登録フォームを開く＝スタッフ管理からの一本道。
 
+import { maternityPlan } from "@/lib/maternity";
 import { StaffAdminTabs } from "@/components/admin/StaffAdminTabs";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -618,6 +619,12 @@ function StaffContactForm({
     birthday: initial.birthday,
     joinedOn: initial.joinedOn,
     employment: initial.employment,
+    dueDate: initial.dueDate ?? "",
+    birthDate: initial.birthDate ?? "",
+    multiple: !!initial.multiple,
+    childcareEnd: initial.childcareEnd ?? "",
+    legalName: initial.legalName ?? "",
+    legalKana: initial.legalKana ?? "",
     memo: initial.memo,
     emergency: initial.emergency.length
       ? initial.emergency
@@ -900,6 +907,39 @@ function StaffContactForm({
           </select>
         </Field>
       </div>
+
+      {/* 第108便: 出産予定日を入れるだけで、産前・産後休業と育休の期間、在籍区分がすべて自動で決まる（予定日を変えれば全部変わる） */}
+      <details className="rounded-lg border border-pink-200 bg-pink-50/40 px-3 py-2" open={!!form.dueDate || form.employment === "maternity"}>
+        <summary className="cursor-pointer text-xs font-medium text-pink-900">🤱 産休・育休（出産予定日を入れると自動で計算）</summary>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          <Field label="出産予定日">
+            <input type="date" value={form.dueDate ?? ""} onChange={(e) => set("dueDate", e.target.value)} className={inputClass} />
+          </Field>
+          <Field label="実際の出産日（生まれたら）">
+            <input type="date" value={form.birthDate ?? ""} onChange={(e) => set("birthDate", e.target.value)} className={inputClass} />
+          </Field>
+          <Field label="育休の終わり（延長したときだけ）">
+            <input type="date" value={form.childcareEnd ?? ""} onChange={(e) => set("childcareEnd", e.target.value)} className={inputClass} />
+          </Field>
+          <label className="flex min-h-[40px] items-center gap-2 text-xs text-gray-700">
+            <input type="checkbox" checked={!!form.multiple} onChange={(e) => set("multiple", e.target.checked)} />
+            双子など（多胎）…産前休業が14週間前からになります
+          </label>
+        </div>
+        {(() => {
+          const p = maternityPlan({ dueDate: form.dueDate, birthDate: form.birthDate, multiple: form.multiple, childcareEnd: form.childcareEnd });
+          if (!p) return <p className="mt-1 text-[11px] text-gray-600">出産予定日を入れると、下に期間が出ます。在籍区分も自動で「産前・産後休業／育休」⇄「在籍」に切り替わります。</p>;
+          return (
+            <ul className="mt-2 space-y-0.5 rounded-md bg-white p-2 text-xs text-gray-800" data-maternity-plan>
+              <li>今：<strong>{p.label}</strong></li>
+              <li>産前休業：{p.prenatalStart.replaceAll("-", "/")} 〜 {p.birth.replaceAll("-", "/")}{p.birthIsActual ? "（出産日）" : "（予定日）"}</li>
+              <li>産後休業：〜 {p.postnatalEnd.replaceAll("-", "/")}</li>
+              <li>育児休業：〜 {p.childcareEnd.replaceAll("-", "/")}</li>
+              <li className="text-[11px] text-gray-500">産前休業は本人の申し出によります（ここでは予定として出します）</li>
+            </ul>
+          );
+        })()}
+      </details>
 
       <Field label="備考">
         <textarea

@@ -1,3 +1,4 @@
+import { maternityPlan, type MaternityInput } from "./maternity";
 import { normAddress, normEmail, normKana, normName, normTel, normText, normZip } from "@/lib/text-normalize";
 // スタッフ連絡先（指示書169）— 型・正規化・クライアント呼び出し
 //
@@ -63,6 +64,11 @@ export type StaffContact = {
    */
   legalName?: string;
   legalKana?: string;
+  /** 第108便: 出産予定日など（入れると産前・産後・育休の期間と在籍区分が自動で決まる） */
+  dueDate?: string;
+  birthDate?: string;
+  multiple?: boolean;
+  childcareEnd?: string;
   /** 住所 */
   /** 郵便番号 123-4567（第68便） */
   zip: string;
@@ -169,6 +175,13 @@ export function withoutFamily(c: StaffContact): StaffContact {
   return { ...c, family: [] };
 }
 
+function autoEmployment(cur: EmploymentStatus, m: MaternityInput): EmploymentStatus {
+  if (!m.dueDate || cur === "left" || cur === "leave") return cur;
+  const p = maternityPlan(m);
+  if (!p) return cur;
+  return p.phase === "prenatal" || p.phase === "postnatal" || p.phase === "childcare" ? "maternity" : "active";
+}
+
 export function normalizeStaffContact(
   id: string,
   raw: unknown
@@ -192,7 +205,12 @@ export function normalizeStaffContact(
     privateEmail: normEmail(text(g.privateEmail, EMAIL_MAX)),
     birthday: ymd(g.birthday),
     joinedOn: ymd(g.joinedOn),
-    employment: normalizeEmployment(g.employment),
+    // 第108便: 出産予定日があるときは、今日の日付で在籍区分を自動で決める（休業中＝産休・育休／終わったら在籍）。退職・休職は手で決めたまま
+    employment: autoEmployment(normalizeEmployment(g.employment), { dueDate: ymd(g.dueDate), birthDate: ymd(g.birthDate), multiple: g.multiple === true, childcareEnd: ymd(g.childcareEnd) }),
+    dueDate: ymd(g.dueDate),
+    birthDate: ymd(g.birthDate),
+    multiple: g.multiple === true,
+    childcareEnd: ymd(g.childcareEnd),
     memo: text(g.memo, MEMO_MAX),
     emergency: normalizeEmergency(g.emergency),
     family: normalizeFamily(g.family),

@@ -4,6 +4,7 @@
 // その場で表示（保存先は📇スタッフ連絡先のまま・二重入力しない）。直すときは「✏️ 編集する」で連絡先のその人を開く。
 // 見られるかはサーバー（/api/staff-contacts?user=）の判定どおり。家族構成はサーバーが管理者にだけ渡す。
 
+import { maternityPlan, md } from "@/lib/maternity";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { employmentLabel, type StaffContact } from "@/lib/staff-contacts";
@@ -79,6 +80,12 @@ export function BasicInfoCard({
           {row("入職日", fmt(c?.joinedOn ?? ""))}
           {row("在籍状況", c ? employmentLabel(c.employment) : "")}
           {/* 第107便: 改姓して仕事では旧姓を使う人の、書類上の氏名 */}
+          {(() => {
+            const p = c ? maternityPlan({ dueDate: c.dueDate, birthDate: c.birthDate, multiple: c.multiple, childcareEnd: c.childcareEnd }) : null;
+            return p && p.phase !== "after"
+              ? row("産休・育休", `${p.label}／産前 ${md(p.prenatalStart)}〜・産後 〜${md(p.postnatalEnd)}・育休 〜${md(p.childcareEnd)}`)
+              : null;
+          })()}
           {c?.legalName && row("書類上の氏名", `${c.legalName}${c.legalKana ? `（${c.legalKana}）` : ""}`)}
           {row("生年月日", fmt(c?.birthday ?? ""))}
           {row("住所", c?.address ? `${c.zip ? `〒${c.zip} ` : ""}${c.address}` : "")}

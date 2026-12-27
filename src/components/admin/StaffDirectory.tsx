@@ -24,6 +24,8 @@ type Member = {
   hasContact?: boolean;
   /** 第106便: 🧪 デモ（検証用）アカウント。人数に数えない */
   testSeed?: boolean;
+  /** 第108便: 産休・育休の今の段階（出産予定日から自動） */
+  leaveLabel?: string;
 };
 type Filter = "now" | "away" | "left" | "demo" | "all";
 type Sort = "name" | "next" | "todo";
@@ -243,6 +245,7 @@ export function StaffDirectory() {
                       </td>
                       <td className="px-3 py-2.5">
                         <span className={`rounded-full px-2 py-0.5 text-[11px] ${e.cls}`}>{e.label}</span>
+                        {m.leaveLabel && <span className="mt-0.5 block text-[11px] text-pink-800">{m.leaveLabel}</span>}
                       </td>
                       <td className="px-3 py-2.5 text-[#38443E]">{m.next ? `${formatMonthDayW(m.next.date)} ${m.next.time}` : <span className="text-[#8A938D]">未定</span>}</td>
                       <td className="px-3 py-2.5 text-[#38443E]">
@@ -276,6 +279,7 @@ export function StaffDirectory() {
                     <span className={`rounded-full px-2 py-0.5 text-[11px] ${e.cls}`}>{e.label}</span>
                     {h && <span className="text-[#8A938D]">›</span>}
                   </div>
+                  {m.leaveLabel && <p className="mt-1 text-xs text-pink-800">🤱 {m.leaveLabel}</p>}
                   <p className="mt-1 text-xs text-[#5F6B64]">次の1on1：{m.next ? `${formatMonthDayW(m.next.date)} ${m.next.time}` : "未定"}</p>
                   {t.length > 0 && <div className="mt-1.5"><TodoList todos={t} base={null} /></div>}
                 </div>

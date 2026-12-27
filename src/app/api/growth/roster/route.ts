@@ -11,6 +11,7 @@
 //   1on1 の概要は出さない（ポートフォリオの閲覧権限は今までどおり canViewStaff）。
 // - 回答の本文は返さない（「答えたか」だけ）。
 
+import { maternityPlan } from "@/lib/maternity";
 import {
   YEAR_REVIEW_CORE_IDS,
   YEAR_REVIEW_TYPE,
@@ -44,6 +45,8 @@ export type RosterMemberView = {
   link: "open" | "unlinked" | "ambiguous" | "none";
   userId?: string;
   next?: { date: string; time: string; answered: boolean; state: string } | null;
+  /** 第108便: 産休・育休の今の段階（出産予定日から自動）。例：産前休業中（出産予定日 2/10） */
+  leaveLabel?: string;
   /** 第106便: 🧪 検証用（デモ）アカウント。スタッフの人数には数えない */
   testSeed?: boolean;
   /** 第2便：アカウントの状態（院長だけ）。disabled=無効化（退職の扱い・169-3-4） */
@@ -202,6 +205,8 @@ export async function GET() {
           if (c) {
             m.joinedOn = c.joinedOn;
             m.employment = c.employment;
+            const plan = maternityPlan({ dueDate: c.dueDate, birthDate: c.birthDate, multiple: c.multiple, childcareEnd: c.childcareEnd });
+            if (plan && plan.phase !== "after") m.leaveLabel = plan.label;
           }
           m.hasContact = !!c;
         }
