@@ -2,6 +2,7 @@
 
 // 第90便: 💐 お花の演出（管理画面）— 当院のお誕生日にお花を贈る文化を、チワワの部屋に
 // 反映先：スタッフのホーム（チワワの部屋のサイドボードの花・当日のチワワのひとこと）。表紙は季節のお花だけ
+import { FormActions } from "@/components/ui/form-actions";
 import { useEffect, useState } from "react";
 import { MONTH_FLOWERS, type FlowerSettings } from "@/lib/flowers";
 
@@ -48,12 +49,7 @@ export default function AdminFlowersPage() {
           ))}
         </ul>
       </section>
-      <div className="flex items-center gap-3">
-        <button type="button" onClick={save} className="rounded-lg bg-[#56705A] px-4 py-2 text-sm font-semibold text-white">
-          保存する
-        </button>
-        {msg && <p className="text-sm text-[#4F5A54]">{msg}</p>}
-      </div>
+      <FormActions onSave={save} message={msg} />
     </div>
   );
 }

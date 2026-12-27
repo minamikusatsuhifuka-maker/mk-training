@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminHubTabs } from "@/components/admin/StaffAdminTabs";
 import { useEffect, useState } from "react";
 import {
   EXPERT_ROLES,
@@ -363,6 +364,7 @@ export default function AdminExpertPage() {
   return (
     <div className="max-w-5xl space-y-5">
       {/* ヘッダー */}
+      <AdminHubTabs hub="growth" />
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">⭐ エキスパート要件管理</h1>

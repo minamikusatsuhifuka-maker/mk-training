@@ -5,6 +5,7 @@
 // ・院長には、今の受講者と、指定・解除の記録（いつ・誰を）も出す。指定・解除は「⚙ 委任」で行う（院長だけ）
 // ・スタッフの欲求の値・診断結果は出さない
 
+import { AdminHubTabs } from "@/components/admin/StaffAdminTabs";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { GuideDocView, GuideToc } from "@/components/needs-guide/GuideDocView";
@@ -56,6 +57,7 @@ export default function PeopleTrainingPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-5" data-people-training>
+      <AdminHubTabs hub="growth" />
       <h1 className="text-2xl font-bold text-slate-800">🎓 人材育成研修</h1>
 
       {/* ガイドの各章へ */}

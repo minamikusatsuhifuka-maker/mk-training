@@ -9,6 +9,7 @@
 // ・削除は置かず非表示運用（過去の回答は回答時点の質問文を持っているので壊れない）
 // ・知らせ（提出期限の7日前・3日前・前日・当日の朝8時）と「1on1の知らせ（事前アンケート・予定）をメールでも送る」の案内もここに置く
 
+import { AdminHubTabs } from "@/components/admin/StaffAdminTabs";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -145,6 +146,7 @@ export default function PresurveyAdminPage() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
+      <AdminHubTabs hub="oneonone" />
       <div>
         <h1 className="text-2xl font-bold text-slate-800">
           📝 1on1の事前アンケートの質問

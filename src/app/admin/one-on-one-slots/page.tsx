@@ -13,6 +13,7 @@
 //
 // 到達可否は proxy.ts と admin/layout.tsx が判定し、APIは requireAdmin で止める。
 
+import { AdminHubTabs } from "@/components/admin/StaffAdminTabs";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -387,6 +388,7 @@ export default function OneOnOneSlotsPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
+      <AdminHubTabs hub="oneonone" />
       <div>
         <h1 className="text-2xl font-bold text-slate-800">🗓 1on1の日程</h1>
         <p className="mt-1 text-sm leading-relaxed text-slate-600">

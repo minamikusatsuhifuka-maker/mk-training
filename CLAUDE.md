@@ -33,3 +33,8 @@
 - 生成ファイル（src/lib/needs-guide-data.ts・needs-guide-docs-server.ts・michishirube-seed.ts・成功の原則のデータ）は手で直さない。元資料（docs/…/*.md）を直し、`pnpm run verify:fix` で作り直す
 - 文言の一括置換などで src を直すときも、生成ファイルは対象から外す（直したいときは元資料を直す）
 - GitHub でも push ごとに前段の確認（prebuild-checks）が回る
+
+## ルール: 画面の部品をそろえる（2026-12-27 第103便）
+- 保存・キャンセル・削除は `src/components/ui/form-actions.tsx` の `FormActions`（左に削除・右にキャンセル→保存）。一覧の追加は `AddButton`（右上）
+- 管理画面で同じまとまりの画面は `AdminHubTabs`（src/components/admin/StaffAdminTabs.tsx）のタブで行き来させ、左メニューには代表の1項目だけ出す
+- スタッフ一人の情報は「スタッフ一覧 → その人のページ」に集める（名前のリンクは必ずそこへ）。同じものに別の呼び名を付けない（例：メンバーノート→面談メモ）

@@ -2,6 +2,7 @@
 
 // 第91便: 管理業務の定期化。今の時期に確かめることだけを出す（月初は1〜7日、月末は最後の7日）。
 // 済んだら ✓。次の期間になると自動で未済に戻る。「編集」で項目・頻度・担当・開く画面を変えられる。
+import { FormActions } from "@/components/ui/form-actions";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { FREQS, FREQ_LABEL, periodOf, type RoutineData, type RoutineFreq, type RoutineItem } from "@/lib/admin-routines";
@@ -80,15 +81,7 @@ export function AdminRoutinesCard() {
           <button type="button" onClick={() => setEditing([...editing, { id: `c-${Date.now().toString(36)}`, title: "", freq: "weekly" }])} className="rounded-md border border-dashed border-[#CFC7BA] px-3 py-1.5 text-sm text-[#38443E] hover:bg-[#F4F2EE]">
             ＋ 追加
           </button>
-          {err && <p className="text-xs text-rose-700">{err}</p>}
-          <div className="flex justify-end gap-2 pt-1">
-            <button type="button" onClick={() => setEditing(null)} className="rounded-md border border-[#DDD6CB] px-3 py-1.5 text-sm text-[#38443E]">
-              キャンセル
-            </button>
-            <button type="button" onClick={save} className="rounded-md bg-[#3F5442] px-4 py-1.5 text-sm font-medium text-white hover:bg-[#34463A]">
-              保存
-            </button>
-          </div>
+          <FormActions onSave={save} onCancel={() => setEditing(null)} message={err ? <span className="text-rose-700">{err}</span> : undefined} />
         </div>
       ) : (
         <div className="mt-3 grid gap-3 sm:grid-cols-2">

@@ -21,9 +21,26 @@ export const ROLES_HUB_TABS = [
   { href: "/roles", label: "👀 スタッフの画面での見え方" },
 ] as const;
 
+// 第103便: 人材育成も2つのまとまりのタブに（1on1の準備／成長の仕組み）
+export const ONE_ON_ONE_HUB_TABS = [
+  { href: "/admin/one-on-one-slots", label: "🗓 1on1の日程" },
+  { href: "/admin/presurvey-answers", label: "📝 事前アンケートの回答" },
+  { href: "/admin/presurvey", label: "✏️ 事前アンケートの質問" },
+] as const;
+export const GROWTH_HUB_TABS = [
+  { href: "/admin/michishirube", label: "🧭 成長の道しるべ" },
+  { href: "/admin/expert", label: "⭐ エキスパート要件" },
+  { href: "/staff-growth/courses", label: "🗂 講座" },
+  { href: "/admin/needs-overview", label: "💗 欲求の一覧" },
+  { href: "/admin/people-training/guide", label: "📘 欲求別ガイド" },
+  { href: "/admin/people-training", label: "🎓 人材育成研修" },
+] as const;
+
 const HUBS = {
   staff: { title: "スタッフ管理", tabs: STAFF_HUB_TABS },
   roles: { title: "担当・役割管理", tabs: ROLES_HUB_TABS },
+  oneonone: { title: "人材育成 › 1on1の準備", tabs: ONE_ON_ONE_HUB_TABS },
+  growth: { title: "人材育成 › 成長の仕組み", tabs: GROWTH_HUB_TABS },
 } as const;
 
 export function StaffAdminTabs() {

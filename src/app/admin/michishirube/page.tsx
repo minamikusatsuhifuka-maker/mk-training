@@ -6,6 +6,7 @@
 // 「💾 保存」を押すまでスタッフの画面は変わらない。保存したらすぐスタッフの画面に出る。直した日時と人を残す。
 // ページの到達可否は proxy.ts（/admin/<項目>）、APIは requireAdminItem が判定する。
 
+import { AdminHubTabs } from "@/components/admin/StaffAdminTabs";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AutoGrowTextarea } from "@/components/AutoGrowTextarea";
@@ -107,6 +108,7 @@ export default function MichishirubeAdminPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-4 max-w-5xl" data-michi-admin>
+      <AdminHubTabs hub="growth" />
       <div>
         <h1 className="text-xl font-bold text-slate-800">🧭 成長の道しるべ（中身）</h1>
         <p className="text-xs text-muted-foreground mt-1 leading-relaxed">

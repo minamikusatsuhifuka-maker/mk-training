@@ -10,6 +10,7 @@
 //
 // ページの到達可否は proxy.ts（/admin/<項目>）と admin/layout.tsx、APIは requireAdminItem が判定する。
 
+import { AdminHubTabs } from "@/components/admin/StaffAdminTabs";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -118,6 +119,7 @@ export default function PresurveyAnswersPage() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-5">
+      <AdminHubTabs hub="oneonone" />
       <div>
         <h1 className="text-2xl font-bold text-slate-800">📝 1on1の事前アンケートの回答</h1>
         <p className="text-sm text-slate-600 mt-1 leading-relaxed">

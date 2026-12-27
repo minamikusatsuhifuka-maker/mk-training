@@ -7,6 +7,7 @@
 // ・本文は .md の中身そのまま（サーバーが見られる人にだけ返す）。スタッフの欲求の値・診断結果は出さない
 // ・?doc=<カテゴリー>&sec=<見出し> で、その位置を開く（人材育成研修からのリンク）
 
+import { AdminHubTabs } from "@/components/admin/StaffAdminTabs";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { GuideDocView, GuideToc } from "@/components/needs-guide/GuideDocView";
 import { docTitle, searchDocs, splitSections, type GuideTab, type NeedsGuideDoc, type SearchHit } from "@/lib/needs-guide-docs";
@@ -76,6 +77,7 @@ export default function NeedsGuidePage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-5" data-needs-guide>
+      <AdminHubTabs hub="growth" />
       <div>
         <h1 className="text-2xl font-bold text-slate-800">📘 欲求別成長支援ガイド</h1>
       </div>

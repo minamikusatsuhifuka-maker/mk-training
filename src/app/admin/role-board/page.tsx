@@ -4,6 +4,7 @@
 // 担当業務の追加・編集、担当者（主担当／副担当・複数）、相談先、担当期間、関係する機能、公開範囲、引き継ぎ、
 // 担当者別・業務別の一覧、変更履歴。ここで決めた内容は、スタッフの画面（みんなの担当・役割・私の担当・役割）にそのまま出る。
 // 見られる権限（任された機能など）は「任せる」の設定で決める（ここでは変えない）。
+import { AddButton, FormActions } from "@/components/ui/form-actions";
 import { AdminHubTabs } from "@/components/admin/StaffAdminTabs";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -197,19 +198,7 @@ export default function AdminRoleBoardPage() {
           </Link>
           で決めます。
         </p>
-        <div className="sticky bottom-0 flex items-center gap-3 border-t border-[#E3DED6] bg-[#FAF8F4]/95 py-3">
-          <button type="button" onClick={() => save(edit)} className="rounded-lg bg-[#56705A] px-4 py-2 text-sm font-semibold text-white">
-            保存する
-          </button>
-          <button type="button" onClick={() => setEdit(null)} className="rounded-lg border border-[#DDD6CB] px-4 py-2 text-sm">
-            キャンセル
-          </button>
-          {edit.id && (
-            <button type="button" onClick={() => remove(edit)} className="ml-auto rounded-lg px-3 py-2 text-sm text-[#A9443C] hover:bg-[#FBEDEC]">
-              削除
-            </button>
-          )}
-        </div>
+        <FormActions sticky onSave={() => save(edit)} onCancel={() => setEdit(null)} onDelete={edit.id ? () => remove(edit) : undefined} />
       </div>
     );
   }
@@ -224,9 +213,7 @@ export default function AdminRoleBoardPage() {
       <AdminHubTabs hub="roles" />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-lg font-bold text-[#2F3A34]">🧑‍🤝‍🧑 みんなの担当・役割</h1>
-        <button type="button" onClick={() => setEdit(blank())} className="rounded-lg bg-[#56705A] px-3 py-2 text-sm font-semibold text-white">
-          ＋ 担当業務を追加
-        </button>
+        <AddButton onClick={() => setEdit(blank())}>担当業務を追加</AddButton>
       </div>
       {msg && <p className="text-sm text-[#4F5A54]">{msg}</p>}
       <div className="inline-flex gap-1 rounded-lg bg-[#F3F0EA] p-1">
