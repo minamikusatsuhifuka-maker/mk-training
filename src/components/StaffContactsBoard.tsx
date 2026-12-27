@@ -10,6 +10,7 @@
 // 第6便: ?q=氏名 で来たとき検索欄を埋め、1人に決まればその人を開く。連絡先が
 // まだ無ければ（編集できる人には）氏名入りの登録フォームを開く＝スタッフ管理からの一本道。
 
+import { StaffAdminTabs } from "@/components/admin/StaffAdminTabs";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -233,6 +234,7 @@ export function StaffContactsBoard({
 
   return (
     <div className="max-w-3xl mx-auto p-3 sm:p-4 space-y-3">
+      <StaffAdminTabs />
       <header>
         <h1 className="text-lg font-bold text-gray-900">📇 スタッフ連絡先</h1>
         <p className="text-[11px] text-gray-600 mt-1 leading-relaxed">

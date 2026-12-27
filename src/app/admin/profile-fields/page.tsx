@@ -6,6 +6,7 @@
 // 項目を削除・非表示にしても、スタッフの回答データ（staff_profile:<userId> の
 // customFields）は消えない（同じidで再表示すれば戻る）。
 
+import { StaffAdminTabs } from "@/components/admin/StaffAdminTabs";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -277,6 +278,7 @@ export default function ProfileFieldsAdminPage() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
+      <StaffAdminTabs />
       <div>
         <h1 className="text-2xl font-bold text-slate-800">
           🪪 プロフィール項目管理

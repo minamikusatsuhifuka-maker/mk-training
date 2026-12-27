@@ -96,7 +96,7 @@ function RolesInner() {
       {data === null ? (
         <p className="text-sm text-[#5F6B64]">読み込み中…</p>
       ) : data.duties.length === 0 ? (
-        <p className="rounded-xl border border-[#E3DED6] bg-white p-4 text-sm text-[#5F6B64]">まだ登録されていません。院長・事務長が登録すると、ここに出ます。</p>
+        <p className="rounded-xl border border-[#E3DED6] bg-white p-4 text-sm text-[#5F6B64]">まだ登録されていません。管理者が登録すると、ここに出ます。</p>
       ) : tab === "duty" ? (
         <ul className="space-y-2">
           {duties.map((d) => (

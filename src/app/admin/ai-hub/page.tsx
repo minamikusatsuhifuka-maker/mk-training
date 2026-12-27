@@ -59,7 +59,7 @@ export default function AdminAiHubPage() {
             <p className="mt-1 text-sm">
               概算 <b>{yen(now.total.yen)}</b> ／ 予算 {yen(b.monthlyBudgetYen)}（{Math.round(pct)}%）・{now.total.calls}回・エラー {now.total.errors}回
             </p>
-            <p className="mt-1 text-xs text-[#5F6B64]">予算の{b.warnPercent}%と100%を超えたときは、院長・事務長にメールでも知らせます（月に1回ずつ）。</p>
+            <p className="mt-1 text-xs text-[#5F6B64]">予算の{b.warnPercent}%と100%を超えたときは、管理者にメールでも知らせます（月に1回ずつ）。</p>
             {pct >= b.warnPercent && pct < 100 && <p className="mt-1 rounded-md bg-[#FBF1E0] px-2 py-1 text-sm text-[#7A5418]">予算の{b.warnPercent}%を超えました</p>}
             {pct >= 100 && <p className="mt-1 rounded-md bg-[#FBEDEC] px-2 py-1 text-sm text-[#A9443C]">予算に達しました。新しいAI機能は来月まで止まっています{b.stopAllAtLimit ? "（既存のAI機能も止めています）" : ""}</p>}
             <table className="mt-2 w-full text-sm">
@@ -106,7 +106,7 @@ export default function AdminAiHubPage() {
                   開始する
                 </label>
                 <select value={f.audience} onChange={(e) => setF({ audience: e.target.value as "admins" | "all" })} className="rounded-md border border-[#DDD6CB] px-2 py-1 text-xs">
-                  <option value="admins">院長・事務長だけ（試験運用）</option>
+                  <option value="admins">管理者だけ（試験運用）</option>
                   <option value="all">全スタッフ</option>
                 </select>
                 <label className="flex items-center gap-1 text-xs">

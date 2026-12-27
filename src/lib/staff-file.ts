@@ -22,11 +22,11 @@ export type Qualification = {
 export type DeputyKind = "intake_memo" | "material";
 
 export const DEPUTY_KIND_LABEL: Record<DeputyKind, string> = {
-  intake_memo: "入職時面談の事務長代行メモ",
-  material: "事務長代行との面談資料",
+  intake_memo: "入職時面談の管理者代行メモ",
+  material: "管理者代行との面談資料",
 };
 
-/** 事務長代行のメモ・面談資料（文章とファイル1つまで） */
+/** 管理者代行のメモ・面談資料（文章とファイル1つまで） */
 export type DeputyRecord = {
   id: string;
   userId: string;

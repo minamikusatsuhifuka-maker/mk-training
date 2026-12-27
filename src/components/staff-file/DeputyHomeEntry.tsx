@@ -24,7 +24,7 @@ export function DeputyHomeEntry() {
       href="/deputy-notes"
       className="flex items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white p-3 hover:bg-slate-50 min-h-[52px]"
     >
-      <span className="text-sm font-bold text-gray-900">🗂 事務長代行の面談メモ・資料</span>
+      <span className="text-sm font-bold text-gray-900">🗂 管理者代行の面談メモ・資料</span>
       <span className="text-xs text-teal-800 underline underline-offset-2">開く →</span>
     </Link>
   );

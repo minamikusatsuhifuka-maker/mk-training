@@ -39,10 +39,10 @@ export function DeputyConfigPanel() {
   return (
     <details className="rounded-2xl border border-slate-200 bg-white p-4" data-deputy-config>
       <summary className="cursor-pointer text-sm font-medium text-slate-800">
-        🗂 事務長代行を指名する（{ids.length}人）
+        🗂 管理者代行を指名する（{ids.length}人）
       </summary>
       <p className="mt-2 text-xs text-slate-600">
-        指名した人は「入職時面談の事務長代行メモ」「事務長代行との面談資料」だけを書く・見ることができます（/deputy-notes。ホームに入口が出ます）。
+        指名した人は「入職時面談の管理者代行メモ」「管理者代行との面談資料」だけを書く・見ることができます（/deputy-notes。ホームに入口が出ます）。
         ポートフォリオのほかの中身は見えません。
       </p>
       <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5">

@@ -4,6 +4,7 @@
 // メール＋表示名で招待 → 招待メールから初回パスワード設定。
 // 操作にはログインが必要（例外: ユーザーが1人もいない初回のみ招待可）。
 
+import { StaffAdminTabs } from "@/components/admin/StaffAdminTabs";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import QRCode from "qrcode";
@@ -278,6 +279,7 @@ export default function StaffAccountsAdminPage() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
+      <StaffAdminTabs />
       <div>
         <h1 className="text-2xl font-bold text-slate-800">
           👤 スタッフアカウント

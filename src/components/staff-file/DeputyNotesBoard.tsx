@@ -25,9 +25,9 @@ export function DeputyNotesBoard() {
   return (
     <div className="p-4 md:p-8 max-w-3xl mx-auto space-y-4">
       <div>
-        <h1 className="text-lg font-bold text-gray-900">🗂 事務長代行の面談メモ・資料</h1>
+        <h1 className="text-lg font-bold text-gray-900">🗂 管理者代行の面談メモ・資料</h1>
         <p className="text-xs text-gray-600 mt-1">
-          スタッフを選んで、入職時面談のメモや面談資料を残します。見られるのは院長と事務長代行だけです（本人には出ません）。
+          スタッフを選んで、入職時面談のメモや面談資料を残します。見られるのは院長と管理者代行だけです（本人には出ません）。
         </p>
       </div>
       <div className="space-y-2">

@@ -99,7 +99,7 @@ export default function WeatherSettingsPage() {
         <p className="text-sm text-[#5F6B64]">{MAX_REGIONS} つ登録しています。変えるときは、どれかを削除してから追加します。</p>
       )}
       {msg && <p className="text-sm text-[#4F5A54]">{msg}</p>}
-      <p className="text-xs text-[#5F6B64]">情報源：気象庁（天気予報・警報・注意報）。休診や出勤の判断は、院長・事務長からの連絡に従ってください。</p>
+      <p className="text-xs text-[#5F6B64]">情報源：気象庁（天気予報・警報・注意報）。休診や出勤の判断は、管理者からの連絡に従ってください。</p>
     </div>
   );
 }

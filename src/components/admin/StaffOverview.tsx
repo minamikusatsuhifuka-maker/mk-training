@@ -5,7 +5,9 @@
 // 面談の記録・ふりかえりの文・サーベイの点数などの中身は出さない（数と状態だけ。中身は各画面の権限で読む）。
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { StaffGrowthDetail } from "@/components/StaffGrowthDetail";
+import { StaffAdminTabs } from "@/components/admin/StaffAdminTabs";
 import { formatMonthDayW } from "@/lib/one-on-one-schedule";
 import { SURVEY_STATE_LABEL, type SurveyInputState } from "@/lib/needs-survey";
 import { assigneesOf, bucketOf, loadTasks, type StaffTask } from "@/lib/staff-tasks";
@@ -32,6 +34,8 @@ const EMPLOYMENT: Record<string, string> = { active: "在職中", maternity: "�
 
 export function StaffOverview({ userId }: { userId: string }) {
   const router = useRouter();
+  // 第94便: その人のページの中で「まとめ」と「ポートフォリオ」を切り替える（別の画面へ移らない）
+  const view = useSearchParams()?.get("view") === "pf" ? "pf" : "sum";
   const [members, setMembers] = useState<Member[] | null>(null);
   const [duties, setDuties] = useState<Duty[]>([]);
   const [deleg, setDeleg] = useState<Deleg | null>(null);
@@ -85,13 +89,15 @@ export function StaffOverview({ userId }: { userId: string }) {
   const idx = linked.findIndex((x) => x.userId === userId);
   const go = (i: number) => {
     const t = linked[(i + linked.length) % linked.length];
-    if (t?.userId) router.push(`/admin/staff-members/${encodeURIComponent(t.userId)}`);
+    if (t?.userId) router.push(`/admin/staff-members/${encodeURIComponent(t.userId)}${view === "pf" ? "?view=pf" : ""}`);
   };
-  const pf = (tab?: string) => `/staff-growth/${encodeURIComponent(userId)}${tab ? `?tab=${tab}` : ""}`;
+  const base = `/admin/staff-members/${encodeURIComponent(userId)}`;
+  const pf = (tab?: string) => `${base}?view=pf${tab ? `&tab=${tab}` : ""}`;
   const emp = m.employment ?? "active";
 
   return (
     <div className="max-w-5xl space-y-4" data-staff-overview>
+      <StaffAdminTabs />
       {/* 見出し：名前・在籍・切り替え */}
       <div className="flex flex-wrap items-center gap-3">
         <Link href="/admin/staff-members" className="rounded-md border border-[#DDD6CB] px-2.5 py-1.5 text-sm text-[#38443E] hover:bg-[#F4F2EE]" aria-label="スタッフ管理へ戻る">
@@ -108,7 +114,7 @@ export function StaffOverview({ userId }: { userId: string }) {
           </button>
           <select
             value={userId}
-            onChange={(e) => router.push(`/admin/staff-members/${encodeURIComponent(e.target.value)}`)}
+            onChange={(e) => router.push(`/admin/staff-members/${encodeURIComponent(e.target.value)}${view === "pf" ? "?view=pf" : ""}`)}
             aria-label="スタッフを切り替える"
             className="h-9 rounded-md border border-[#DDD6CB] bg-white px-2 text-sm text-[#2F3A34]"
           >
@@ -124,6 +130,25 @@ export function StaffOverview({ userId }: { userId: string }) {
         </div>
       </div>
 
+      <div role="tablist" aria-label="この人のページ" className="flex gap-1 border-b border-[#E3DED6]">
+        {(
+          [
+            ["sum", "📋 まとめ", base],
+            ["pf", "📄 ポートフォリオ（目標・面談・学び・基本情報）", pf()],
+          ] as const
+        ).map(([k, l, h]) => (
+          <Link key={k} href={h} role="tab" aria-selected={view === k} className={`-mb-px rounded-t-lg border px-3 py-2 text-sm ${view === k ? "border-[#E3DED6] border-b-white bg-white font-semibold text-[#2F3A34]" : "border-transparent text-[#5F6B64] hover:text-[#2F3A34]"}`}>
+            {l}
+          </Link>
+        ))}
+      </div>
+
+      {view === "pf" ? (
+        <div className="rounded-xl border border-[#E3DED6] bg-white">
+          <StaffGrowthDetail key={userId} userId={userId} />
+        </div>
+      ) : (
+      <>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Card icon="👤" title="基本情報・在籍" href={pf("basic")} where="ポートフォリオ › 基本情報">
           <Line k="在籍">{EMPLOYMENT[emp]}</Line>
@@ -169,11 +194,11 @@ export function StaffOverview({ userId }: { userId: string }) {
           )}
         </Card>
         <Card icon="🤝" title="育成の担当" href="/admin/delegation" where="委任の設定 › 担当スタッフ">
-          <Line k="支えている人">{supporters.length ? supporters.join("・") : "院長・事務長"}</Line>
+          <Line k="支えている人">{supporters.length ? supporters.join("・") : "管理者"}</Line>
           {supports.length > 0 && <Line k="この人が支える">{supports.join("・")}</Line>}
         </Card>
 
-        <Card icon="📄" title="ポートフォリオ" href={pf()} where="ポートフォリオ › 概要">
+        <Card icon="📄" title="ポートフォリオ" href={pf("overview")} where="ポートフォリオ › 概要">
           <p className="text-sm text-[#38443E]">目標・面談・学びの記録をまとめて見る</p>
         </Card>
         <Card icon="🗣️" title="1on1" href={pf("one_on_one")} where="ポートフォリオ › 面談">
@@ -206,7 +231,9 @@ export function StaffOverview({ userId }: { userId: string }) {
           {overdue > 0 && <Line k="期限切れ">{<Warn>{overdue}件</Warn>}</Line>}
         </Card>
       </div>
-      <p className="text-xs text-[#8A938D]">ここは見るだけの画面です。直すときは各カードの「開く」から、もとの画面で直します。</p>
+      <p className="text-xs text-[#8A938D]">ここは見るだけの画面です。直すときは各カードの「開く」から。</p>
+      </>
+      )}
     </div>
   );
 }

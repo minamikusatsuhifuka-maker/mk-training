@@ -145,7 +145,7 @@ export default function AdminRoleBoardPage() {
         </div>
         <label className="block text-sm">
           相談先
-          <input className={input} value={edit.consult} maxLength={60} onChange={(e) => setE({ consult: e.target.value })} placeholder="例：河村事務長" />
+          <input className={input} value={edit.consult} maxLength={60} onChange={(e) => setE({ consult: e.target.value })} placeholder="例：河村さん" />
         </label>
         <div className="grid grid-cols-2 gap-2">
           <label className="block text-sm">

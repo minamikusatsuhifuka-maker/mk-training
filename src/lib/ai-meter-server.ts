@@ -67,8 +67,8 @@ export async function recordAiFeedback(feature: string, minutes: number) {
 export async function aiFeatureBlocked(feature: AiFeatureKey, user: User | null): Promise<string | null> {
   const [b, m] = await Promise.all([loadBudget(), loadMeter()]);
   const f = b.features[feature];
-  if (!f.enabled) return "この機能は準備中です（院長・事務長が管理画面で開始すると使えます）";
-  if (user && f.audience === "admins" && !isAdminUser(user)) return "この機能はいま試験運用中です（院長・事務長だけが使えます）";
+  if (!f.enabled) return "この機能は準備中です（管理者が管理画面で開始すると使えます）";
+  if (user && f.audience === "admins" && !isAdminUser(user)) return "この機能はいま試験運用中です（管理者だけが使えます）";
   if ((m.byFeature[feature]?.yen ?? 0) >= f.monthlyLimitYen) return "今月の利用上限に達したため、来月まで止まっています";
   if (m.total.yen >= b.monthlyBudgetYen) return "AI全体の今月の予算に達したため、来月まで止まっています";
   return null;

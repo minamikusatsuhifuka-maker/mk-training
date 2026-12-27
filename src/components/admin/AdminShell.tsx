@@ -61,6 +61,8 @@ const SEARCH_WORDS: Record<string, string> = {
 };
 const norm = (v: string) => v.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
 
+const IN_STAFF_HUB = new Set(["x:staff-contacts", "x:staff-contacts-settings", "staff-accounts", "profile-fields"]);
+
 export function AdminShell({
   children,
   isAdmin,
@@ -341,7 +343,8 @@ export function AdminShell({
               className="cursor-pointer select-none rounded-md px-2 py-2 text-[13px] font-semibold text-[#38443E] hover:bg-[#ECE8E1]">
               {lookLabel(g.label, adminLook)}
             </summary>
-            <div className="space-y-1 pl-1">{g.items.map(link)}</div>
+            {/* 第94便: スタッフ管理の中のタブに入れた画面は、メニューでは「スタッフ管理」1つにまとめる（検索では出る） */}
+            <div className="space-y-1 pl-1">{g.items.filter((i) => !IN_STAFF_HUB.has(i.key)).map(link)}</div>
           </details>
         ))}
         {/* 第46便: 設定の入口は、ふつうの管理画面と同じく、いちばん下に */}

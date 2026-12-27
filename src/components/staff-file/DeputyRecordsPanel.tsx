@@ -81,7 +81,7 @@ export function DeputyRecordsPanel({ userId, kind, staffName }: { userId: string
           {open ? "閉じる" : "＋ 追加する"}
         </button>
       </div>
-      <p className="text-[11px] text-gray-500">見られるのは院長と事務長代行だけです（本人には出ません）。</p>
+      <p className="text-[11px] text-gray-500">見られるのは院長と管理者代行だけです（本人には出ません）。</p>
       {open && (
         <div className="space-y-2 rounded-lg border border-teal-200 bg-teal-50/30 p-3">
           <div className="grid grid-cols-1 sm:grid-cols-[1fr_10rem] gap-2">

@@ -614,7 +614,7 @@ export function StaffGrowthDetail({ userId }: { userId: string }) {
           {/* 第22便⑥: 本人が書いた「今年のふりかえりと来年に向けて」＋院長・担当からのひとこと */}
           {!isProspect && <YearReviewCard mode="staff" userId={userId} defaultOpen />}
           {michiOk && !isProspect && <MichiBrief userId={userId} onOpen={() => setTab("goals")} />}
-          {/* 第11便: 事務長代行との面談資料（院長と事務長代行だけ・見られない人には欄ごと出ない） */}
+          {/* 第11便: 管理者代行との面談資料（院長と管理者代行だけ・見られない人には欄ごと出ない） */}
           <DeputyRecordsPanel userId={userId} kind="material" />
           {/* 276 §4: 院長が見ているときだけ */}
           {!isProspect && (
@@ -858,7 +858,7 @@ export function StaffGrowthDetail({ userId }: { userId: string }) {
         </div>
       )}
 
-      {/* 第11便 🔒 採用・管理者メモ（院長のみ）: 184 採用資料・経歴・入職時の想い／188 適性検査（スカウター）／事務長代行の入職時面談メモ */}
+      {/* 第11便 🔒 採用・管理者メモ（院長のみ）: 184 採用資料・経歴・入職時の想い／188 適性検査（スカウター）／管理者代行の入職時面談メモ */}
       {tab === "admin" && isAdmin && (
         <div className="space-y-3" data-tab-panel="admin">
           <p className="text-[11px] text-slate-600 rounded-lg border border-slate-200 bg-slate-50 p-2">
@@ -994,7 +994,7 @@ function TabVisibilityNote({ tab }: { tab: string }) {
     basic: { tone: "admin", text: "本人・他のスタッフには見えません（院長と、連絡先を任された人だけ）" },
     goals: { tone: "self", text: "目標は本人が書き、本人も見ます。他のスタッフには見えません" },
     learning: { tone: "self", text: "本人も自分の学びの記録を見ます。他のスタッフには見えません" },
-    one_on_one: { tone: "self", text: "本人は自分の1on1の予定・約束・事前アンケート・フィードバックを見ます。面談メモと事務長代行の資料は見えません" },
+    one_on_one: { tone: "self", text: "本人は自分の1on1の予定・約束・事前アンケート・フィードバックを見ます。面談メモと管理者代行の資料は見えません" },
     admin: { tone: "admin", text: "院長だけが見られます（本人・他のスタッフには見えません）" },
   };
   const n = note[tab];

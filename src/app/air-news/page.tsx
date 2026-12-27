@@ -30,7 +30,7 @@ export default function AirNewsPage() {
       {d === undefined ? (
         <p className="text-sm text-[#5F6B64]">読み込み中…</p>
       ) : d === null ? (
-        <p className="rounded-2xl border border-dashed border-[#DDD6CB] bg-[#FAF8F4] p-4 text-sm text-[#5F6B64]">まだ配信はありません（準備中）。院長・事務長が開始すると、毎朝8時にここに届きます。</p>
+        <p className="rounded-2xl border border-dashed border-[#DDD6CB] bg-[#FAF8F4] p-4 text-sm text-[#5F6B64]">まだ配信はありません（準備中）。管理者が開始すると、毎朝8時にここに届きます。</p>
       ) : (
         <>
           <p className="text-xs text-[#5F6B64]">

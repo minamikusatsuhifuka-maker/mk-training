@@ -10,6 +10,7 @@
 // - 職種             : 本人のプロフィール（本人が決める情報なので、管理者は書き換えない）
 // 実在スタッフの情報をこの画面が推測して作ることはない（出すのは登録済みの情報だけ）。
 
+import { StaffAdminTabs } from "@/components/admin/StaffAdminTabs";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { formatMonthDay, formatMonthDayW, presurveyDeadline } from "@/lib/one-on-one-schedule";
@@ -237,6 +238,7 @@ export default function StaffMembersAdminPage() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
+      <StaffAdminTabs />
       <div>
         <h1 className="text-2xl font-bold text-slate-800">👥 スタッフ管理</h1>
         <p className="text-sm text-slate-600 mt-1">
@@ -585,23 +587,14 @@ function RosterName({
     return (
       <span className="flex min-w-0 flex-col">
         <span className="flex items-center gap-2 min-w-0">
+          {/* 第94便: 名前を押すと、その人のページ（まとめ・ポートフォリオを同じ画面のタブで）。管理者以外はこれまでどおりポートフォリオ */}
           <Link
-            href={`/staff-growth/${encodeURIComponent(view.userId)}`}
+            href={isAdmin ? `/admin/staff-members/${encodeURIComponent(view.userId)}` : `/staff-growth/${encodeURIComponent(view.userId)}`}
             className="text-sm font-medium text-teal-800 underline underline-offset-2 min-h-[32px] inline-flex items-center truncate"
             data-roster-open
           >
             {shown}
           </Link>
-          {/* 第93便: この人の情報をまとめて見る（管理画面） */}
-          {isAdmin && (
-            <Link
-              href={`/admin/staff-members/${encodeURIComponent(view.userId)}`}
-              className="shrink-0 rounded-md border border-[#DDD6CB] px-2 py-0.5 text-[11px] text-[#38443E] hover:bg-[#F4F2EE]"
-              data-roster-overview
-            >
-              📋 まとめ
-            </Link>
-          )}
           {badges}
         </span>
         <span className="text-[11px] text-slate-600">
