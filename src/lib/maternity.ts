@@ -4,7 +4,14 @@
 //   産前休業：予定日の6週間前（多胎は14週間前）から出産日まで（労働基準法65条。本人の請求による。ここでは予定として出す）
 //   産後休業：出産日の翌日から8週間
 //   育児休業：産後休業のあとから、子が1歳になる前日まで（延長したときは「育休の終わり」を入れる）
-export type MaternityInput = { dueDate?: string; birthDate?: string; multiple?: boolean; childcareEnd?: string };
+export type MaternityInput = {
+  dueDate?: string;
+  birthDate?: string;
+  multiple?: boolean;
+  childcareEnd?: string;
+  /** 第110便: 実際に休みに入った日（有給などで6週間より早く休みに入ったとき）。入れればこちらが産前休業の始まり */
+  leaveStart?: string;
+};
 export type MaternityPhase = "before" | "prenatal" | "postnatal" | "childcare" | "after";
 export type MaternityPlan = {
   phase: MaternityPhase;
@@ -28,7 +35,7 @@ export function maternityPlan(m: MaternityInput, today = ymdOf(new Date())): Mat
   const due = m.dueDate!;
   const birthIsActual = valid(m.birthDate);
   const birth = birthIsActual ? m.birthDate! : due;
-  const prenatalStart = add(due, -(m.multiple ? 98 : 42) + 1);
+  const prenatalStart = valid(m.leaveStart) ? m.leaveStart! : add(due, -(m.multiple ? 98 : 42) + 1);
   const postnatalEnd = add(birth, 56);
   const oneYear = (() => {
     const d = toDate(birth);

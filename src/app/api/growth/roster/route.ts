@@ -205,8 +205,9 @@ export async function GET() {
           if (c) {
             m.joinedOn = c.joinedOn;
             m.employment = c.employment;
-            const plan = maternityPlan({ dueDate: c.dueDate, birthDate: c.birthDate, multiple: c.multiple, childcareEnd: c.childcareEnd });
-            if (plan && plan.phase !== "after") m.leaveLabel = plan.label;
+            const plan = maternityPlan({ dueDate: c.dueDate, birthDate: c.birthDate, multiple: c.multiple, childcareEnd: c.childcareEnd, leaveStart: c.leaveStart });
+            // 第110便: 一覧の「在籍」欄にもそのまま出す。区分が「産休・育休」なのに予定より前のときは「休業中」と出す
+            if (plan && plan.phase !== "after") m.leaveLabel = plan.phase === "before" && c.employment === "maternity" ? `産前休業中（出産予定日 ${plan.birth.slice(5).replace("-", "/").replace(/^0/, "")}）` : plan.label;
           }
           m.hasContact = !!c;
         }

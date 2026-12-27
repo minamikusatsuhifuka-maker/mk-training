@@ -81,7 +81,7 @@ export function BasicInfoCard({
           {row("在籍状況", c ? employmentLabel(c.employment) : "")}
           {/* 第107便: 改姓して仕事では旧姓を使う人の、書類上の氏名 */}
           {(() => {
-            const p = c ? maternityPlan({ dueDate: c.dueDate, birthDate: c.birthDate, multiple: c.multiple, childcareEnd: c.childcareEnd }) : null;
+            const p = c ? maternityPlan({ dueDate: c.dueDate, birthDate: c.birthDate, multiple: c.multiple, childcareEnd: c.childcareEnd, leaveStart: c.leaveStart }) : null;
             return p && p.phase !== "after"
               ? row("産休・育休", `${p.label}／産前 ${md(p.prenatalStart)}〜・産後 〜${md(p.postnatalEnd)}・育休 〜${md(p.childcareEnd)}`)
               : null;

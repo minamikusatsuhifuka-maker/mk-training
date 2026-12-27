@@ -623,6 +623,7 @@ function StaffContactForm({
     birthDate: initial.birthDate ?? "",
     multiple: !!initial.multiple,
     childcareEnd: initial.childcareEnd ?? "",
+    leaveStart: initial.leaveStart ?? "",
     legalName: initial.legalName ?? "",
     legalKana: initial.legalKana ?? "",
     memo: initial.memo,
@@ -918,6 +919,9 @@ function StaffContactForm({
           <Field label="実際の出産日（生まれたら）">
             <input type="date" value={form.birthDate ?? ""} onChange={(e) => set("birthDate", e.target.value)} className={inputClass} />
           </Field>
+          <Field label="休みに入った日（6週間より早く休んだときだけ）">
+            <input type="date" value={form.leaveStart ?? ""} onChange={(e) => set("leaveStart", e.target.value)} className={inputClass} />
+          </Field>
           <Field label="育休の終わり（延長したときだけ）">
             <input type="date" value={form.childcareEnd ?? ""} onChange={(e) => set("childcareEnd", e.target.value)} className={inputClass} />
           </Field>
@@ -927,7 +931,7 @@ function StaffContactForm({
           </label>
         </div>
         {(() => {
-          const p = maternityPlan({ dueDate: form.dueDate, birthDate: form.birthDate, multiple: form.multiple, childcareEnd: form.childcareEnd });
+          const p = maternityPlan({ dueDate: form.dueDate, birthDate: form.birthDate, multiple: form.multiple, childcareEnd: form.childcareEnd, leaveStart: form.leaveStart });
           if (!p) return <p className="mt-1 text-[11px] text-gray-600">出産予定日を入れると、下に期間が出ます。在籍区分も自動で「産前・産後休業／育休」⇄「在籍」に切り替わります。</p>;
           return (
             <ul className="mt-2 space-y-0.5 rounded-md bg-white p-2 text-xs text-gray-800" data-maternity-plan>

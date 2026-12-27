@@ -69,6 +69,8 @@ export type StaffContact = {
   birthDate?: string;
   multiple?: boolean;
   childcareEnd?: string;
+  /** 第110便: 実際に休みに入った日（入れると、その日から休業中として一覧などに出る） */
+  leaveStart?: string;
   /** 住所 */
   /** 郵便番号 123-4567（第68便） */
   zip: string;
@@ -179,7 +181,9 @@ function autoEmployment(cur: EmploymentStatus, m: MaternityInput): EmploymentSta
   if (!m.dueDate || cur === "left" || cur === "leave") return cur;
   const p = maternityPlan(m);
   if (!p) return cur;
-  return p.phase === "prenatal" || p.phase === "postnatal" || p.phase === "childcare" ? "maternity" : "active";
+  if (p.phase === "prenatal" || p.phase === "postnatal" || p.phase === "childcare") return "maternity";
+  // 第110便: 休みに入る前は、手で決めた区分のまま（早めに休みに入った人を「在籍」に戻さない）。育休が終わったら「在籍」
+  return p.phase === "after" ? "active" : cur;
 }
 
 export function normalizeStaffContact(
@@ -206,7 +210,8 @@ export function normalizeStaffContact(
     birthday: ymd(g.birthday),
     joinedOn: ymd(g.joinedOn),
     // 第108便: 出産予定日があるときは、今日の日付で在籍区分を自動で決める（休業中＝産休・育休／終わったら在籍）。退職・休職は手で決めたまま
-    employment: autoEmployment(normalizeEmployment(g.employment), { dueDate: ymd(g.dueDate), birthDate: ymd(g.birthDate), multiple: g.multiple === true, childcareEnd: ymd(g.childcareEnd) }),
+    employment: autoEmployment(normalizeEmployment(g.employment), { dueDate: ymd(g.dueDate), birthDate: ymd(g.birthDate), multiple: g.multiple === true, childcareEnd: ymd(g.childcareEnd), leaveStart: ymd(g.leaveStart) }),
+    leaveStart: ymd(g.leaveStart),
     dueDate: ymd(g.dueDate),
     birthDate: ymd(g.birthDate),
     multiple: g.multiple === true,

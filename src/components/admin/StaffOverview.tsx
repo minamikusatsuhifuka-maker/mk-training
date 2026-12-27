@@ -27,6 +27,7 @@ type Member = {
   hasContact?: boolean;
   hasRole?: boolean;
   qualCount?: number;
+  leaveLabel?: string;
 };
 type Duty = { id: string; name: string; members: { userId: string; name: string; kind: "main" | "sub" }[]; consult: string };
 type Deleg = { items: { key: string; label: string; href: string; userIds: string[] }[]; karte: Record<string, string[]>; roster: { userId: string; name: string; isAdmin: boolean }[] };
@@ -158,6 +159,7 @@ export function StaffOverview({ userId }: { userId: string }) {
         <span className={`rounded-full border px-2.5 py-0.5 text-xs ${emp === "active" ? "border-[#C9D6C6] bg-[#E4ECE2] text-[#3F5442]" : emp === "left" ? "border-[#E3DED6] bg-[#F1EEE8] text-[#5F6B64]" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
           {EMPLOYMENT[emp]}
         </span>
+        {m.leaveLabel && <span className="rounded-full border border-pink-200 bg-pink-50 px-2.5 py-0.5 text-xs text-pink-800">🤱 {m.leaveLabel}</span>}
         {m.account === "disabled" && <span className="rounded-full border border-[#E3DED6] bg-[#F1EEE8] px-2.5 py-0.5 text-xs text-[#5F6B64]">🔒 ログイン停止中</span>}
         <div className="ml-auto flex items-center gap-1">
           <button type="button" onClick={() => go(idx - 1)} className="h-9 w-9 rounded-md border border-[#DDD6CB] text-[#38443E] hover:bg-[#F4F2EE]" aria-label="前のスタッフ">
@@ -231,7 +233,7 @@ export function StaffOverview({ userId }: { userId: string }) {
       <>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Card icon="👤" title="基本情報・在籍" href={pf("basic")} where="ポートフォリオ › 基本情報">
-          <Line k="在籍">{EMPLOYMENT[emp]}</Line>
+          <Line k="在籍">{m.leaveLabel ? `${EMPLOYMENT[emp]}（${m.leaveLabel}）` : EMPLOYMENT[emp]}</Line>
           <Line k="入職">{m.joinedOn ? m.joinedOn.replaceAll("-", "/") : "未登録"}</Line>
           <Line k="職種・役職">{m.hasRole ? "登録あり" : "未登録"}</Line>
         </Card>
