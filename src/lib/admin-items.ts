@@ -105,6 +105,7 @@ export const ADMIN_ITEMS: readonly AdminItem[] = [
   { key: "operations", label: "📋 業務チェック管理", href: "/admin/operations", delegable: true, reason: "業務手順", contentPrefixes: ["operations_"] },
   { key: "staff-members", label: "👥 スタッフ管理", href: "/admin/staff-members", delegable: true, reason: "名簿（タスクの担当者候補・ポートフォリオの入口）と氏名の変更（氏名のみ・連絡先は含まない）", contentKeys: ["staff_members"] },
   // 第37便: 年賀状・暑中見舞い・お歳暮・お中元の名簿と毎年の記録（マルチタスク業務）。取引先の住所が入るため任された人だけ
+  { key: "flowers", label: "💐 お花の演出", href: "/admin/flowers", delegable: false, reason: "チワワの部屋の季節のお花・スタッフの誕生月の花束・お誕生日当日のチワワのひとこと（当院のお誕生日にお花を贈る文化）" },
   { key: "air-news", label: "📰 A.I.R.通信", href: "/admin/air-news", delegable: false, reason: "毎朝8時のA.I.R.通信の情報源（利用条件のメモつき）・件数・今すぐ作る・医療情報の確認・配信の結果" },
   { key: "ai-hub", label: "✨ AIの管理", href: "/admin/ai-hub", delegable: false, reason: "AIアシスタントの使う／使わない・文章のひな形・利用回数とエラー・院内で使っているAIの一覧・AIの種類（AI設定）・個人情報の歯止め・外部サービスとのつながり" },
   { key: "role-board", label: "🧑‍🤝‍🧑 みんなの担当・役割", href: "/admin/role-board", delegable: false, reason: "担当業務の追加・編集、担当者（主担当・副担当）、相談先、担当期間、関係する機能、公開範囲、引き継ぎ、担当者別・業務別の一覧、変更履歴" },

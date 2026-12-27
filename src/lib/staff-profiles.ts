@@ -61,6 +61,8 @@ export type StaffProfile = {
   // birthday = 誕生日 MM-DD（年齢が分かる情報は保存しない）
   joinedOn?: string;
   birthday?: string;
+  /** 第90便: 誕生月をみんなでお祝いしてもらう（チワワの部屋の花束・当日のお祝いのひとことに名前を出す）。既定OFF・本人が選ぶ */
+  birthdayShare?: boolean;
   updatedAt: string;
 };
 

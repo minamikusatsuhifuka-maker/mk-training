@@ -60,7 +60,7 @@ export function LoginCover() {
     <div className="relative h-full min-h-[200px] w-full overflow-hidden" data-login-cover suppressHydrationWarning>
       <SceneStage scene={scene} level={level} tree={false}>
         {scene.season === "xmas" && !scene.indoor && <XmasTree style={{ right: "4%", bottom: "6%", height: "62%", width: "auto", aspectRatio: "120 / 130" }} />}
-        <div style={asleep && scene.indoor ? SLEEP_POS : stagePos(96, 36, DOG_AWAKE_W)}>
+        <div style={asleep && scene.indoor ? SLEEP_POS : stagePos(62, 36, DOG_AWAKE_W)}>
           <PortalDogCover hat={dogDayOf(ymd)?.hat ?? null} asleep={asleep} fill />
         </div>
       </SceneStage>

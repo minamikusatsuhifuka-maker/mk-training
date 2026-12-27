@@ -13,6 +13,8 @@
 
 // 完全一致で管理者のみ書き込み可
 const ADMIN_ONLY_KEYS = new Set<string>([
+  // 第90便: お花の演出の設定（院長・事務長だけ）
+  "flower_settings",
   // 第87便: AIアシスタントの設定（使う／使わない・ひな形。院長・事務長だけ）
   "ai_assistant_settings",
   // 第84便: 今日の格言の日付ごとの指定（院長だけ。読むのはサーバー）
@@ -29,6 +31,8 @@ const ADMIN_ONLY_KEYS = new Set<string>([
   "admin_menu_groups_v2",
   // 第85便: 管理画面のメニューの振り分け（新しい9つのまとまり）
   "admin_menu_groups_v3",
+  // 第90便: 目的別の10のまとまり
+  "admin_menu_groups_v4",
   // 公開範囲・導線
   "portal_feature_flags",
   "portal_nav_config",

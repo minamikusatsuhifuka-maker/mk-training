@@ -14,6 +14,7 @@ import { DogFace, PortalDog } from "@/components/portal-dog/PortalDog";
 import { dogLineOf, isClinicHoliday } from "@/lib/dog-rhythm";
 import { WALL_SPOTS } from "@/components/home/QualityWorldWall";
 import type { WallConfig } from "@/lib/quality-world";
+import type { BirthdayView } from "@/lib/flowers";
 import { dogDayOf } from "@/lib/portal-dog-days";
 import { DOG_AWAKE_W, SLEEP_POS, SceneStage, stagePos, usePortalScene } from "@/components/home/PortalScene";
 import { gardenOf, mascotMoodOf, type MascotCare, type MascotMood } from "@/lib/mascot-care";
@@ -59,6 +60,18 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
   // 第80便: 上質世界の壁（管理画面で変えた中身）と、押した額
   const [wall, setWall] = useState<WallConfig | null>(null);
   const [frameOpen, setFrameOpen] = useState<string | null>(null);
+  // 第90便: 誕生月の花束・当日のお祝い（お祝いを選んだスタッフだけ）
+  const [bday, setBday] = useState<BirthdayView | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/birthday-month", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: BirthdayView | null) => alive && j && setBday(j))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
   useEffect(() => {
     let alive = true;
     fetch("/api/quality-world", { cache: "no-store" })
@@ -190,6 +203,9 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
     // 第55便: 特別な日（クリスマス・お正月など）は、まずそのあいさつ
     const special = dogDayOf(today);
     if (special) out.push(special.line);
+    // 第90便: 今日お誕生日のスタッフ（お祝いを選んだ人だけ）・今月の花束
+    if (bday?.todayNames.length) out.push(bday.message.replace("{names}", bday.todayNames.join("・")));
+    else if (bday?.bouquet && bday.names.length) out.push(`今月は${bday.names.join("・")}のお誕生月。みんなでお花を飾ったよ💐`);
     // 第74便: 本日のメッセージ（今日の一言）は、チワワが伝える（ホームで1か所だけ）
     const word = todayWord?.text ? `今日の一言：${todayWord.text}${todayWord.author ? `（${todayWord.author}）` : ""}` : "";
     if (word) out.push(word);
@@ -210,7 +226,7 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
     if (soon) out.push(soon.left === 0 ? `「${soon.title}」は今日までだよ！` : `「${soon.title}」は、あと${soon.left}日だよ`);
     out.push(mood === "normal" ? dogLineOf(new Date()) : MOOD_LINE[mood]);
     return out;
-  }, [events, deadlines, mood, sleeping, today, todayWord?.text, todayWord?.author]);
+  }, [events, deadlines, mood, sleeping, today, todayWord?.text, todayWord?.author, bday]);
 
   const said = reaction || lines[lineIdx % lines.length] || MOOD_LINE.normal;
 
@@ -285,7 +301,7 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
       </div>
       <div className="relative overflow-hidden bg-[#EFF3EE]" style={{ aspectRatio: "400 / 260", width: "100%" }}>
         {/* 第35便: みんなで育てる庭／室内は暖炉の部屋。第78便: 景色とチワワは同じ舞台の割合で置く（画面の大きさでずれない） */}
-        <SceneStage scene={scene} level={garden.level} wall={wall ? { wishes: wall.wishes, hidden: wall.items.filter((i) => i.hidden).map((i) => i.id) } : null}>
+        <SceneStage scene={scene} level={garden.level} wall={{ wishes: wall?.wishes ?? [], hidden: (wall?.items ?? []).filter((i) => i.hidden).map((i) => i.id), bouquet: bday?.bouquet === true }}>
         {/* 第79便→第80便: 上質世界の壁の額を押すと、題名・ひとことと関係する画面への入口（室内のときだけ） */}
         {scene.indoor &&
           WALL_SPOTS.filter((w) => !wall?.items.find((i) => i.id === w.id)?.hidden).map((w) => {

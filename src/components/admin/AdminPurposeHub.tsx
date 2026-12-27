@@ -47,7 +47,7 @@ export function AdminPurposeHub({ cards }: { cards: PurposeCard[] }) {
           左端の色＝スタッフにどこまで見えるか（🟢 全スタッフが見る／🟡 本人が自分の分だけ見る／⚪ 管理者だけ）
         </p>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
         {visible.map((c) => {
           const s = SHARE_STYLE[c.share];
           return (
@@ -82,80 +82,53 @@ export function AdminPurposeHub({ cards }: { cards: PurposeCard[] }) {
   );
 }
 
-/** 院長（管理者）用の入口カード一式（全部開ける前提） */
+/** 院長（管理者）用の入口カード一式（全部開ける前提）
+ *  第90便: 管理画面の左のメニューと同じ10のまとまりに。説明は短く、反映先は左端の色とタグで */
 export const ADMIN_PURPOSE_CARDS: PurposeCard[] = [
-  {
-    icon: "👥",
-    title: "スタッフを管理する",
-    desc: "1人ずつの情報（住所・緊急連絡先・資格・手続き・履歴書など）は、スタッフ管理 → 名前 → ポートフォリオにまとまっています。「連絡先の一覧」は全員分を一度に見たいとき（緊急時など）だけ使います。",
-    share: "admin",
-    links: [
-      { label: "👥 スタッフ管理", href: "/admin/staff-members" },
-      { label: "👤 アカウント招待", href: "/admin/staff-accounts" },
-      { label: "📇 連絡先の一覧（全員）", href: "/staff-contacts" },
-    ],
-  },
-  {
-    icon: "🔑",
-    title: "担当・権限",
-    desc: "みんなの担当・役割（誰が何を担当しているか・主担当と副担当・相談先）は、スタッフの画面にそのまま出ます。見たり直したりできる権限は「委任の設定」で別に決めます。",
-    share: "staff",
-    links: [
-      { label: "🧑‍🤝‍🧑 みんなの担当・役割", href: "/admin/role-board" },
-      { label: "🔑 委任の設定（権限）", href: "/admin/delegation" },
-    ],
-  },
-  {
-    icon: "🌱",
-    title: "育てる・1on1・サーベイ",
-    desc: "流れ: 🗓 日程で1on1を登録 → 本人の画面に予定と事前アンケートが出る → 回答は「事前アンケートの回答」で確認 → 面談の記録はポートフォリオへ。",
-    share: "personal",
-    links: [
-      { label: "📄 スタッフのポートフォリオ", href: "/staff-growth" },
-      { label: "🗓 1on1の日程", href: "/admin/one-on-one-slots" },
-      { label: "📝 事前アンケートの回答", href: "/admin/presurvey-answers" },
-    ],
-  },
-  {
-    icon: "📣",
-    title: "スタッフに見せるものを作る",
-    desc: "ポータルトップのお知らせ・今日の一言、イベントの出欠、左メニューの並び、どの画面を公開するか（準備中にするか）。ここで保存した内容はスタッフ画面にそのまま出ます。",
-    share: "staff",
-    links: [
-      { label: "👁 スタッフに見せる画面（公開・準備中）", href: "/admin/publish" },
-      { label: "📣 ポータルの中身", href: "/admin/portal" },
-      { label: "📣 イベントの出欠", href: "/admin/notice-attendance" },
-      { label: "🧭 スタッフのメニューの並び", href: "/admin/nav" },
-    ],
-  },
-  {
-    icon: "📜",
-    title: "格言・上質世界",
-    desc: "ホームと朝礼に出す今日の格言（日付ごとに指定）と、チワワの部屋の壁に飾る上質世界。保存するとスタッフの画面に出ます。",
-    share: "staff",
-    links: [
-      { label: "📜 今日の格言の指定", href: "/admin/quote-of-day" },
-      { label: "🖼 上質世界の壁", href: "/admin/quality-world" },
-    ],
-  },
-  {
-    icon: "🏢",
-    title: "院の事務・おつきあい",
-    desc: "取引先・連携先など、スタッフ以外で関わる方の名簿（だれに連絡するか・院内の担当・年賀状やお歳暮）と、書類の進み具合。見られるのは院長と任された人だけです。",
-    share: "admin",
-    links: [
-      { label: "📇 関係先の名簿（取引先・年賀状）", href: "/admin/gifts" },
-      { label: "📋 書類進捗ボード", href: "/doc-tasks" },
-    ],
-  },
-  {
-    icon: "📚",
-    title: "学びの中身を整える",
-    desc: "疾患・薬剤・クイズ・美容などの研修コンテンツ。スタッフの学習画面に出ます。",
-    share: "staff",
-    links: [
-      { label: "📚 疾患・薬剤・クイズ", href: "/admin/diseases" },
-      { label: "✨ 美容・カウンセリング", href: "/admin/counseling" },
-    ],
-  },
+  { icon: "👥", title: "スタッフ管理", desc: "名簿・ポートフォリオ・アカウント・招待", share: "admin", links: [
+    { label: "👥 スタッフ管理", href: "/admin/staff-members" },
+    { label: "👤 アカウント招待", href: "/admin/staff-accounts" },
+    { label: "📇 連絡先の一覧", href: "/staff-contacts" },
+  ] },
+  { icon: "🔑", title: "担当・役割管理", desc: "誰が何を担当するか（スタッフの「みんなの担当・役割」に出る）と、見る・直す権限", share: "staff", links: [
+    { label: "🧑‍🤝‍🧑 みんなの担当・役割", href: "/admin/role-board" },
+    { label: "🔑 委任の設定（権限）", href: "/admin/delegation" },
+  ] },
+  { icon: "🌱", title: "人材育成", desc: "ポートフォリオ・1on1・事前アンケート・研修", share: "personal", links: [
+    { label: "📄 ポートフォリオ", href: "/staff-growth" },
+    { label: "🗓 1on1の日程", href: "/admin/one-on-one-slots" },
+    { label: "📝 事前アンケートの回答", href: "/admin/presurvey-answers" },
+  ] },
+  { icon: "🗓", title: "業務管理", desc: "タスクの設定・業務チェック・書類進捗", share: "staff", links: [
+    { label: "🏷️ タスクの設定", href: "/admin/task-categories" },
+    { label: "📋 業務チェック", href: "/admin/operations" },
+    { label: "📋 書類進捗", href: "/doc-tasks" },
+  ] },
+  { icon: "📣", title: "情報発信", desc: "ホームのお知らせ・イベント・A.I.R.通信・今日の格言", share: "staff", links: [
+    { label: "📣 ポータルの中身", href: "/admin/portal" },
+    { label: "📣 イベントの出欠", href: "/admin/notice-attendance" },
+    { label: "📰 A.I.R.通信", href: "/admin/air-news" },
+    { label: "📜 今日の格言", href: "/admin/quote-of-day" },
+  ] },
+  { icon: "📚", title: "知識・資料管理", desc: "院内知識・理念の背景・研修の中身", share: "staff", links: [
+    { label: "🏛️ 組織知識ベース", href: "/admin/knowledge-system" },
+    { label: "📚 疾患・薬剤・クイズ", href: "/admin/diseases" },
+    { label: "✨ 美容・カウンセリング", href: "/admin/counseling" },
+  ] },
+  { icon: "🏥", title: "クリニック運営", desc: "関係先の名簿・四象限マトリクス・振り返り", share: "admin", links: [
+    { label: "📇 関係先の名簿", href: "/admin/gifts" },
+    { label: "🧭 四象限マトリクス", href: "/admin/priority-matrix" },
+  ] },
+  { icon: "💐", title: "組織文化", desc: "お誕生日のお花・上質世界の壁（チワワの部屋）", share: "staff", links: [
+    { label: "💐 お花の演出", href: "/admin/flowers" },
+    { label: "🖼 上質世界の壁", href: "/admin/quality-world" },
+  ] },
+  { icon: "✨", title: "AI・自動化", desc: "AIの開始・停止・予算・利用状況・減った時間", share: "admin", links: [
+    { label: "✨ AIの管理", href: "/admin/ai-hub" },
+    { label: "⚙️ AI設定", href: "/admin/settings" },
+  ] },
+  { icon: "⚙", title: "システム設定", desc: "スタッフのメニュー・公開・フォント・端末", share: "admin", links: [
+    { label: "🧭 スタッフのメニューの並び", href: "/admin/nav" },
+    { label: "👁 画面の公開", href: "/admin/publish" },
+  ] },
 ];

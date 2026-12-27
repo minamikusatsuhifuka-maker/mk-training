@@ -6,6 +6,61 @@ import type { DayPhase } from "@/lib/day-phase";
 import type { SkyKind } from "@/lib/use-weather";
 import type { GardenSeason } from "@/components/home/GardenScene";
 import { QualityWorldWall } from "@/components/home/QualityWorldWall";
+import { MONTH_FLOWERS } from "@/lib/flowers";
+
+/** サイドボードの上のお花（花瓶の位置 x=86 を中心に） */
+function FlowerOnSideboard({ month, bouquet }: { month: number; bouquet: boolean }) {
+  const f = MONTH_FLOWERS[(month - 1 + 12) % 12];
+  const bloom = (x: number, y: number, r: number, c = f.petal) => (
+    <g key={`${x}-${y}`}>
+      {[0, 72, 144, 216, 288].map((a) => (
+        <ellipse key={a} cx={x} cy={y - r * 0.55} rx={r * 0.45} ry={r * 0.62} fill={c} transform={`rotate(${a} ${x} ${y})`} />
+      ))}
+      <circle cx={x} cy={y} r={r * 0.35} fill={f.center} />
+    </g>
+  );
+  if (!bouquet) {
+    // ふだん：グレーの陶器の花瓶に季節のお花（3輪＋葉）
+    return (
+      <g>
+        <path d="M80 111 L79 100 Q79 95 83 94 L89 94 Q93 95 93 100 L92 111 Z" fill="#C9C6C1" />
+        <path d="M83 94 Q86 92 89 94" fill="none" stroke="#B5B2AD" strokeWidth="0.6" />
+        <g stroke={f.leaf} strokeWidth="0.8" fill="none">
+          <path d="M86 94 C85 86 82 80 80 76" />
+          <path d="M86 94 C86 84 87 78 88 72" />
+          <path d="M86 94 C88 86 92 81 95 78" />
+        </g>
+        <ellipse cx="82.5" cy="86" rx="2.2" ry="4.2" fill={f.leaf} transform="rotate(-30 82.5 86)" />
+        <ellipse cx="90.5" cy="85" rx="2.2" ry="4.2" fill={f.leaf} transform="rotate(30 90.5 85)" />
+        {bloom(80, 76, 4)}
+        {bloom(88, 71, 4.6)}
+        {bloom(95, 78, 3.8)}
+      </g>
+    );
+  }
+  // 誕生月：少し華やかな花束（季節のお花＋白い小花＋グリーン、くすみピンクのリボン、小さなカード）
+  return (
+    <g>
+      <path d="M74 112 L77 99 L97 99 L100 112 Z" fill="#E9E5DF" />
+      <path d="M77 99 L72 90 L87 96 Z M97 99 L102 90 L87 96 Z" fill="#F3F0EB" />
+      {[[74, 84], [80, 78], [94, 78], [100, 84], [87, 74]].map(([x, y], i) => (
+        <ellipse key={i} cx={x} cy={y} rx="2.4" ry="5" fill={f.leaf} transform={`rotate(${[-40, -20, 20, 40, 0][i]} ${x} ${y})`} />
+      ))}
+      {[[76, 86, "#F7F4EF"], [98, 86, "#F7F4EF"], [87, 82, "#F7F4EF"]].map(([x, y, c]) => (
+        <circle key={`${x}`} cx={x as number} cy={y as number} r="2" fill={c as string} />
+      ))}
+      {bloom(80, 84, 4.6)}
+      {bloom(94, 84, 4.6)}
+      {bloom(87, 79, 5.4)}
+      {bloom(83, 76, 3.6, "#E7C8CF")}
+      {bloom(91, 76, 3.6, "#E7C8CF")}
+      <path d="M82 100 Q87 103 92 100 L91 104 Q87 102 83 104 Z" fill="#D7A8AE" />
+      <path d="M87 102 l-4 6 M87 102 l4 6" stroke="#D7A8AE" strokeWidth="1.2" strokeLinecap="round" />
+      <rect x="99" y="104" width="9" height="6.5" rx="0.6" fill="#FFFDF8" stroke="#E3DED6" strokeWidth="0.3" transform="rotate(8 103 107)" />
+      <path d="M103.5 107.6 c-0.5 -0.7 -1.5 -0.2 -1 0.5 l1 0.9 l1 -0.9 c0.5 -0.7 -0.5 -1.2 -1 -0.5 Z" fill="#D7A8AE" transform="rotate(8 103 107)" />
+    </g>
+  );
+}
 
 /** 第78便: 景色の上に余白ができたときの色（壁の色） */
 export function indoorTopColor(phase: DayPhase, lightsOut: boolean): string {
@@ -22,7 +77,10 @@ export function IndoorScene({
   cold,
   lightsOut = false,
   wall = null,
+  bouquet = false,
 }: {
+  /** 第90便: 誕生月の花束（ログイン後・お祝いを選んだスタッフがいる月だけ） */
+  bouquet?: boolean;
   /** 第80便: 上質世界の壁の中身（ログイン後だけ。無いときは既定のイラストと言葉） */
   wall?: { wishes: string[]; hidden: string[] } | null;
   /** 第76便: 21時〜朝5時は消灯（照明を消して、暖炉の明かりだけ） */
@@ -33,6 +91,7 @@ export function IndoorScene({
   cold: boolean;
 }) {
   const night = phase === "night";
+  const month = Number(new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" }).slice(5, 7));
   const grey = sky === "cloudy" || sky === "rain" || sky === "snow";
   const [skyTop, skyBottom] = night
     ? grey ? ["#2E3546", "#3A4255"] : ["#1F2A47", "#38466A"]
@@ -162,18 +221,10 @@ export function IndoorScene({
         <rect key={x} x={x - 3} y="123.4" width="6" height="1.2" rx="0.6" fill="#6E7072" />
       ))}
       <path d="M36 136 l-2 9 h2 l2.5 -9 Z M134 136 l2 9 h-2 l-2.5 -9 Z" fill="#B48E67" />
-      {/* 天板の上 */}
-      <rect x="38" y="104" width="22" height="3.2" rx="0.6" fill="#E9DFD0" />
-      <rect x="40" y="100.8" width="18" height="3.2" rx="0.6" fill="#9A9C9E" />
-      <rect x="39" y="97.6" width="20" height="3.2" rx="0.6" fill="#D2C9BF" />
-      <path d="M86 112 Q84 104 88 100 L92 100 Q96 104 94 112 Z" fill="#EFE9DF" stroke="#D8CBB9" strokeWidth="0.5" />
-      <path d="M90 100 C88 88 84 80 80 74 M90 100 C90 86 92 78 95 72 M90 100 C92 90 98 84 102 80" stroke="#C8AF8A" strokeWidth="0.9" fill="none" />
-      {[[80, 74], [95, 72], [102, 80]].map(([x, y], i) => (
-        <ellipse key={i} cx={x} cy={y} rx="2.4" ry="5" fill="#E8D9BF" transform={`rotate(${[-25, 8, 35][i]} ${x} ${y})`} />
-      ))}
-      {/* 挑戦・成長の記録（小さなトロフィー） */}
-      <path d="M68 105 h7 v2.5 q0 3.5 -3.5 4.5 v0 h-0 q-3.5 -1 -3.5 -4.5 Z" fill="#D9B86A" />
-      <rect x="70.5" y="109.5" width="2" height="1.6" fill="#C9A55A" />
+      {/* 第90便: 天板の上はお花だけ（当院のお誕生日にお花を贈る文化）。ふだんは季節の一輪挿し、誕生月は花束 */}
+      <g transform="translate(34 0)">
+        <FlowerOnSideboard month={month} bouquet={bouquet} />
+      </g>
 
       {/* しっくいの暖炉（オークのマントル） */}
       <rect x="150" y="140" width="100" height="7" rx="1" fill="#9C9A96" />
@@ -250,9 +301,9 @@ export function IndoorScene({
       ))}
 
       {/* プーフ（ダスティブルー） */}
-      <ellipse cx="96" cy="160" rx="18" ry="5" fill="#C9A6A0" />
-      <path d="M78 160 L78 152 Q96 146 114 152 L114 160 Q96 166 78 160 Z" fill="#D7B7B1" />
-      <ellipse cx="96" cy="152" rx="18" ry="5" fill="#E3CAC5" />
+      <ellipse cx="62" cy="160" rx="18" ry="5" fill="#C9A6A0" />
+      <path d="M44 160 L44 152 Q62 146 80 152 L80 160 Q62 166 44 160 Z" fill="#D7B7B1" />
+      <ellipse cx="62" cy="152" rx="18" ry="5" fill="#E3CAC5" />
 
       {/* 犬用ベッド（オークの枠＋セージのクッション） */}
       <ellipse cx="340" cy="157" rx="30" ry="8" fill="#C29C72" />

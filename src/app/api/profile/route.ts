@@ -224,6 +224,8 @@ export async function PUT(req: NextRequest) {
     email: user.email ?? "",
     joinedOn,
     birthday,
+    // 第90便: 誕生月のお祝いに名前を出すか（送られたときだけ更新・既定OFF）
+    birthdayShare: "birthdayShare" in body ? body.birthdayShare === true : current.birthdayShare === true,
   };
 
   try {

@@ -74,11 +74,11 @@ export const SLEEP_POS = stagePos(188, 4, 64);
 export const DOG_AWAKE_W = 50;
 
 /** 背景（部屋 または 庭） */
-export type WallView = { wishes: string[]; hidden: string[] };
+export type WallView = { wishes: string[]; hidden: string[]; bouquet?: boolean };
 
 export function PortalSceneBg({ scene, level, tree = true, wall = null }: { scene: PortalSceneState; level: number; tree?: boolean; wall?: WallView | null }) {
   return scene.indoor ? (
-    <IndoorScene phase={scene.phase} sky={scene.sky} season={scene.season} cold={scene.cold} lightsOut={scene.lightsOut} wall={wall} />
+    <IndoorScene phase={scene.phase} sky={scene.sky} season={scene.season} cold={scene.cold} lightsOut={scene.lightsOut} wall={wall} bouquet={wall?.bouquet === true} />
   ) : (
     <GardenScene level={level} season={scene.season} tree={tree} phase={scene.phase} sky={scene.sky} />
   );

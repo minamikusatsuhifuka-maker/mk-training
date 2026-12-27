@@ -321,6 +321,7 @@ export default function ProfilePage() {
         // 146-E: 記念日（任意・本人のホームにだけ出る）
         joinedOn: profile.joinedOn ?? "",
         birthday: profile.birthday ?? "",
+        birthdayShare: profile.birthdayShare === true,
       }),
     });
     setSaving(false);
@@ -1054,6 +1055,11 @@ export default function ProfilePage() {
           <p className="text-[11px] text-muted-foreground mt-1">
             月日だけを保存します（年齢が分かる情報は保存しません）。年の欄は無視されます。
           </p>
+          {/* 第90便: 誕生月のお祝い（花束・当日のチワワのひとこと）に名前を出すか。既定OFF */}
+          <label className="mt-2 flex items-center gap-2 text-xs">
+            <input type="checkbox" checked={profile.birthdayShare === true} onChange={(e) => set("birthdayShare", e.target.checked)} />
+            誕生月に、みんなにお祝いしてもらう（チワワの部屋の花束と、当日のお祝いのひとことに名前が出ます。日付や年齢は出ません）
+          </label>
         </div>
       </div>
 
