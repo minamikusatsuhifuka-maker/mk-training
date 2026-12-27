@@ -78,6 +78,8 @@ export function BasicInfoCard({
           {row("職種", canEditRole ? <RoleEditor userId={userId} fallback={role ?? ""} /> : role)}
           {row("入職日", fmt(c?.joinedOn ?? ""))}
           {row("在籍状況", c ? employmentLabel(c.employment) : "")}
+          {/* 第107便: 改姓して仕事では旧姓を使う人の、書類上の氏名 */}
+          {c?.legalName && row("書類上の氏名", `${c.legalName}${c.legalKana ? `（${c.legalKana}）` : ""}`)}
           {row("生年月日", fmt(c?.birthday ?? ""))}
           {row("住所", c?.address ? `${c.zip ? `〒${c.zip} ` : ""}${c.address}` : "")}
           {row(

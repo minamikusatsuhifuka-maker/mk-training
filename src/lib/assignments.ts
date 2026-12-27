@@ -1,7 +1,7 @@
 // 第105便: 「任せる」の一覧表（画面とサーバーで共通）。任せられることを1か所で定義し、
 // 一覧・追加・外す・説明（何ができるようになるか）をすべてここから作る。保存場所は menu_access に1つ
 // （担当業務は「みんなの担当・役割」、その他の任せごとは assignment_notes）。
-import { MENU_MEMBER_NOTES, MENU_STAFF_CONTACTS, MENU_STAFF_CONTACTS_EDIT, MENU_STAFF_DEPUTY, MENU_DOC_TASKS } from "./menu-access";
+import { MENU_MEMBER_NOTES, MENU_STAFF_CONTACTS, MENU_STAFF_CONTACTS_EDIT, MENU_STAFF_DEPUTY } from "./menu-access";
 
 export type GrantKind = "duty" | "note" | "item" | "karte" | "access";
 
@@ -10,7 +10,7 @@ export const ACCESS_GRANTS = [
   { id: "contacts-view", icon: "📇", label: "スタッフ連絡先を見る", can: "緊急時の連絡先を見られる", menuKey: MENU_STAFF_CONTACTS, keepActor: true },
   { id: "contacts-edit", icon: "✏️", label: "スタッフ連絡先を直す", can: "連絡先を登録・修正できる", menuKey: MENU_STAFF_CONTACTS_EDIT, keepActor: false },
   { id: "member-notes", icon: "🔒", label: "面談メモを見る・書く", can: "管理者だけのメモ（強み・メモ）を見て書ける", menuKey: MENU_MEMBER_NOTES, keepActor: true },
-  { id: "doc-tasks", icon: "📋", label: "書類進捗ボード", can: "書類の進み具合を見られる", menuKey: MENU_DOC_TASKS, keepActor: false },
+  // 書類進捗ボードは準備中（第107便）。再開したらここに戻す：{ id: "doc-tasks", icon: "📋", label: "書類進捗ボード", can: "書類の進み具合を見られる", menuKey: MENU_DOC_TASKS, keepActor: false },
   { id: "deputy", icon: "🗂", label: "管理者代行", can: "入職時面談のメモ・面談資料を書ける", menuKey: MENU_STAFF_DEPUTY, keepActor: false },
 ] as const;
 export type AccessGrantId = (typeof ACCESS_GRANTS)[number]["id"];

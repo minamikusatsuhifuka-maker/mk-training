@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AdminHubTabs } from "@/components/admin/StaffAdminTabs";
 import { KIND_LABEL, KIND_ORDER, type GrantKind, type PersonGrants } from "@/lib/assignments";
+import { similarItems } from "@/lib/text-normalize";
 
 type Catalog = {
   items: { key: string; label: string; can: string }[];
@@ -237,6 +238,29 @@ function AddPanel({
               任せる
             </button>
           </div>
+          {/* 第107便: 書いた内容と似た担当業務・機能がすでにあれば、新しく作る前にそちらへ案内する */}
+          {(() => {
+            const sd = similarItems(text, catalog.duties, (d) => d.name);
+            const si = similarItems(text, catalog.items, (i) => i.label);
+            if (sd.length + si.length === 0) return null;
+            return (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900" data-similar-suggest>
+                <p className="font-semibold">似たものがすでにあります。こちらで任せませんか？</p>
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  {sd.map((d) => (
+                    <button key={d.id} type="button" onClick={() => void onPost({ op: "grant", kind: "duty", ref: d.id, role: "main" }, `${person.name}さんを「${d.name}」の主担当にしました`)} className="min-h-[36px] rounded-full border border-amber-300 bg-white px-3">
+                      🧑‍💼 {d.name}（担当業務の主担当に）
+                    </button>
+                  ))}
+                  {si.map((i) => (
+                    <button key={i.key} type="button" onClick={() => void onPost({ op: "grant", kind: "item", ref: i.key }, `${person.name}さんに「${i.label}」を任せました`)} className="min-h-[36px] rounded-full border border-amber-300 bg-white px-3">
+                      {i.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
           <ul className="max-h-96 space-y-1 overflow-y-auto">
             {catalog.duties.filter((d) => match(d.name)).map((d) => (
               <li key={`d-${d.id}`} className="flex items-center gap-2 rounded-lg border border-[#EEEAE3] bg-white px-3 py-1.5">

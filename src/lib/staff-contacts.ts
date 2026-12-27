@@ -57,6 +57,12 @@ export type StaffContact = {
   name: string;
   /** ふりがな（184で追加・任意） */
   kana: string;
+  /**
+   * 第107便: 書類上の氏名（結婚などで改姓し、仕事では旧姓を使う人）。空なら氏名と同じ。
+   * 画面の表示・名簿・タスクは「氏名」（仕事の名前）のまま。人事・労務の書類にはこちらを使う。
+   */
+  legalName?: string;
+  legalKana?: string;
   /** 住所 */
   /** 郵便番号 123-4567（第68便） */
   zip: string;
@@ -90,7 +96,7 @@ export type StaffContact = {
 export type EmploymentStatus = "active" | "maternity" | "leave" | "left";
 export const EMPLOYMENT_OPTIONS: { value: EmploymentStatus; label: string; badge?: string }[] = [
   { value: "active", label: "在籍" },
-  { value: "maternity", label: "産休・育休", badge: "🤱 産休・育休" },
+  { value: "maternity", label: "産前・産後休業／育休", badge: "🤱 産休・育休" },
   { value: "leave", label: "休職", badge: "🌿 休職" },
   { value: "left", label: "退職", badge: "退職" },
 ];
@@ -177,6 +183,8 @@ export function normalizeStaffContact(
     userId: text(g.userId, 100),
     name,
     kana: normKana(text(g.kana, NAME_MAX)),
+    legalName: normName(text(g.legalName, NAME_MAX)),
+    legalKana: normKana(text(g.legalKana, NAME_MAX)),
     zip: normZip(text(g.zip, 10)),
     address: normAddress(text(g.address, ADDRESS_MAX)),
     phoneMobile: normTel(text(g.phoneMobile, PHONE_MAX)),

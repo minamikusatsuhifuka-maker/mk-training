@@ -67,7 +67,9 @@ const IN_STAFF_HUB = new Set(["x:staff-contacts", "x:staff-contacts-settings", "
   "presurvey-answers", "presurvey", "expert", "x:courses", "x:needs-overview", "x:needs-guide", "people-training",
   // 第106便: 知識・資料は「📚 知識・資料（一覧）」1つに。システム設定は下の「⚙ 設定のまとめ」1つに
   "knowledge-system", "ai-background", "knowledge", "diseases", "drugs", "quiz", "contraindications", "interactions", "pregnancy", "biologics", "medical-fees", "counseling", "cosmetic", "skincare",
-  "nav", "publish", "font-default", "admin-menu", "terminals", "delete-password", "test-seed", "changelog"]);
+  "nav", "publish", "font-default", "admin-menu", "terminals", "delete-password", "test-seed", "changelog",
+  // 第107便: 準備中（書類進捗ボード）
+  "x:doc-tasks", "x:doc-tasks-settings"]);
 
 export function AdminShell({
   children,

@@ -9,6 +9,7 @@
 // 表示するのは「種別◯件が◯日以上未完了」までで、**カルテ番号は出さない**。
 // 詳細はボードを開いて確認する。
 
+import { isPreparing } from "@/lib/preparing";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
@@ -18,6 +19,7 @@ export function DocTasksHomeAlert() {
 
   useEffect(() => {
     let cancelled = false;
+    if (isPreparing("/doc-tasks")) return; // 第107便: 準備中
     fetch("/api/doc-tasks?probe=1", {
       credentials: "same-origin",
       cache: "no-store",

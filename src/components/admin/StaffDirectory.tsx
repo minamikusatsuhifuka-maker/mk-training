@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { formatMonthDay, formatMonthDayW, presurveyDeadline } from "@/lib/one-on-one-schedule";
 import { SURVEY_STATE_LABEL, type SurveyInputState } from "@/lib/needs-survey";
 import { formatPersonName } from "@/lib/staff-sheet";
+import { SAMPLE_MEMBERS } from "@/lib/staff-tasks";
 
 type Member = {
   name: string;
@@ -48,7 +49,10 @@ export function StaffDirectory() {
     let alive = true;
     fetch("/api/growth/roster", { cache: "no-store", credentials: "same-origin" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j: { members?: Member[] } | null) => alive && setMembers(j?.members ?? []))
+      // 第107便: タスクの確認用サンプルの名前（山本・鈴木など・アカウントなし）もデモとして扱う
+      .then((j: { members?: Member[] } | null) =>
+        alive && setMembers((j?.members ?? []).map((m) => (!m.userId && (SAMPLE_MEMBERS as readonly string[]).includes(m.name.replace(/\s/g, "")) ? { ...m, testSeed: true } : m)))
+      )
       .catch(() => alive && setMembers([]));
     fetch("/api/staff-file/hr-events?pending=1", { cache: "no-store", credentials: "same-origin" })
       .then((r) => (r.ok ? r.json() : null))

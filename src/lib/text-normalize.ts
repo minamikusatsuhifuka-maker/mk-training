@@ -65,3 +65,28 @@ export function foldForSearch(v: string): string {
     .replace(/[\u3041-\u3096]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 0x60))
     .replace(/[\s\u3000\-‐‑–—―−ー]/g, "");
 }
+
+/** 第107便: 似ているか（新しく作る前に「同じものがありますよ」と案内するため）。2文字ずつの重なりで比べる */
+export function similarity(a: string, b: string): number {
+  const f = (s: string) => foldForSearch(s).replace(/\s/g, "");
+  const x = f(a);
+  const y = f(b);
+  if (!x || !y) return 0;
+  if (x.includes(y) || y.includes(x)) return 1;
+  const grams = (s: string) => new Set(Array.from({ length: Math.max(0, s.length - 1) }, (_, i) => s.slice(i, i + 2)));
+  const gx = grams(x);
+  const gy = grams(y);
+  if (gx.size === 0 || gy.size === 0) return 0;
+  let n = 0;
+  for (const g of gx) if (gy.has(g)) n++;
+  return n / (gx.size + gy.size - n);
+}
+export function similarItems<T>(q: string, list: T[], key: (t: T) => string, min = 0.3): T[] {
+  if (foldForSearch(q).replace(/\s/g, "").length < 2) return [];
+  return list
+    .map((t) => ({ t, s: similarity(q, key(t)) }))
+    .filter((r) => r.s >= min)
+    .sort((a, b) => b.s - a.s)
+    .slice(0, 3)
+    .map((r) => r.t);
+}

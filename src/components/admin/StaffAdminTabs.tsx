@@ -19,7 +19,6 @@ export const ROLES_HUB_TABS = [
   // 第104便: だれに何を任せているかを1か所で（読むだけ）
   { href: "/admin/assignments", label: "🔑 任せること" },
   { href: "/admin/role-board", label: "🧑‍🤝‍🧑 みんなの担当・役割" },
-  { href: "/admin/delegation", label: "⚙️ 細かい設定" },
   { href: "/roles", label: "👀 スタッフの画面での見え方" },
 ] as const;
 

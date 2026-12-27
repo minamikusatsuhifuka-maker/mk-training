@@ -3,6 +3,7 @@
 // PUT: テキスト項目＋写真キャプションの保存。
 //      avatarUrl / photos のURLはアップロードAPIでのみ変更する（ここでは書き換え不可）。
 
+import { normName } from "@/lib/text-normalize";
 import { NextRequest, NextResponse } from "next/server";
 import {
   getSessionUser,
@@ -77,7 +78,8 @@ export async function PUT(req: NextRequest) {
     );
   }
 
-  const name = cleanText(body.name, "name");
+  // 第107便: 名前はスペースや全角・半角がばらばらでも同じ形にそろえて保存（姓と名のあいだは1つ）
+  const name = normName(cleanText(body.name, "name"));
   if (!name) {
     return NextResponse.json({ error: "名前は必須です" }, { status: 400 });
   }

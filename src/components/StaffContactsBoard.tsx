@@ -787,6 +787,20 @@ function StaffContactForm({
         />
       </Field>
 
+      {/* 第107便: 結婚などで改姓し、仕事では旧姓を使う人。書類（人事・労務）にはこちらを使う */}
+      <details className="rounded-lg border border-dashed border-gray-300 px-3 py-2" open={!!(form.legalName || form.legalKana)}>
+        <summary className="cursor-pointer text-xs text-gray-700">書類上の氏名がちがう（改姓して、仕事では旧姓を使う）</summary>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          <Field label="書類上の氏名">
+            <input value={form.legalName ?? ""} onChange={(e) => set("legalName", e.target.value)} className={inputClass} placeholder="例：草津 花子" />
+          </Field>
+          <Field label="書類上のふりがな">
+            <input value={form.legalKana ?? ""} onChange={(e) => set("legalKana", e.target.value)} className={inputClass} placeholder="例：くさつ はなこ" />
+          </Field>
+        </div>
+        <p className="mt-1 text-[11px] text-gray-500">画面・名簿・タスクの名前は「氏名」（仕事の名前）のまま。人事手続きの書類にはこちらを使います。</p>
+      </details>
+
       <Field label="アカウントの紐付け">
         <select
           value={form.userId}

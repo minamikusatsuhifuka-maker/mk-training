@@ -14,7 +14,7 @@ export const WALL_SPOTS: WallSpot[] = [
   { id: "history", label: "クリニックの歴史（当院の歩み）", href: "/ayumi", x: 94, y: -60, w: 40, h: 26 },
   { id: "values", label: "理念（理念・院長の想い）", href: "/philosophy", x: 158, y: -62, w: 84, h: 30 },
   { id: "clinic", label: "南草津皮フ科（当院の歩み）", href: "/ayumi", x: 166, y: -28, w: 68, h: 56 },
-  { id: "family", label: "院長の家族", href: "/philosophy", x: 250, y: -54, w: 50, h: 48 },
+  { id: "family", label: "大切な家族", href: "/philosophy", x: 250, y: -54, w: 50, h: 48 },
   { id: "staff", label: "大切な仲間（メンバー紹介）", href: "/members", x: 304, y: -52, w: 88, h: 44 },
   { id: "future", label: "未来の美容棟（年間計画）", href: "/gantt", x: 252, y: 0, w: 42, h: 36 },
   { id: "wish", label: "実現したい願望（私のポートフォリオ）", href: "/my-growth", x: 300, y: 0, w: 46, h: 40 },

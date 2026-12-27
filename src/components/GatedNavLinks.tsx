@@ -10,6 +10,7 @@
 // 262: 管理画面「🧭 サイドバー構成」でグループへ移せるようにした。置き場所が変わっても、判定はここで同じものを使う。
 //   グループに置かれていないものは、今までどおり左のメニューのいちばん下に出る。
 
+import { isPreparing } from "@/lib/preparing";
 import { lookLabel, useUiLook } from "@/lib/ui-mode";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -37,7 +38,8 @@ export function useGatedAccess(): GatedAccess {
     const set = (patch: GatedAccess) => {
       if (!cancelled) setAccess((a) => ({ ...a, ...patch }));
     };
-    probeOk("/api/doc-tasks?probe=1").then(async (r) => {
+    // 第107便: 書類進捗は準備中（入口を出さない・データはそのまま）
+    if (!isPreparing("/doc-tasks")) probeOk("/api/doc-tasks?probe=1").then(async (r) => {
       if (!r) return;
       const j = (await r.json().catch(() => ({}))) as { staleCount?: number };
       set({ "/doc-tasks": { badge: j.staleCount ?? 0 } });

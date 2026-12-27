@@ -18,3 +18,8 @@ export function normalizePreparing(raw: unknown): PreparingConfig {
   const u = raw && typeof raw === "object" ? (raw as Record<string, unknown>).updatedAt : undefined;
   return { items, updatedAt: typeof u === "string" ? u : undefined };
 }
+
+// 第107便: 院長・河村さんの判断で「準備中」に固定した機能（上の画面での切り替えとは別に、入口とホームのお知らせを閉じる）。
+// データは消さない。再開するときは、ここから外すだけで元どおりに出る。
+export const PREPARING_PATHS = ["/doc-tasks"] as const;
+export const isPreparing = (path: string) => (PREPARING_PATHS as readonly string[]).some((p) => path === p || path.startsWith(`${p}/`));

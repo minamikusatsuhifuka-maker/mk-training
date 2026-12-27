@@ -8,6 +8,7 @@
 //   未ログインでも招待を許可する（最初の管理者アカウントのブートストラップ用）。
 // - 自分自身の無効化は不可（ロックアウト防止）。
 
+import { normName } from "@/lib/text-normalize";
 import { NextRequest, NextResponse } from "next/server";
 import type { User } from "@supabase/supabase-js";
 import {
@@ -230,7 +231,7 @@ export async function POST(req: NextRequest) {
     if (action === "invite") {
       const email =
         typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-      const name = typeof body.name === "string" ? body.name.trim() : "";
+      const name = typeof body.name === "string" ? normName(body.name) : ""; // 第107便: 名前の形をそろえる
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !name) {
         return NextResponse.json(
           { error: "メールアドレスと表示名を入力してください" },

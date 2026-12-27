@@ -4,6 +4,7 @@
 // 担当業務の追加・編集、担当者（主担当／副担当・複数）、相談先、担当期間、関係する機能、公開範囲、引き継ぎ、
 // 担当者別・業務別の一覧、変更履歴。ここで決めた内容は、スタッフの画面（みんなの担当・役割・私の担当・役割）にそのまま出る。
 // 見られる権限（任された機能など）は「任せる」の設定で決める（ここでは変えない）。
+import { similarItems } from "@/lib/text-normalize";
 import { AddButton, FormActions } from "@/components/ui/form-actions";
 import { AdminHubTabs } from "@/components/admin/StaffAdminTabs";
 import Link from "next/link";
@@ -87,6 +88,23 @@ export default function AdminRoleBoardPage() {
           担当業務の名前
           <input className={input} value={edit.name} maxLength={40} onChange={(e) => setE({ name: e.target.value })} placeholder="例：在庫・発注" />
         </label>
+        {/* 第107便: 新しく作る前に、似た担当業務があれば案内（同じものを2つ作らない） */}
+        {!edit.id && (() => {
+          const sim = similarItems(edit.name, board?.duties ?? [], (d) => d.name);
+          if (sim.length === 0) return null;
+          return (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900" data-similar-duty>
+              <p className="font-semibold">似た担当業務がすでにあります。新しく作らず、こちらを直しませんか？</p>
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {sim.map((d) => (
+                  <button key={d.id} type="button" onClick={() => setEdit({ ...d })} className="min-h-[36px] rounded-full border border-amber-300 bg-white px-3">
+                    ✏️ {d.name} を開く
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
         <label className="block text-sm">
           役割の概要
           <textarea className={input} rows={3} value={edit.summary} maxLength={300} onChange={(e) => setE({ summary: e.target.value })} />
