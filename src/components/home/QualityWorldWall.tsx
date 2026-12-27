@@ -47,14 +47,16 @@ function Frame({ id, kind = "oak", children }: { id: string; kind?: "oak" | "whi
   );
 }
 
-/** にっこり顔の人（髪型・服の色で個性） */
+/** にっこり顔の人（髪型・服の色で個性）
+ *  第100便: 描き直し。首を描く・髪は「後ろ髪→顔→前髪」の順で重ねて自然な形に・メガネは細いフレーム・
+ *  ユニフォームは当院の黒いスクラブ（白いライン）に戻す。院長は白衣・ネクタイ・聴診器・整えた短髪 */
 function Person({
   x,
   y,
   s = 1,
-  hair = "#5A4A42",
+  hair = "#3A302B",
   body = "#A9BBA8",
-  style = "short",
+  style = "bob",
   coat = false,
   uniform = false,
   glasses = false,
@@ -62,7 +64,7 @@ function Person({
 }: {
   /** 白衣の下のネクタイ（院長） */
   tie?: boolean;
-  /** 当院のユニフォーム（紺のスクラブ・白いライン） */
+  /** 当院のユニフォーム（黒のスクラブ・白いライン） */
   uniform?: boolean;
   glasses?: boolean;
   x: number;
@@ -73,48 +75,74 @@ function Person({
   style?: "short" | "bob" | "long" | "bun" | "pony" | "twin";
   coat?: boolean;
 }) {
+  const skin = "#F6E0D0";
+  const cloth = coat ? "#FDFDFB" : uniform ? "#2B2D33" : body;
+  // 後ろ髪（顔の後ろ）
+  const back =
+    style === "long"
+      ? "M-4.1 9.4 Q-4.9 -2.3 0 -1.9 Q4.9 -2.3 4.1 9.4 Q2.6 10 1.8 9 L1.8 5 L-1.8 5 L-1.8 9 Q-2.6 10 -4.1 9.4 Z"
+      : style === "bob"
+        ? "M-4.2 5.6 Q-4.8 -2.2 0 -1.9 Q4.8 -2.2 4.2 5.6 Q3.4 6.1 2.8 5.4 L2.8 4 L-2.8 4 L-2.8 5.4 Q-3.4 6.1 -4.2 5.6 Z"
+        : style === "short"
+          ? "M-3.75 2.9 Q-4.1 -2 0 -1.85 Q4.1 -2 3.75 2.9 L3.3 2.2 L-3.3 2.2 Z"
+          : "M-3.9 3.6 Q-4.4 -2.1 0 -1.9 Q4.4 -2.1 3.9 3.6 L3.2 2.6 L-3.2 2.6 Z";
+  // 前髪（顔の上）
+  const bangs =
+    style === "short"
+      ? "M-3.5 1.6 Q-3.4 -1.2 0.2 -1.25 Q3.5 -1.2 3.55 1.5 Q2.6 0.2 0.9 0.35 Q-1.6 0.1 -3.5 1.6 Z"
+      : style === "pony" || style === "bun"
+        ? "M-3.55 2 Q-3.5 -1.3 0 -1.35 Q3.5 -1.3 3.55 2 Q2.8 0.3 1.2 0.15 Q-0.4 0.1 -1.6 0.6 Q-2.6 1 -3.55 2 Z"
+        : "M-3.6 2.3 Q-3.6 -1.4 0 -1.4 Q3.6 -1.4 3.6 2.3 Q3 0.9 2.1 0.9 Q1.4 0.3 0.6 0.8 Q0 0.3 -0.6 0.8 Q-1.4 0.3 -2.1 0.9 Q-3 0.9 -3.6 2.3 Z";
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
-      {style === "long" && <path d="M-4.4 1 Q-5 8 -3.6 9 L3.6 9 Q5 8 4.4 1 Z" fill={hair} />}
-      {/* 第99便: かわいく — 頭を大きめ・体は小さく丸く、ユニフォームはやわらかい紺 */}
-      <path d="M-4.6 15 Q-4.8 8.2 0 8 Q4.8 8.2 4.6 15 Z" fill={coat ? "#FBFBF8" : uniform ? "#4A5573" : body} stroke={coat ? "#D8D2C8" : "none"} strokeWidth="0.4" />
-      {tie && <path d="M0 7.6 L-0.8 9 L0 13 L0.8 9 Z" fill="#6F86A0" />}
-      {uniform && <path d="M-1.6 8.2 L0 10 L1.6 8.2" stroke="#F4F2EE" strokeWidth="0.55" fill="none" strokeLinecap="round" />}
-      {coat && <path d="M-1.2 7.4 L0 10 L1.2 7.4 M-2.2 8 Q-2.6 11 0 12 Q2.6 11 2.2 8" stroke="#8198AD" strokeWidth="0.5" fill="none" />}
-      <g transform="translate(0 3) scale(1.16) translate(0 -3)">
-      <circle cx="0" cy="2.6" r="3.6" fill="#F6E0CF" />
-      {style === "bun" && <circle cx="0" cy="-1.8" r="1.8" fill={hair} />}
-      {style === "pony" && <path d="M3.2 0.6 Q6 2 4.6 5.4 Q4 3 3 2.2 Z" fill={hair} />}
+      {style === "pony" && <path d="M3 -0.6 Q6.2 0.4 5.4 4.6 Q5 6.4 4 6.8 Q4.6 4.6 3.6 2.6 Z" fill={hair} />}
+      {style === "bun" && <circle cx="0" cy="-2.3" r="1.75" fill={hair} />}
       {style === "twin" && (
         <g fill={hair}>
-          <circle cx="-4.2" cy="2.6" r="1.6" />
-          <circle cx="4.2" cy="2.6" r="1.6" />
+          <circle cx="-4.3" cy="2.2" r="1.5" />
+          <circle cx="4.3" cy="2.2" r="1.5" />
         </g>
       )}
-      <path
-        d={
-          style === "bob"
-            ? "M-4 3.6 Q-4.4 -1.6 0 -1.4 Q4.4 -1.6 4 3.6 L3 3.6 Q3 0.6 0 0.6 Q-3 0.6 -3 3.6 Z"
-            : "M-3.8 1.8 Q-3.2 -1.8 0 -1.6 Q3.2 -1.8 3.8 1.8 Q2 0.1 0 0.3 Q-2 0.1 -3.8 1.8 Z"
-        }
-        fill={hair}
-      />
+      <path d={back} fill={hair} />
+      {/* 体（肩はなで肩に丸く） */}
+      <path d="M-5 15 Q-5.2 8.6 -2 7.5 L2 7.5 Q5.2 8.6 5 15 Z" fill={cloth} stroke={coat ? "#DAD4CA" : "none"} strokeWidth="0.35" />
+      {/* 首 */}
+      <path d="M-1 5.6 L-1 7.7 Q0 8.5 1 7.7 L1 5.6 Z" fill="#EBCDB9" />
+      {uniform && (
+        <>
+          <path d="M-1.7 7.5 L0 9.6 L1.7 7.5" stroke="#F4F2EE" strokeWidth="0.5" fill="none" strokeLinejoin="round" />
+          <path d="M-2.6 7.9 L-3.3 15 M2.6 7.9 L3.3 15" stroke="#F4F2EE" strokeWidth="0.45" />
+        </>
+      )}
+      {coat && (
+        <>
+          <path d="M-1.4 7.5 L0 10.2 L1.4 7.5" fill="#E9EEF4" />
+          <path d="M-2.4 7.8 L-0.6 12 M2.4 7.8 L0.6 12" stroke="#D3CCC1" strokeWidth="0.4" />
+          {tie && <path d="M0 8.1 L-0.65 9.2 L0 12.4 L0.65 9.2 Z" fill="#3E5A7E" />}
+          {tie && <path d="M-3.6 9.4 Q-4.2 12.6 -2.2 13.4" stroke="#5F6B78" strokeWidth="0.4" fill="none" strokeLinecap="round" />}
+          {tie && <circle cx="-2" cy="13.5" r="0.5" fill="#8C97A3" />}
+        </>
+      )}
+      {/* 顔・耳 */}
+      <ellipse cx="-3.55" cy="3" rx="0.6" ry="0.8" fill={skin} />
+      <ellipse cx="3.55" cy="3" rx="0.6" ry="0.8" fill={skin} />
+      <ellipse cx="0" cy="2.7" rx="3.55" ry="3.5" fill={skin} />
+      <path d={bangs} fill={hair} />
+      {/* 目（光の点つき）・ほお・やさしい口 */}
+      <ellipse cx="-1.3" cy="3" rx="0.42" ry="0.52" fill="#3A2F2A" />
+      <ellipse cx="1.3" cy="3" rx="0.42" ry="0.52" fill="#3A2F2A" />
+      <circle cx="-1.17" cy="2.8" r="0.15" fill="#FFFFFF" />
+      <circle cx="1.43" cy="2.8" r="0.15" fill="#FFFFFF" />
+      <ellipse cx="-2.25" cy="4.1" rx="0.68" ry="0.45" fill="#F0A7A0" opacity="0.75" />
+      <ellipse cx="2.25" cy="4.1" rx="0.68" ry="0.45" fill="#F0A7A0" opacity="0.75" />
+      <path d="M-0.75 4.45 Q0 5.15 0.75 4.45" stroke="#B9665C" strokeWidth="0.38" fill="none" strokeLinecap="round" />
       {glasses && (
-        <g fill="none" stroke="#5A5048" strokeWidth="0.35">
-          <circle cx="-1.35" cy="2.7" r="1.05" />
-          <circle cx="1.35" cy="2.7" r="1.05" />
-          <line x1="-0.3" y1="2.7" x2="0.3" y2="2.7" />
+        <g fill="none" stroke="#6B5547" strokeWidth="0.26">
+          <rect x="-2.45" y="2.2" width="2.1" height="1.65" rx="0.75" />
+          <rect x="0.35" y="2.2" width="2.1" height="1.65" rx="0.75" />
+          <path d="M-0.35 2.75 Q0 2.5 0.35 2.75" />
         </g>
       )}
-      {/* 目（光の点つき）・にっこり開いた口・ほお */}
-      <circle cx="-1.3" cy="2.8" r="0.52" fill="#3F3530" />
-      <circle cx="1.3" cy="2.8" r="0.52" fill="#3F3530" />
-      <circle cx="-1.12" cy="2.6" r="0.17" fill="#FFFFFF" />
-      <circle cx="1.48" cy="2.6" r="0.17" fill="#FFFFFF" />
-      <path d="M-0.9 4.15 Q0 5.3 0.9 4.15 Z" fill="#D9827C" />
-      <circle cx="-2.35" cy="3.95" r="0.75" fill="#F2A7A0" opacity="0.8" />
-      <circle cx="2.35" cy="3.95" r="0.75" fill="#F2A7A0" opacity="0.8" />
-      </g>
     </g>
   );
 }

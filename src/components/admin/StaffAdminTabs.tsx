@@ -7,7 +7,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 export const STAFF_HUB_TABS = [
-  { href: "/admin/staff-members", label: "👥 名簿・一人ずつ" },
+  { href: "/admin/staff-members", label: "👥 スタッフ一覧" },
   { href: "/staff-contacts", label: "📇 連絡先" },
   { href: "/staff-growth", label: "📄 ポートフォリオ" },
   { href: "/admin/staff-accounts", label: "🔐 アカウント" },

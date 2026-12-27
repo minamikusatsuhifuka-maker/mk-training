@@ -11,7 +11,9 @@
 // 実在スタッフの情報をこの画面が推測して作ることはない（出すのは登録済みの情報だけ）。
 
 import { StaffAdminTabs } from "@/components/admin/StaffAdminTabs";
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { StaffDirectory } from "@/components/admin/StaffDirectory";
 import Link from "next/link";
 import { formatMonthDay, formatMonthDayW, presurveyDeadline } from "@/lib/one-on-one-schedule";
 import { SURVEY_STATE_LABEL, type SurveyInputState } from "@/lib/needs-survey";
@@ -67,7 +69,7 @@ type RosterPayload = {
   profilelessAccountCount?: number;
 };
 
-export default function StaffMembersAdminPage() {
+function StaffMembersAdminPage() {
   const [roster, setRoster] = useState<Map<string, RosterView>>(new Map());
   const [extra, setExtra] = useState<Omit<RosterPayload, "members">>({});
   const [members, setMembers] = useState<string[]>([]);
@@ -779,5 +781,36 @@ function CompletenessTable({
         ✅ そろっている／⬜ まだ／🟡 一部だけ。名前を押すとポートフォリオが開きます（直すのはシートの「👤 基本情報」から）。
       </p>
     </div>
+  );
+}
+
+
+// 第100便: 一般的な管理画面の形に。ふだんは「スタッフ一覧」（表・検索・絞り込み・行を押すとその人のページ）。
+// 名簿の追加・名前の変更・管理者代行の指名・そろっているか一覧などは「✏️ 名簿の編集」（?mode=edit・今までの画面のまま）。
+function StaffMembersRouter() {
+  const mode = useSearchParams()?.get("mode");
+  if (mode === "edit") {
+    return (
+      <div>
+        <Link href="/admin/staff-members" className="mb-3 inline-flex min-h-[40px] items-center rounded-lg border border-[#DDD6CB] px-3 text-sm text-[#38443E] hover:bg-[#F4F2EE]">
+          ← スタッフ一覧へ
+        </Link>
+        <StaffMembersAdminPage />
+      </div>
+    );
+  }
+  return (
+    <div className="max-w-6xl">
+      <StaffAdminTabs />
+      <StaffDirectory />
+    </div>
+  );
+}
+
+export default function StaffMembersPage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-[#5F6B64]">読み込み中…</p>}>
+      <StaffMembersRouter />
+    </Suspense>
   );
 }
