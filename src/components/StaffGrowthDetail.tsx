@@ -187,6 +187,13 @@ export function StaffGrowthDetail({ userId }: { userId: string }) {
   const [promises, setPromises] = useState<PromiseItem[]>([]);
   // 220 §2-2: 開いていたタブをその端末で覚える（見られないタブのときは概要に戻す）
   const [rememberedTab, setTab] = useRememberedTab(GROWTH_TAB_STORAGE_KEY.staff, GROWTH_TABS);
+  // 第93便: スタッフのまとめ画面から「?tab=one_on_one」などで、そのタブを開く
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("tab");
+    if (q && GROWTH_TABS.some((t) => t.key === q)) setTab(q as (typeof GROWTH_TABS)[number]["key"]);
+    // 開いたときに一度だけ
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // 221: 書き起こしの取り込みを開いているか
   const [transcriptOpen, setTranscriptOpen] = useState(false);
   // ウェルネスの視点（null＝この人のことは見られない）

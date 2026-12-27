@@ -1,0 +1,238 @@
+"use client";
+
+// 第93便: スタッフ一人のまとめ。既存のデータを読むだけで、ここでは書き換えない。
+// 各カードの「開く」から、その情報を直す画面（ポートフォリオの各タブ・連絡先・アカウント・担当・委任）へ。
+// 面談の記録・ふりかえりの文・サーベイの点数などの中身は出さない（数と状態だけ。中身は各画面の権限で読む）。
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { formatMonthDayW } from "@/lib/one-on-one-schedule";
+import { SURVEY_STATE_LABEL, type SurveyInputState } from "@/lib/needs-survey";
+import { assigneesOf, bucketOf, loadTasks, type StaffTask } from "@/lib/staff-tasks";
+import { formatPersonName } from "@/lib/staff-sheet";
+
+type Member = {
+  name: string;
+  userId?: string;
+  link?: string;
+  next?: { date: string; time: string; answered: boolean } | null;
+  account?: "active" | "disabled";
+  joinedOn?: string;
+  employment?: "active" | "maternity" | "leave" | "left";
+  survey?: { state: SurveyInputState; todo: string[] };
+  yearReview?: { core: number; coreTotal: number; comment: boolean };
+  hasContact?: boolean;
+  hasRole?: boolean;
+  qualCount?: number;
+};
+type Duty = { id: string; name: string; members: { userId: string; name: string; kind: "main" | "sub" }[]; consult: string };
+type Deleg = { items: { key: string; label: string; href: string; userIds: string[] }[]; karte: Record<string, string[]>; roster: { userId: string; name: string; isAdmin: boolean }[] };
+
+const EMPLOYMENT: Record<string, string> = { active: "在職中", maternity: "産休・育休中", leave: "休職中", left: "退職" };
+
+export function StaffOverview({ userId }: { userId: string }) {
+  const router = useRouter();
+  const [members, setMembers] = useState<Member[] | null>(null);
+  const [duties, setDuties] = useState<Duty[]>([]);
+  const [deleg, setDeleg] = useState<Deleg | null>(null);
+  const [pending, setPending] = useState(0);
+  const [tasks, setTasks] = useState<StaffTask[]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    const j = <T,>(u: string) =>
+      fetch(u, { cache: "no-store", credentials: "same-origin" })
+        .then((r) => (r.ok ? (r.json() as Promise<T>) : null))
+        .catch(() => null);
+    void j<{ members?: Member[] }>("/api/growth/roster").then((r) => alive && setMembers(r?.members ?? []));
+    void j<{ duties?: Duty[] }>("/api/role-board").then((r) => alive && setDuties(r?.duties ?? []));
+    void j<Deleg>("/api/admin/delegation").then((r) => alive && r && setDeleg(r));
+    void j<{ pendingByUser?: Record<string, number> }>("/api/staff-file/hr-events?pending=1").then((r) => alive && setPending(r?.pendingByUser?.[userId] ?? 0));
+    loadTasks()
+      .then((t) => alive && setTasks(t))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
+
+  const linked = useMemo(() => (members ?? []).filter((m) => m.userId), [members]);
+  const m = linked.find((x) => x.userId === userId);
+  const nameOf = (id: string) => deleg?.roster.find((r) => r.userId === id)?.name ?? linked.find((x) => x.userId === id)?.name ?? "";
+  const myDuties = duties.flatMap((d) => d.members.filter((x) => x.userId === userId).map((x) => ({ ...d, kind: x.kind })));
+  const myItems = (deleg?.items ?? []).filter((i) => i.userIds.includes(userId));
+  const supports = (deleg?.karte[userId] ?? []).map(nameOf).filter(Boolean);
+  const supporters = Object.entries(deleg?.karte ?? {})
+    .filter(([, ids]) => ids.includes(userId))
+    .map(([mid]) => nameOf(mid))
+    .filter(Boolean);
+  const isAdminUser = deleg?.roster.find((r) => r.userId === userId)?.isAdmin;
+  const now = new Date();
+  const myTasks = m ? tasks.filter((t) => t.status !== "done" && assigneesOf(t).includes(m.name)) : [];
+  const overdue = myTasks.filter((t) => bucketOf(t, now) === "overdue").length;
+
+  if (members === null) return <p className="text-sm text-[#5F6B64]">読み込み中…</p>;
+  if (!m)
+    return (
+      <div className="space-y-3">
+        <p className="text-sm text-[#38443E]">このスタッフは名簿で見つかりませんでした。</p>
+        <Link href="/admin/staff-members" className="text-sm text-[#56705A] underline">
+          ← スタッフ管理へ
+        </Link>
+      </div>
+    );
+
+  const idx = linked.findIndex((x) => x.userId === userId);
+  const go = (i: number) => {
+    const t = linked[(i + linked.length) % linked.length];
+    if (t?.userId) router.push(`/admin/staff-members/${encodeURIComponent(t.userId)}`);
+  };
+  const pf = (tab?: string) => `/staff-growth/${encodeURIComponent(userId)}${tab ? `?tab=${tab}` : ""}`;
+  const emp = m.employment ?? "active";
+
+  return (
+    <div className="max-w-5xl space-y-4" data-staff-overview>
+      {/* 見出し：名前・在籍・切り替え */}
+      <div className="flex flex-wrap items-center gap-3">
+        <Link href="/admin/staff-members" className="rounded-md border border-[#DDD6CB] px-2.5 py-1.5 text-sm text-[#38443E] hover:bg-[#F4F2EE]" aria-label="スタッフ管理へ戻る">
+          ← 一覧
+        </Link>
+        <h1 className="text-2xl font-bold text-[#2F3A34]">{formatPersonName(m.name)}さん</h1>
+        <span className={`rounded-full border px-2.5 py-0.5 text-xs ${emp === "active" ? "border-[#C9D6C6] bg-[#E4ECE2] text-[#3F5442]" : emp === "left" ? "border-[#E3DED6] bg-[#F1EEE8] text-[#5F6B64]" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
+          {EMPLOYMENT[emp]}
+        </span>
+        {m.account === "disabled" && <span className="rounded-full border border-[#E3DED6] bg-[#F1EEE8] px-2.5 py-0.5 text-xs text-[#5F6B64]">🔒 ログイン停止中</span>}
+        <div className="ml-auto flex items-center gap-1">
+          <button type="button" onClick={() => go(idx - 1)} className="h-9 w-9 rounded-md border border-[#DDD6CB] text-[#38443E] hover:bg-[#F4F2EE]" aria-label="前のスタッフ">
+            ‹
+          </button>
+          <select
+            value={userId}
+            onChange={(e) => router.push(`/admin/staff-members/${encodeURIComponent(e.target.value)}`)}
+            aria-label="スタッフを切り替える"
+            className="h-9 rounded-md border border-[#DDD6CB] bg-white px-2 text-sm text-[#2F3A34]"
+          >
+            {linked.map((x) => (
+              <option key={x.userId} value={x.userId}>
+                {formatPersonName(x.name)}
+              </option>
+            ))}
+          </select>
+          <button type="button" onClick={() => go(idx + 1)} className="h-9 w-9 rounded-md border border-[#DDD6CB] text-[#38443E] hover:bg-[#F4F2EE]" aria-label="次のスタッフ">
+            ›
+          </button>
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <Card icon="👤" title="基本情報・在籍" href={pf("basic")} where="ポートフォリオ › 基本情報">
+          <Line k="在籍">{EMPLOYMENT[emp]}</Line>
+          <Line k="入職">{m.joinedOn ? m.joinedOn.replaceAll("-", "/") : "未登録"}</Line>
+          <Line k="職種・役職">{m.hasRole ? "登録あり" : "未登録"}</Line>
+        </Card>
+        <Card icon="📇" title="連絡先" href="/staff-contacts" where="スタッフ連絡先（在籍区分もここ）">
+          <Line k="連絡先">{m.hasContact ? "登録あり" : <Warn>未登録</Warn>}</Line>
+        </Card>
+        <Card icon="🔐" title="アカウント・権限" href="/admin/staff-accounts" where="アカウント招待">
+          <Line k="ログイン">{m.account === "disabled" ? "停止中" : "できる"}</Line>
+          <Line k="立場">{isAdminUser ? "管理者" : myItems.length > 0 ? "幹部（任された機能あり）" : "スタッフ"}</Line>
+        </Card>
+
+        <Card icon="🧑‍💼" title="担当・役割" href="/admin/role-board" where="みんなの担当・役割">
+          {myDuties.length === 0 ? (
+            <p className="text-sm text-[#5F6B64]">担当はまだありません</p>
+          ) : (
+            <ul className="space-y-1 text-sm">
+              {myDuties.map((d) => (
+                <li key={d.id} className="flex items-center gap-2">
+                  <span className={`rounded px-1.5 text-[11px] ${d.kind === "main" ? "bg-[#3F5442] text-white" : "bg-[#E4ECE2] text-[#3F5442]"}`}>{d.kind === "main" ? "主" : "副"}</span>
+                  <span className="min-w-0 flex-1 truncate text-[#2F3A34]">{d.name}</span>
+                  {d.consult && <span className="shrink-0 text-[11px] text-[#5F6B64]">相談：{d.consult}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+        <Card icon="🔑" title="任されている機能" href="/admin/delegation" where="委任の設定（院長）">
+          {deleg === null ? (
+            <p className="text-sm text-[#5F6B64]">院長の画面で確かめられます</p>
+          ) : myItems.length === 0 ? (
+            <p className="text-sm text-[#5F6B64]">任されている機能はありません</p>
+          ) : (
+            <ul className="space-y-0.5 text-sm text-[#2F3A34]">
+              {myItems.map((i) => (
+                <li key={i.key} className="truncate">
+                  {i.label}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+        <Card icon="🤝" title="育成の担当" href="/admin/delegation" where="委任の設定 › 担当スタッフ">
+          <Line k="支えている人">{supporters.length ? supporters.join("・") : "院長・事務長"}</Line>
+          {supports.length > 0 && <Line k="この人が支える">{supports.join("・")}</Line>}
+        </Card>
+
+        <Card icon="📄" title="ポートフォリオ" href={pf()} where="ポートフォリオ › 概要">
+          <p className="text-sm text-[#38443E]">目標・面談・学びの記録をまとめて見る</p>
+        </Card>
+        <Card icon="🗣️" title="1on1" href={pf("one_on_one")} where="ポートフォリオ › 面談">
+          <Line k="次の1on1">{m.next ? `${formatMonthDayW(m.next.date)} ${m.next.time}` : "未定"}</Line>
+          {m.next && <Line k="事前アンケート">{m.next.answered ? "提出済み" : <Warn>まだ</Warn>}</Line>}
+        </Card>
+        <Card icon="🧭" title="サーベイ" href={pf("goals")} where="ポートフォリオ › 目標と成長">
+          <Line k="入力">{m.survey ? SURVEY_STATE_LABEL[m.survey.state] ?? m.survey.state : "未確認"}</Line>
+          {m.survey?.todo?.[0] && <p className="text-xs text-[#5F6B64]">本人にお願い：{m.survey.todo[0]}</p>}
+        </Card>
+
+        <Card icon="🎯" title="目標・振り返り" href={pf("goals")} where="ポートフォリオ › 目標と成長">
+          <Line k="今年のふりかえり">
+            {m.yearReview ? (m.yearReview.core >= m.yearReview.coreTotal ? "書けています" : `${m.yearReview.core}/${m.yearReview.coreTotal}`) : "—"}
+          </Line>
+          {m.yearReview && m.yearReview.core >= m.yearReview.coreTotal && <Line k="ひとこと">{m.yearReview.comment ? "返信済み" : <Warn>返信待ち</Warn>}</Line>}
+        </Card>
+        <Card icon="📚" title="研修・技術習得" href={pf("learning")} where="ポートフォリオ › 研修・学び">
+          <p className="text-sm text-[#38443E]">受けた研修・身につけた技術を見る</p>
+        </Card>
+        <Card icon="🎓" title="資格" href={pf("basic")} where="ポートフォリオ › 基本情報">
+          <Line k="登録">{m.qualCount ? `${m.qualCount}件` : "なし"}</Line>
+        </Card>
+
+        <Card icon="📑" title="労務・提出書類" href={pf("basic")} where="ポートフォリオ › 基本情報 › 人事手続き">
+          <Line k="未提出">{pending > 0 ? <Warn>{pending}件</Warn> : "なし"}</Line>
+        </Card>
+        <Card icon="✅" title="タスク" href="/tasks" where="みんなのタスク">
+          <Line k="進行中">{myTasks.length}件</Line>
+          {overdue > 0 && <Line k="期限切れ">{<Warn>{overdue}件</Warn>}</Line>}
+        </Card>
+      </div>
+      <p className="text-xs text-[#8A938D]">ここは見るだけの画面です。直すときは各カードの「開く」から、もとの画面で直します。</p>
+    </div>
+  );
+}
+
+function Card({ icon, title, href, where, children }: { icon: string; title: string; href: string; where: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col rounded-xl border border-[#E3DED6] bg-white p-3">
+      <div className="mb-1.5 flex items-center gap-2">
+        <span aria-hidden>{icon}</span>
+        <h2 className="flex-1 text-sm font-semibold text-[#2F3A34]">{title}</h2>
+        <Link href={href} className="shrink-0 text-xs text-[#56705A] underline underline-offset-2" title={`直す場所：${where}`}>
+          開く →
+        </Link>
+      </div>
+      <div className="flex-1 space-y-0.5">{children}</div>
+    </section>
+  );
+}
+function Line({ k, children }: { k: string; children: React.ReactNode }) {
+  return (
+    <p className="flex justify-between gap-2 text-sm">
+      <span className="text-[#5F6B64]">{k}</span>
+      <span className="text-right text-[#2F3A34]">{children}</span>
+    </p>
+  );
+}
+function Warn({ children }: { children: React.ReactNode }) {
+  return <span className="font-medium text-amber-800">{children}</span>;
+}

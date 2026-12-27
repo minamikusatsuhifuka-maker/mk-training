@@ -592,6 +592,16 @@ function RosterName({
           >
             {shown}
           </Link>
+          {/* 第93便: この人の情報をまとめて見る（管理画面） */}
+          {isAdmin && (
+            <Link
+              href={`/admin/staff-members/${encodeURIComponent(view.userId)}`}
+              className="shrink-0 rounded-md border border-[#DDD6CB] px-2 py-0.5 text-[11px] text-[#38443E] hover:bg-[#F4F2EE]"
+              data-roster-overview
+            >
+              📋 まとめ
+            </Link>
+          )}
           {badges}
         </span>
         <span className="text-[11px] text-slate-600">
