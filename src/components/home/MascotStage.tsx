@@ -11,6 +11,7 @@ import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { DogFace, PortalDog } from "@/components/portal-dog/PortalDog";
+import { PaperPlanes } from "@/components/home/PaperPlanes";
 import { isClinicHoliday } from "@/lib/dog-rhythm";
 import { ALREADY_LINES, FEED_LINES, PET_LINES, dogMessageOf, pickReaction } from "@/lib/dog-messages";
 import { WALL_SPOTS } from "@/components/home/QualityWorldWall";
@@ -418,6 +419,8 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
             <Heart filled /> なでる
           </span>
         </button>
+        {/* 第105便: 紙飛行機（スタッフどうしのありがとう） */}
+        <PaperPlanes />
         {care && (
           <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#3C4F3D]">
             <CareMeter label="おやつ" value={care.fullness} kind="cookie" />

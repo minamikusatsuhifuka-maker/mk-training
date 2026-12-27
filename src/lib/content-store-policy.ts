@@ -13,6 +13,9 @@
 
 // 完全一致で管理者のみ書き込み可
 const ADMIN_ONLY_KEYS = new Set<string>([
+  // 第105便: その他の任せごと・任せる操作の履歴（管理者だけ）
+  "assignment_notes",
+  "assignments_history",
   // 第91便: 管理業務の定期化（毎日・毎週・月初・月末の確認項目。院長・事務長だけ）
   "admin_routines",
   // 第90便: お花の演出の設定（院長・事務長だけ）
@@ -84,6 +87,7 @@ const ADMIN_ONLY_PREFIXES = [
   "content_", // content_diseases / content_drugs / content_quiz / content_contraindications
   "operations_", // operations_reception / operations_clerk / operations_counselor
   "biologics_",
+  "paper_planes_", // 第105便: 紙飛行機（画面からは書けない・/api/paper-planes だけ）
   "deep_research", // deep_research_index / deep_research:<id>
   "derived_material", // derived_materials_index / derived_material:<id>
   "org_", // org_manuals / org_skillmaps / org_knowledges
@@ -107,6 +111,9 @@ const ADMIN_ONLY_CONTENT_KEYS = new Set<string>([
 // ログイン済みなら誰でも読める既定の扱い（読み取りは全キー一律）に置くと秘匿が崩れるため。
 // 読み書きは lib/menu-access-server.ts（service-role）と、それを使う管理者専用APIだけ。
 const SERVER_ONLY_KEYS = new Set<string>([
+  // 第105便: 読み書きは /api/admin/assignments だけ
+  "assignment_notes",
+  "assignments_history",
   // 第91便: 管理業務の定期化（読み書きは /api/admin/routines だけ）
   "admin_routines",
   "menu_access",
@@ -136,7 +143,8 @@ const SERVER_ONLY_KEYS = new Set<string>([
 // lib/survey-history-server.ts と /api/profile/survey（本人）・育成カルテ（管理者・公開分のみ）だけ。
 // 277: 院長は欲求サーベイの資料とデータを見る（スイッチ・文・確認の記録）。読み書きは needs-director-view-server.ts だけ
 // 第88便: ai_meter_YYYY-MM（AIの利用の記録）もサーバー専用
-const SERVER_ONLY_PREFIXES = ["survey_history:", "needs_director_ack:", "ai_meter_", "ai_assistant_usage_", "air_news_"];
+// 第105便: paper_planes_ … 紙飛行機（受け取った人の受信箱・送った数）。読み書きは /api/paper-planes だけ
+const SERVER_ONLY_PREFIXES = ["survey_history:", "needs_director_ack:", "ai_meter_", "ai_assistant_usage_", "air_news_", "paper_planes_"];
 
 export function isServerOnlyContentKey(key: string): boolean {
   return SERVER_ONLY_KEYS.has(key) || SERVER_ONLY_PREFIXES.some((p) => key.startsWith(p));

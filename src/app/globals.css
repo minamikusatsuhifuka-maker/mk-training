@@ -650,3 +650,9 @@ g.pd-sniff { animation: pdFloat 1.2s ease-out infinite; }
     width: min(100cqw, calc(100cqh * 400 / 260));
   }
 }
+
+/* 第105便: 届いた紙飛行機がふわふわ */
+@keyframes planeFloat {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(3px, -3px) rotate(-8deg); }
+}

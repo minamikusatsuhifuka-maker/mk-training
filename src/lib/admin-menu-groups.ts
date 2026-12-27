@@ -31,6 +31,8 @@ export const NEEDS_OVERVIEW_MENU_KEY = "x:needs-overview";
  * 名前と行き先は AdminShell と同じ（変えない）。
  */
 export const EXTRA_MENU_ITEMS: readonly { key: string; label: string; href: string }[] = [
+  // 第105便: だれに何を任せるかの入口（見る・任せる・外すをここ1つで）
+  { key: "x:assignments", label: "🔑 任せること", href: "/admin/assignments" },
   { key: "x:member-notes", label: "📔 面談メモの設定（開ける人・取り込み）", href: "/member-notes" },
   { key: "x:doc-tasks", label: "📋 書類進捗ボード", href: "/doc-tasks" },
   { key: "x:doc-tasks-settings", label: "⚙️ 書類進捗ボードの設定", href: "/doc-tasks/settings" },
@@ -60,6 +62,8 @@ export const DEFAULT_PLACE_AFTER: Readonly<Record<string, string>> = {
   "admin-menu": "nav",
   // 第37便: 名簿は、タスクの設定の後ろに
   gifts: "task-categories",
+  // 第105便: 保存済みの並びでも「みんなの担当・役割」の前後に出す
+  "x:assignments": "delegation",
 };
 
 export type AdminMenuGroup = { id: string; label: string; items: string[] };
@@ -70,7 +74,7 @@ export type AdminMenuConfig = { groups: AdminMenuGroup[]; updatedAt?: string };
 export const DEFAULT_ADMIN_MENU_GROUPS: readonly AdminMenuGroup[] = [
   // 第90便: 目的別の10のまとまり（スタッフの画面のカテゴリーと言葉をそろえる）。まだ作っていない機能は出さない
   { id: "g-staff", label: "👥 スタッフ管理", items: ["staff-members", "x:staff-contacts", "x:staff-contacts-settings", "staff-accounts", "profile-fields"] },
-  { id: "g-roles", label: "🔑 担当・役割管理", items: ["role-board", "delegation"] },
+  { id: "g-roles", label: "🔑 担当・役割管理", items: ["x:assignments", "role-board", "delegation"] },
   {
     id: "g-growth",
     label: "🌱 人材育成",

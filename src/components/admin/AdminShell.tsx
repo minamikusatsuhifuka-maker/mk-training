@@ -62,7 +62,7 @@ const SEARCH_WORDS: Record<string, string> = {
 const norm = (v: string) => v.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
 
 // 第98便: 担当・役割管理のタブに入れた「任せる機能・育成の担当」も、メニューでは「みんなの担当・役割」にまとめる
-const IN_STAFF_HUB = new Set(["x:staff-contacts", "x:staff-contacts-settings", "staff-accounts", "profile-fields", "delegation", "x:staff-growth",
+const IN_STAFF_HUB = new Set(["x:staff-contacts", "x:staff-contacts-settings", "staff-accounts", "profile-fields", "delegation", "role-board", "x:staff-growth",
   // 第103便: 人材育成のタブ（1on1の準備／成長の仕組み）に入れたもの。メニューには先頭の「1on1の日程」「成長の道しるべ」だけ
   "presurvey-answers", "presurvey", "expert", "x:courses", "x:needs-overview", "x:needs-guide", "people-training"]);
 

@@ -10,6 +10,8 @@
 //
 // 非許可ユーザーには **404** を返す（存在秘匿）。403だと機能の存在が分かるため。
 
+import { loadMenuAllowedUserIds, saveMenuAllowedUserIds } from "./menu-access-server";
+import { MENU_MEMBER_NOTES } from "./menu-access";
 import {
   createSupabaseAdminClient,
   ServiceRoleMissingError,
@@ -51,6 +53,13 @@ function isMissingTable(message: string | undefined): boolean {
 export async function loadViewerUserIds(
   admin: NotesAdminClient
 ): Promise<{ ids: string[]; tableMissing: boolean }> {
+  // 第105便: 任せる設定は menu_access に1つにまとめた。設定済みならそちらを使う
+  try {
+    const unified = await loadMenuAllowedUserIds(MENU_MEMBER_NOTES);
+    if (unified !== null) return { ids: unified, tableMissing: false };
+  } catch {
+    /* 表の値へ */
+  }
   try {
     const { data, error } = await admin
       .from(MEMBER_NOTES_TABLE)
@@ -87,6 +96,8 @@ export async function saveViewerUserIds(
     if (isMissingTable(error.message)) throw new MemberNotesTableMissingError();
     throw new Error(error.message);
   }
+  // 第105便: 任せる設定の保存場所（menu_access）にも同じ内容を書く（ここが正本）
+  await saveMenuAllowedUserIds(MENU_MEMBER_NOTES, Array.from(new Set(ids)).slice(0, 100), updatedBy);
 }
 
 export type NotesAuth =

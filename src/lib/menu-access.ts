@@ -37,6 +37,11 @@ export const MENU_STAFF_DEPUTY = "staff-deputy";
  * 指名リストの編集UIも作っていない（判定側に口があるだけ＝実質管理者のみ）。
  */
 export const MENU_DIRECTOR_RETROSPECTIVE = "director-retrospective";
+/**
+ * 第105便: 面談メモ（旧メンバーノート）を開ける人。これまで面談メモの表の設定行にあったものを、
+ * 「任せる」設定の保存場所（menu_access）に1つにまとめた。読むときはここを優先し、まだ無いときだけ表の値を使う（移行）。
+ */
+export const MENU_MEMBER_NOTES = "member-notes";
 
 /**
  * 公開範囲（指示書159-A）。

@@ -1,55 +1,74 @@
 "use client";
 
-// 第104便: 📋 任せていること一覧 — だれに何を任せているかを、この1か所で見る（読むだけ）。
-// 人ごとのカードに、担当業務・任せた機能・育成の担当・見られる記録をアイコンと短い文で並べる。
-// 「機能ごと」に切り替えると、その機能をだれに任せているかが分かる。変更は各行の「変更 →」から。
-import { useEffect, useMemo, useState } from "react";
+// 第104便→第105便: 🔑 任せること — だれに何を任せるかの入口はここ1つ。見る・任せる・外すが、この画面だけでできる。
+// 人ごとのカードに、担当業務・その他の任せごと・任せた管理画面・育成の担当・見られる記録を、アイコンと「何ができるか」で並べる。
+// 「＋ 任せる」→ ①種類を選ぶ（5つ）→ ②内容を選ぶ（できることの説明つき）→ 任せる。外すときは各行の「外す」。
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AdminHubTabs } from "@/components/admin/StaffAdminTabs";
+import { KIND_LABEL, KIND_ORDER, type GrantKind, type PersonGrants } from "@/lib/assignments";
 
-type Grant = { kind: "duty" | "item" | "karte" | "access"; icon: string; label: string; detail?: string; href: string };
-type Person = { userId: string; name: string; grants: Grant[] };
-
-const KIND: Record<Grant["kind"], { title: string; cls: string }> = {
-  duty: { title: "担当業務", cls: "bg-[#E4ECE2] text-[#3F5442]" },
-  item: { title: "任せた管理画面", cls: "bg-amber-50 text-amber-900" },
-  karte: { title: "育成の担当", cls: "bg-[#E6E9F2] text-[#3E4A5E]" },
-  access: { title: "見られる記録", cls: "bg-violet-50 text-violet-900" },
+type Catalog = {
+  items: { key: string; label: string; can: string }[];
+  access: { id: string; icon: string; label: string; can: string }[];
+  duties: { id: string; name: string }[];
 };
-const ORDER: Grant["kind"][] = ["duty", "item", "karte", "access"];
 
 export default function AssignmentsPage() {
-  const [people, setPeople] = useState<Person[] | null>(null);
+  const [people, setPeople] = useState<PersonGrants[] | null>(null);
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [karte, setKarte] = useState<Record<string, string[]>>({});
   const [mode, setMode] = useState<"person" | "what">("person");
   const [q, setQ] = useState("");
-  useEffect(() => {
-    let alive = true;
-    fetch("/api/admin/assignments", { cache: "no-store", credentials: "same-origin" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j: { people?: Person[] } | null) => alive && setPeople(j?.people ?? []))
-      .catch(() => alive && setPeople([]));
-    return () => {
-      alive = false;
-    };
-  }, []);
+  const [onlyWith, setOnlyWith] = useState(false);
+  const [adding, setAdding] = useState<string | null>(null);
+  const [msg, setMsg] = useState("");
 
+  const load = useCallback(async () => {
+    const r = await fetch("/api/admin/assignments", { cache: "no-store", credentials: "same-origin" }).catch(() => null);
+    const j = r && r.ok ? ((await r.json()) as { people: PersonGrants[]; catalog: Catalog; karte: Record<string, string[]> }) : null;
+    setPeople(j?.people ?? []);
+    setCatalog(j?.catalog ?? null);
+    setKarte(j?.karte ?? {});
+  }, []);
+  useEffect(() => {
+    const t = setTimeout(() => void load(), 0);
+    return () => clearTimeout(t);
+  }, [load]);
+
+  const post = async (body: Record<string, unknown>, done: string) => {
+    setMsg("");
+    const r = await fetch("/api/admin/assignments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = (await r.json().catch(() => ({}))) as { error?: string };
+    if (!r.ok) {
+      setMsg(`⚠️ ${j.error ?? "保存できませんでした"}`);
+      return false;
+    }
+    setMsg(`✓ ${done}`);
+    await load();
+    return true;
+  };
+
+  const staffOnly = (people ?? []).filter((p) => !p.isAdmin);
+  const shown = staffOnly.filter((p) => (!q || p.name.includes(q) || p.grants.some((g) => g.label.includes(q))) && (!onlyWith || p.grants.length > 0));
   const byWhat = useMemo(() => {
-    const m = new Map<string, { g: Grant; names: string[] }>();
-    for (const p of people ?? [])
+    const m = new Map<string, { kind: GrantKind; icon: string; label: string; names: string[] }>();
+    for (const p of staffOnly)
       for (const g of p.grants) {
         const k = `${g.kind}:${g.label}`;
-        if (!m.has(k)) m.set(k, { g, names: [] });
-        m.get(k)!.names.push(`${p.name}${g.kind === "duty" && g.detail ? `（${g.detail === "主担当" ? "主" : "副"}）` : ""}`);
+        if (!m.has(k)) m.set(k, { kind: g.kind, icon: g.icon, label: g.label, names: [] });
+        m.get(k)!.names.push(g.kind === "duty" && g.detail ? `${p.name}（${g.detail === "主担当" ? "主" : "副"}）` : p.name);
       }
-    return Array.from(m.values()).sort((a, b) => ORDER.indexOf(a.g.kind) - ORDER.indexOf(b.g.kind) || a.g.label.localeCompare(b.g.label, "ja"));
+    return [...m.values()].sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.label.localeCompare(b.label, "ja"));
+    // staffOnly は people から作る
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [people]);
-  const shown = (people ?? []).filter((p) => !q || p.name.includes(q) || p.grants.some((g) => g.label.includes(q)));
 
   return (
     <div className="max-w-5xl space-y-4" data-assignments>
       <AdminHubTabs hub="roles" />
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-2xl font-bold text-[#2F3A34]">📋 任せていること一覧</h1>
+        <h1 className="mr-auto text-2xl font-bold text-[#2F3A34]">🔑 任せること</h1>
         <div role="tablist" aria-label="見方" className="flex gap-1 rounded-lg bg-[#ECE8E1] p-1">
           {(
             [
@@ -63,81 +82,244 @@ export default function AssignmentsPage() {
           ))}
         </div>
       </div>
-      <p className="text-sm text-[#5F6B64]">だれに何を任せているかを、ここだけで確かめられます。変えるときは各行の「変更 →」から。</p>
-      <div className="flex flex-wrap gap-2 text-[11px]">
-        {ORDER.map((k) => (
-          <span key={k} className={`rounded-full px-2 py-0.5 ${KIND[k].cls}`}>
-            {KIND[k].title}
+      <p className="text-sm text-[#5F6B64]">だれに何を任せるかは、ここだけで見る・任せる・外すができます。管理者（院長・河村さん）はすべて開けるので、ここには出しません。</p>
+      <div className="flex flex-wrap gap-1.5">
+        {KIND_ORDER.map((k) => (
+          <span key={k} className={`rounded-full px-2 py-0.5 text-[11px] ${KIND_LABEL[k].cls}`} title={KIND_LABEL[k].desc}>
+            {KIND_LABEL[k].title}：{KIND_LABEL[k].desc}
           </span>
         ))}
       </div>
+      {msg && <p className="rounded-lg border border-[#E3DED6] bg-white px-3 py-2 text-sm text-[#38443E]" aria-live="polite">{msg}</p>}
 
       {people === null ? (
         <p className="text-sm text-[#5F6B64]">読み込み中…</p>
-      ) : people.length === 0 ? (
-        <p className="rounded-xl border border-[#E3DED6] bg-white p-4 text-sm text-[#5F6B64]">まだ、だれにも任せていません。</p>
-      ) : mode === "person" ? (
+      ) : mode === "what" ? (
+        byWhat.length === 0 ? (
+          <p className="rounded-xl border border-[#E3DED6] bg-white p-4 text-sm text-[#5F6B64]">まだ、だれにも任せていません。「人ごと」から任せられます。</p>
+        ) : (
+          <ul className="divide-y divide-[#F1EEE8] rounded-xl border border-[#E3DED6] bg-white">
+            {byWhat.map((w) => (
+              <li key={`${w.kind}:${w.label}`} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
+                <span aria-hidden className="w-6 text-center text-lg">{w.icon}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium text-[#2F3A34]">{w.label}</span>
+                  <span className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-[10px] ${KIND_LABEL[w.kind].cls}`}>{KIND_LABEL[w.kind].title}</span>
+                </span>
+                <span className="text-sm text-[#38443E]">{w.names.join("・")}</span>
+              </li>
+            ))}
+          </ul>
+        )
+      ) : (
         <>
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔎 名前・任せることで探す" aria-label="探す" className="min-h-[40px] w-full rounded-lg border border-[#DDD6CB] bg-white px-3 text-sm sm:w-72" />
+          <div className="flex flex-wrap items-center gap-2">
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔎 名前・任せることで探す" aria-label="探す" className="min-h-[40px] w-full rounded-lg border border-[#DDD6CB] bg-white px-3 text-sm sm:w-72" />
+            <label className="inline-flex min-h-[40px] items-center gap-1.5 text-sm text-[#38443E]">
+              <input type="checkbox" checked={onlyWith} onChange={(e) => setOnlyWith(e.target.checked)} className="h-4 w-4 accent-[#3F5442]" />
+              任せている人だけ
+            </label>
+          </div>
           <div className="grid gap-3 md:grid-cols-2">
             {shown.map((p) => (
-              <section key={p.userId} className="rounded-xl border border-[#E3DED6] bg-white p-3">
-                <div className="mb-2 flex items-center gap-2">
-                  <span aria-hidden className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#E4ECE2] text-sm font-semibold text-[#38443E]">
-                    {p.name.slice(0, 1)}
-                  </span>
+              <section key={p.userId} className="rounded-xl border border-[#E3DED6] bg-white p-3" data-assign-person>
+                <div className="mb-1 flex items-center gap-2">
+                  <span aria-hidden className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#E4ECE2] text-sm font-semibold text-[#38443E]">{p.name.slice(0, 1)}</span>
                   <Link href={`/admin/staff-members/${encodeURIComponent(p.userId)}?view=roles`} className="flex-1 font-semibold text-[#2F3A34] hover:underline">
                     {p.name}
                   </Link>
-                  <span className="text-xs text-[#5F6B64]">{p.grants.length}件</span>
+                  <button type="button" onClick={() => setAdding(adding === p.userId ? null : p.userId)} className="min-h-[40px] rounded-lg bg-[#3F5442] px-3 text-sm font-semibold text-white hover:bg-[#34463A]">
+                    ＋ 任せる
+                  </button>
                 </div>
-                {ORDER.map((k) => {
+                {p.grants.length === 0 && adding !== p.userId && <p className="py-1 text-xs text-[#8A938D]">まだ任せていることはありません</p>}
+                {KIND_ORDER.map((k) => {
                   const list = p.grants.filter((g) => g.kind === k);
                   if (list.length === 0) return null;
                   return (
                     <div key={k} className="mt-2">
-                      <p className={`mb-1 inline-block rounded-full px-2 py-0.5 text-[11px] ${KIND[k].cls}`}>{KIND[k].title}</p>
+                      <p className={`mb-1 inline-block rounded-full px-2 py-0.5 text-[11px] ${KIND_LABEL[k].cls}`}>{KIND_LABEL[k].title}</p>
                       <ul className="space-y-1">
                         {list.map((g, i) => (
-                          <li key={`${g.label}-${i}`} className="flex items-start gap-2 text-sm">
-                            <span aria-hidden className="w-5 shrink-0 text-center">
-                              {g.icon}
-                            </span>
+                          <li key={`${g.ref}-${i}`} className="flex items-start gap-2 text-sm">
+                            <span aria-hidden className="w-5 shrink-0 text-center">{g.icon}</span>
                             <span className="min-w-0 flex-1">
                               <span className="text-[#2F3A34]">{g.label}</span>
                               {g.detail && <span className="block text-xs text-[#5F6B64]">{g.detail}</span>}
                             </span>
-                            <Link href={g.href} className="shrink-0 text-xs text-[#56705A] underline underline-offset-2">
-                              変更 →
-                            </Link>
+                            {g.kind === "karte" ? (
+                              <button type="button" onClick={() => setAdding(p.userId)} className="min-h-[32px] shrink-0 rounded px-2 text-xs text-[#56705A] underline">
+                                変える
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => void post({ op: "revoke", kind: g.kind, ref: g.ref, userId: p.userId }, `${p.name}さん：「${g.label}」を${g.kind === "note" ? "済みにしました" : "外しました"}`)}
+                                className="min-h-[32px] shrink-0 rounded px-2 text-xs text-[#A9443C] hover:bg-[#FBEDEC]"
+                              >
+                                {g.kind === "note" ? "済み" : "外す"}
+                              </button>
+                            )}
                           </li>
                         ))}
                       </ul>
                     </div>
                   );
                 })}
+                {adding === p.userId && catalog && (
+                  <AddPanel
+                    person={p}
+                    catalog={catalog}
+                    staff={staffOnly.filter((s) => s.userId !== p.userId)}
+                    karteIds={karte[p.userId] ?? []}
+                    onClose={() => setAdding(null)}
+                    onPost={async (body, done) => {
+                      if (await post({ ...body, userId: p.userId }, done)) setAdding(null);
+                    }}
+                  />
+                )}
               </section>
             ))}
           </div>
         </>
-      ) : (
-        <ul className="divide-y divide-[#F1EEE8] rounded-xl border border-[#E3DED6] bg-white">
-          {byWhat.map(({ g, names }) => (
-            <li key={`${g.kind}:${g.label}`} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
-              <span aria-hidden className="w-6 text-center text-lg">
-                {g.icon}
+      )}
+    </div>
+  );
+}
+
+/** ＋ 任せる：①種類 → ②内容 */
+function AddPanel({
+  person,
+  catalog,
+  staff,
+  karteIds,
+  onClose,
+  onPost,
+}: {
+  person: PersonGrants;
+  catalog: Catalog;
+  staff: PersonGrants[];
+  karteIds: string[];
+  onClose: () => void;
+  onPost: (body: Record<string, unknown>, done: string) => Promise<void>;
+}) {
+  const [kind, setKind] = useState<GrantKind | null>(null);
+  const [text, setText] = useState("");
+  const [due, setDue] = useState("");
+  const [picked, setPicked] = useState<string[]>(karteIds);
+  const has = (k: GrantKind, ref: string) => person.grants.some((g) => g.kind === k && g.ref === ref);
+  const icons: Record<GrantKind, string> = { duty: "🧑‍💼", note: "📝", item: "🔑", karte: "🌱", access: "👁" };
+  const row = "flex w-full items-center gap-2 rounded-lg border border-[#EEEAE3] px-3 py-2 text-left text-sm hover:bg-[#FAF8F4] min-h-[44px]";
+
+  return (
+    <div className="mt-3 rounded-xl border border-[#C9D6C6] bg-[#F7F9F6] p-3" data-assign-add>
+      <div className="mb-2 flex items-center gap-2">
+        <p className="flex-1 text-sm font-semibold text-[#2F3A34]">{kind ? `② ${KIND_LABEL[kind].title}を選ぶ` : `① ${person.name}さんに、何を任せますか`}</p>
+        {kind && (
+          <button type="button" onClick={() => setKind(null)} className="min-h-[36px] rounded px-2 text-xs text-[#56705A] underline">
+            ← 種類に戻る
+          </button>
+        )}
+        <button type="button" onClick={onClose} aria-label="閉じる" className="h-9 w-9 rounded-lg text-[#5F6B64] hover:bg-[#ECE8E1]">
+          ×
+        </button>
+      </div>
+
+      {!kind && (
+        <div className="grid gap-2 sm:grid-cols-2">
+          {KIND_ORDER.map((k) => (
+            <button key={k} type="button" onClick={() => setKind(k)} className="flex min-h-[56px] items-center gap-3 rounded-lg border border-[#E3DED6] bg-white p-3 text-left hover:bg-[#FAF8F4]">
+              <span className="text-2xl" aria-hidden>{icons[k]}</span>
+              <span>
+                <span className="block text-sm font-semibold text-[#2F3A34]">{KIND_LABEL[k].title}</span>
+                <span className="block text-xs text-[#5F6B64]">{KIND_LABEL[k].desc}</span>
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium text-[#2F3A34]">{g.label}</span>
-                <span className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-[10px] ${KIND[g.kind].cls}`}>{KIND[g.kind].title}</span>
-              </span>
-              <span className="text-sm text-[#38443E]">{names.join("・")}</span>
-              <Link href={g.href} className="shrink-0 text-xs text-[#56705A] underline underline-offset-2">
-                変更 →
-              </Link>
-            </li>
+            </button>
           ))}
-        </ul>
+        </div>
+      )}
+
+      {kind === "duty" && (
+        <div className="space-y-1.5">
+          {catalog.duties.length === 0 && (
+            <p className="text-xs text-[#5F6B64]">
+              担当業務がまだありません。<Link href="/admin/role-board" className="underline">みんなの担当・役割</Link>で業務を足すと、ここで選べます。
+            </p>
+          )}
+          {catalog.duties.map((d) => (
+            <div key={d.id} className="flex items-center gap-2 rounded-lg border border-[#EEEAE3] bg-white px-3 py-1.5">
+              <span className="flex-1 text-sm text-[#2F3A34]">{d.name}</span>
+              {(["main", "sub"] as const).map((r) => (
+                <button key={r} type="button" onClick={() => void onPost({ op: "grant", kind: "duty", ref: d.id, role: r }, `${person.name}さんを「${d.name}」の${r === "main" ? "主担当" : "副担当"}にしました`)} className="min-h-[40px] rounded-lg border border-[#C9D6C6] px-3 text-xs text-[#3F5442] hover:bg-[#E4ECE2]">
+                  {r === "main" ? "主担当に" : "副担当に"}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {kind === "note" && (
+        <div className="space-y-2">
+          <input value={text} onChange={(e) => setText(e.target.value)} maxLength={120} placeholder="例：年賀状の宛名の確認、待合室の飾りつけ" aria-label="任せること" className="min-h-[44px] w-full rounded-lg border border-[#DDD6CB] bg-white px-3 text-sm" />
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="text-xs text-[#5F6B64]">
+              期限（なくてもよい）
+              <input type="date" value={due} onChange={(e) => setDue(e.target.value)} className="ml-2 min-h-[40px] rounded-lg border border-[#DDD6CB] bg-white px-2 text-sm" />
+            </label>
+            <button type="button" disabled={!text.trim()} onClick={() => void onPost({ op: "grant", kind: "note", text, due }, `${person.name}さんに「${text.trim()}」を任せました`)} className="ml-auto min-h-[44px] rounded-lg bg-[#3F5442] px-5 text-sm font-semibold text-white disabled:opacity-50">
+              任せる
+            </button>
+          </div>
+        </div>
+      )}
+
+      {kind === "item" && (
+        <div className="max-h-80 space-y-1.5 overflow-y-auto">
+          {catalog.items.map((it) => (
+            <button key={it.key} type="button" disabled={has("item", it.key)} onClick={() => void onPost({ op: "grant", kind: "item", ref: it.key }, `${person.name}さんに「${it.label}」を任せました`)} className={`${row} bg-white disabled:opacity-40`}>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[#2F3A34]">{it.label}</span>
+                <span className="block text-xs text-[#5F6B64]">できること：{it.can}</span>
+              </span>
+              <span className="shrink-0 text-xs text-[#56705A]">{has("item", it.key) ? "任せ済み" : "任せる"}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {kind === "access" && (
+        <div className="space-y-1.5">
+          {catalog.access.map((a) => (
+            <button key={a.id} type="button" disabled={has("access", a.id)} onClick={() => void onPost({ op: "grant", kind: "access", ref: a.id }, `${person.name}さんに「${a.label}」を任せました`)} className={`${row} bg-white disabled:opacity-40`}>
+              <span aria-hidden className="text-lg">{a.icon}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[#2F3A34]">{a.label}</span>
+                <span className="block text-xs text-[#5F6B64]">できること：{a.can}</span>
+              </span>
+              <span className="shrink-0 text-xs text-[#56705A]">{has("access", a.id) ? "任せ済み" : "任せる"}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {kind === "karte" && (
+        <div className="space-y-2">
+          <p className="text-xs text-[#5F6B64]">{person.name}さんが成長を支える（ポートフォリオを見られる）スタッフを選びます。面談メモ・評価・履歴書・連絡先は見られません。</p>
+          <div className="grid gap-1.5 sm:grid-cols-2">
+            {staff.map((s) => (
+              <label key={s.userId} className="flex min-h-[40px] items-center gap-2 rounded-lg border border-[#EEEAE3] bg-white px-3 text-sm">
+                <input type="checkbox" checked={picked.includes(s.userId)} onChange={(e) => setPicked(e.target.checked ? [...picked, s.userId] : picked.filter((x) => x !== s.userId))} className="h-4 w-4 accent-[#3F5442]" />
+                {s.name}
+              </label>
+            ))}
+          </div>
+          <div className="flex justify-end">
+            <button type="button" onClick={() => void onPost({ op: "set", kind: "karte", staffIds: picked }, `${person.name}さんの育成の担当を${picked.length}人にしました`)} className="min-h-[44px] rounded-lg bg-[#3F5442] px-5 text-sm font-semibold text-white">
+              {picked.length}人で決める
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );
