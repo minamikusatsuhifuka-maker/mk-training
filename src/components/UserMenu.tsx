@@ -5,6 +5,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { FontSwitcher } from "@/components/FontSwitcher";
+import { DisplaySettings } from "@/components/NavTabs";
+import { useNavTab } from "@/lib/ui-mode";
 import type { User } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { reloadTo } from "@/lib/auth-navigation";
@@ -16,12 +19,31 @@ function displayNameOf(user: User): string {
   return name || user.email || "";
 }
 
-const ROLE_LABEL = { admin: "管理者", delegate: "任された機能あり", staff: "スタッフ" } as const;
+const ROLE_LABEL = { admin: "管理者", delegate: "担当・役割あり", staff: "スタッフ" } as const;
+
+/** 準備中の項目（押せない・薄く） */
+function Soon({ icon, label }: { icon: string; label: string }) {
+  return (
+    <span className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm text-[#8A938D]" aria-disabled="true">
+      <span aria-hidden="true">{icon}</span>
+      {label}
+      <span className="ml-auto rounded-full bg-[#F3F0EA] px-1.5 text-[10px]">準備中</span>
+    </span>
+  );
+}
 
 export function UserMenu({ onNavigate }: { onNavigate?: () => void }) {
   const [user, setUser] = useState<User | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [open, setOpen] = useState(false);
+  const [, setTab] = useNavTab();
+  // 第83便: Escで閉じる
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
   const [role, setRole] = useState<"admin" | "delegate" | "staff" | null>(null);
   useEffect(() => {
     let alive = true;
@@ -98,17 +120,43 @@ export function UserMenu({ onNavigate }: { onNavigate?: () => void }) {
           ▴
         </span>
       </button>
+      {/* 第83便: 個人に関する機能・設定はここにまとめる。使い方・ヘルプはメニューの下に別に置く */}
       {open && (
-        <div className="mt-1 space-y-0.5 rounded-lg border border-border bg-white p-1 shadow-sm">
-          <Link href="/profile" onClick={onNavigate} className="flex items-center gap-2 rounded-md px-2 py-2 text-sm text-[#38443E] hover:bg-accent">
-            <span aria-hidden="true">✏️</span>マイプロフィール
+        <div className="mt-1 space-y-0.5 rounded-lg border border-border bg-white p-1 shadow-sm" role="menu">
+          <Link href="/profile" onClick={onNavigate} className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm text-[#38443E] hover:bg-accent" role="menuitem">
+            <span aria-hidden="true">✏️</span>マイプロフィール・個人設定
           </Link>
-          {(role === "admin" || role === "delegate") && (
-            <Link href="/admin" onClick={onNavigate} className="flex items-center gap-2 rounded-md px-2 py-2 text-sm text-[#38443E] hover:bg-accent">
+          <Soon icon="🏠" label="わたしの部屋" />
+          <Soon icon="⛅" label="天気・地域の設定" />
+          <details className="rounded-md">
+            <summary className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm text-[#38443E] hover:bg-accent cursor-pointer list-none">
+              <span aria-hidden="true">🎨</span>表示の設定（文字の大きさ・フォント）
+            </summary>
+            <div className="px-1 pb-1 pt-1">
+              <FontSwitcher />
+              <DisplaySettings />
+            </div>
+          </details>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setTab("fav");
+              setTimeout(() => window.dispatchEvent(new Event("portal:edit-favorites")), 80);
+              setOpen(false);
+              onNavigate?.();
+            }}
+            className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm text-[#38443E] hover:bg-accent"
+          >
+            <span aria-hidden="true">⭐</span>お気に入りの設定
+          </button>
+          <Soon icon="🔔" label="通知の設定" />
+          {role === "admin" && (
+            <Link href="/admin" onClick={onNavigate} className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm text-[#38443E] hover:bg-accent" role="menuitem">
               <span aria-hidden="true">⚙</span>管理画面へ
             </Link>
           )}
-          <button type="button" onClick={handleLogout} className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm text-[#38443E] hover:bg-accent">
+          <button type="button" role="menuitem" onClick={handleLogout} className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm text-[#38443E] hover:bg-accent">
             <span aria-hidden="true">🚪</span>ログアウト
           </button>
         </div>

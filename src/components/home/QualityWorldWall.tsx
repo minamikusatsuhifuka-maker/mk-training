@@ -57,7 +57,10 @@ function Person({
   coat = false,
   uniform = false,
   glasses = false,
+  tie = false,
 }: {
+  /** 白衣の下のネクタイ（院長） */
+  tie?: boolean;
   /** 当院のユニフォーム（紺のスクラブ・白いライン） */
   uniform?: boolean;
   glasses?: boolean;
@@ -73,6 +76,7 @@ function Person({
     <g transform={`translate(${x} ${y}) scale(${s})`}>
       {style === "long" && <path d="M-4.4 1 Q-5 8 -3.6 9 L3.6 9 Q5 8 4.4 1 Z" fill={hair} />}
       <path d="M-5.2 15 Q-5.2 7 0 7 Q5.2 7 5.2 15 Z" fill={coat ? "#FBFBF8" : uniform ? "#2F3445" : body} stroke={coat ? "#D8D2C8" : "none"} strokeWidth="0.4" />
+      {tie && <path d="M0 7.6 L-0.8 9 L0 13 L0.8 9 Z" fill="#6F86A0" />}
       {uniform && <path d="M-2 7.4 L-3.2 15 M2 7.4 L3.2 15" stroke="#F4F2EE" strokeWidth="0.55" />}
       {coat && <path d="M-1.2 7.4 L0 10 L1.2 7.4 M-2.2 8 Q-2.6 11 0 12 Q2.6 11 2.2 8" stroke="#8198AD" strokeWidth="0.5" fill="none" />}
       <circle cx="0" cy="2.6" r="3.6" fill="#F3DCCB" />
@@ -215,7 +219,7 @@ export function QualityWorldWall({ wishes, hidden = [] }: { wishes?: string[]; h
         <MiniChihuahua x={f.x + 36} y={f.y + 36} s={0.9} />
       </Frame>)}
 
-      {/* 大切な仲間（スタッフ10名＋女性医師1名） */}
+      {/* 大切な仲間（院長・女性医師・スタッフ10名の12名） */}
       {show("staff") && (<Frame id="staff">
         <rect x={st.x + 2} y={st.y + 2} width={st.w - 4} height={st.h - 4} fill="#EEF2EC" />
         {/* 第82便: 当院のユニフォーム（紺のスクラブ）・ベージュのジャケット1名・白衣の女性医師1名。写真ではなくイラスト */}
@@ -227,16 +231,18 @@ export function QualityWorldWall({ wishes, hidden = [] }: { wishes?: string[]; h
           { hair: "#3A302B", style: "pony" },
           { hair: "#2E2724", style: "short", coat: true, glasses: true },
         ].map((p, i) => (
-          <Person key={`b${i}`} x={st.x + 11 + i * 13.2} y={st.y + 15} s={0.92} hair={p.hair} style={p.style as "bob"} uniform={!p.coat} coat={p.coat} glasses={p.glasses} />
+          <Person key={`b${i}`} x={st.x + 10 + i * 12.6} y={st.y + 14} s={0.9} hair={p.hair} style={p.style as "bob"} uniform={!p.coat} coat={p.coat} glasses={p.glasses} />
         ))}
+        {/* 第83便: 院長（男性医師・白衣）を加えて12名 */}
         {[
           { hair: "#3A302B", style: "long" },
           { hair: "#2E2724", style: "bob" },
+          { hair: "#26201D", style: "short", coat: true, tie: true },
           { hair: "#4A3A33", style: "bob", body: "#D8C3A8" },
           { hair: "#2E2724", style: "pony" },
           { hair: "#3A302B", style: "bun" },
         ].map((p, i) => (
-          <Person key={`f${i}`} x={st.x + 17.6 + i * 13.2} y={st.y + 25} s={0.98} hair={p.hair} style={p.style as "bob"} body={p.body} uniform={!p.body} />
+          <Person key={`f${i}`} x={st.x + 16.3 + i * 12.6} y={st.y + 25} s={0.96} hair={p.hair} style={p.style as "bob"} body={p.body} uniform={!p.body && !p.coat} coat={p.coat} tie={p.tie} />
         ))}
       </Frame>)}
 

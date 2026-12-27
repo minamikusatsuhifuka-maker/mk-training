@@ -26,8 +26,7 @@ import { NotifyBell } from "@/components/NotifyBell";
 import { PORTAL_CATEGORIES } from "@/lib/portal-categories";
 import { FavoritesNavSection } from "@/components/FavoritesNavSection";
 import { UserMenu } from "@/components/UserMenu";
-import { FontSwitcher } from "@/components/FontSwitcher";
-import { DisplaySettings, NavTabSwitch, ShowAllMenusLink, useNavTabValue } from "@/components/NavTabs";
+import { NavTabSwitch, ShowAllMenusLink, useNavTabValue } from "@/components/NavTabs";
 import { GatedNavLink, filterNavForViewer, useGatedAccess } from "@/components/GatedNavLinks";
 import type { ResolvedCategory } from "@/lib/nav";
 import { useSidebarAccordion } from "@/lib/sidebar-accordion";
@@ -99,15 +98,6 @@ export default function AppShellInner({
                 <Link href="/guide" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 rounded-md px-2 py-2 text-sm text-[#38443E] hover:bg-accent">
                   <span aria-hidden="true">❓</span>使い方・ヘルプ
                 </Link>
-                <details>
-                  <summary className="flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-2 text-sm text-[#38443E] hover:bg-accent">
-                    <span aria-hidden="true">🎨</span>表示設定
-                  </summary>
-                  <div className="pt-1.5">
-                    <FontSwitcher />
-                    <DisplaySettings />
-                  </div>
-                </details>
               </div>
               <div className="px-3 py-2 border-t">
                 <UserMenu onNavigate={() => setMenuOpen(false)} />

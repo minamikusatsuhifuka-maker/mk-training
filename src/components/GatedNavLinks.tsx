@@ -79,7 +79,7 @@ export function GatedNavLink({
   const [look] = useUiLook();
   // 🌱 可能性ノートは、ひとりずつのページ（/staff-growth/<id>）を開いているときも光らせる（今までどおり）
   const isActive =
-    pathname === item.href || (item.key === "/staff-growth" && pathname.startsWith(`${item.href}/`));
+    pathname === item.href || pathname === `/my-roles/${item.href.slice(7)}` || (item.key === "/staff-growth" && pathname.startsWith(`${item.href}/`));
   const base =
     variant === "sidebar"
       ? "flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm transition-colors"
@@ -88,7 +88,8 @@ export function GatedNavLink({
 
   return (
     <Link
-      href={item.href}
+      // 第83便: 任された仕事は管理画面に移らず、通常の画面の中で開く
+      href={item.href.startsWith("/admin/") ? `/my-roles/${item.href.slice(7)}` : item.href}
       onClick={onNavigate}
       className={`${base} ${tone}`}
       data-gated-link={item.key}

@@ -44,6 +44,12 @@ export function FavoritesNavSection({
   }, []);
   const { keys, isDefault, save } = useNavFavorites("staff", role);
   const [editing, setEditing] = useState(false);
+  // 第83便: 名前のメニューの「お気に入りの設定」から開く
+  useEffect(() => {
+    const open = () => setEditing(true);
+    window.addEventListener("portal:edit-favorites", open);
+    return () => window.removeEventListener("portal:edit-favorites", open);
+  }, []);
   const favs = keys.map((k) => items.find((i) => i.key === k)).filter((i): i is ResolvedItem => !!i);
 
   return (

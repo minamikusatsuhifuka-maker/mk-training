@@ -49,6 +49,8 @@ export const MASTER_ITEMS: MasterItem[] = [
   { key: "/members", href: "/members", label: "👥 メンバー紹介", featureId: "page_members", categoryId: "home" },
   // 228: お知らせ・イベント（画像・ファイル・出欠）。既定OFF＝院長と検証用アカウントだけ
   { key: "/notices", href: "/notices", label: "📣 お知らせ・イベント", categoryId: "home", featureId: "notices" },
+  // 第83便: 私の担当・役割（任された仕事・育成の担当・タスクを一か所に。管理画面に移らずに開く）
+  { key: "/my-roles", href: "/my-roles", label: "🧑‍💼 私の担当・役割", categoryId: "home" },
   // オンボーディングチェックリスト（指示書113。スタッフ向け表示名はやわらかく「はじめてガイド」）
   { key: "/onboarding", href: "/onboarding", label: "✅ はじめてガイド", categoryId: "home", featureId: "onboarding" },
   // 自己評価シート（指示書111・private_store 基盤・本人と院長のみ）

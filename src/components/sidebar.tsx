@@ -12,8 +12,7 @@ import { useResolvedNav } from "@/lib/use-nav";
 import { UserMenu } from "@/components/UserMenu";
 import { useUnreadCount } from "@/components/NotifyBell";
 import { FavoritesNavSection } from "@/components/FavoritesNavSection";
-import { FontSwitcher } from "@/components/FontSwitcher";
-import { DisplaySettings, NavTabSwitch, ShowAllMenusLink, useNavTabValue } from "@/components/NavTabs";
+import { NavTabSwitch, ShowAllMenusLink, useNavTabValue } from "@/components/NavTabs";
 import { GatedNavLink, filterNavForViewer, useGatedAccess } from "@/components/GatedNavLinks";
 import { useSidebarAccordion } from "@/lib/sidebar-accordion";
 /**
@@ -217,7 +216,7 @@ export function Sidebar() {
               {/* 任された人にだけ出る項目（グループに置かれていないもの） */}
               {gatedBottom.length > 0 && (
                 <div className="pt-2">
-                  <p className="px-2 pb-1 text-[11px] font-semibold text-[#5F6B64]">任されている機能</p>
+                  <Link href="/my-roles" className="block px-2 pb-1 text-[11px] font-semibold text-[#5F6B64] hover:underline">🧑‍💼 私の担当・役割</Link>
                   {gatedBottom.map((g) => (
                     <GatedNavLink key={g.key} item={g} badge={gatedAccess[g.key]?.badge} variant="sidebar" />
                   ))}
@@ -228,21 +227,12 @@ export function Sidebar() {
         </nav>
       </ScrollArea>
 
-      {/* 下：使い方・ヘルプ／表示設定／ログイン中の名前・役割 */}
+      {/* 下：使い方・ヘルプ／ログイン中の名前・役割（押すと個人の設定） */}
       <Separator />
       <div className="space-y-0.5 px-3 py-2">
         <Link href="/guide" className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-[#38443E] hover:bg-[#F3F1EC]">
           <span aria-hidden="true">❓</span>使い方・ヘルプ
         </Link>
-        <details>
-          <summary className="flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-[#38443E] hover:bg-[#F3F1EC]">
-            <span aria-hidden="true">🎨</span>表示設定
-          </summary>
-          <div className="pt-1.5">
-            <FontSwitcher />
-            <DisplaySettings />
-          </div>
-        </details>
       </div>
       <Separator />
       <div className="px-3 py-2">
