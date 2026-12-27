@@ -88,17 +88,18 @@ function LoginForm() {
     // 第37便: PCは左に表紙（写真・当番マスコット）、右にログイン。スマホは表紙が上
     // 第78便: PCは左（約62%）がチワワの暮らしの景色だけ、右（約38%）に名称・理念・日付・天気・ひとこと・ログイン。
     // スマホは景色を小さく上に、その下にログイン（ログインしやすさを優先）→ 情報
-    <div className="min-h-screen flex flex-col md:flex-row bg-[#F7F5F0]">
-      <div className="h-[28vh] min-h-[180px] md:sticky md:top-0 md:h-screen md:w-[62%] lg:w-[64%]">
+    // 第96便: 横向き（タブレット・PC・横にしたスマホ）は左に部屋・右にログイン。縦向きは上にコンパクトな部屋・下にログイン
+    <div className="min-h-screen flex flex-col sm:landscape:flex-row bg-[#F7F5F0]">
+      <div className="h-[28vh] min-h-[180px] md:portrait:h-[34vh] sm:landscape:sticky sm:landscape:top-0 sm:landscape:h-screen sm:landscape:w-[56%] lg:landscape:w-[64%]">
         <LoginCover />
       </div>
-      <div className="flex flex-1 flex-col items-center justify-center gap-5 px-5 py-6 md:px-8">
-      <div className="hidden w-full max-w-sm md:block">
+      <div className="flex flex-1 flex-col items-center justify-center gap-5 px-5 py-6 sm:landscape:px-8">
+      <div className="hidden w-full max-w-sm md:block sm:landscape:block">
         <LoginInfo />
       </div>
       <div className="w-full max-w-sm bg-white border border-[#E3DED6] rounded-2xl p-5 space-y-4 shadow-sm">
         <div>
-          <h1 className="text-[15px] font-bold text-[#38443E] md:hidden">南草津皮フ科 <span className="tracking-widest">STAFF PORTAL</span></h1>
+          <h1 className="text-[15px] font-bold text-[#38443E] md:hidden sm:landscape:hidden">南草津皮フ科 <span className="tracking-widest">STAFF PORTAL</span></h1>
           <p className="text-sm font-semibold text-[#38443E]">ログイン</p>
         </div>
 

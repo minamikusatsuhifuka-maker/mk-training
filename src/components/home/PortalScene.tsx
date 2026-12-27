@@ -53,8 +53,7 @@ export function SceneStage({ scene, level, tree = true, wall = null, children }:
   return (
     <div className="absolute inset-0 overflow-hidden" style={{ containerType: "size", background: `linear-gradient(${top} 50%, ${bottom} 50%)` }}>
       <div
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
-        style={{ width: "min(100cqw, calc(100cqh * 400 / 260))", aspectRatio: "400 / 260" }}
+        className="scene-fit absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
       >
         <PortalSceneBg scene={scene} level={level} tree={tree} wall={wall} />
         {children}

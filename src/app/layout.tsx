@@ -16,6 +16,7 @@ import { TerminalIdleLogout } from "@/components/TerminalIdleLogout";
 import { FetchCacheInstaller } from "@/components/FetchCacheInstaller";
 import { FontRestore } from "@/components/FontRestore";
 import { fontInitScript } from "@/lib/font-pref";
+import { LEGACY_BROWSER_SCRIPT } from "@/lib/legacy-browser";
 import "./globals.css";
 
 // 139: おすすめフォント3種（切替は FontSwitcher）。271: 文字の大きさ・院長の既定・アカウントに残す（lib/font-pref.ts）。
@@ -113,6 +114,8 @@ export default function RootLayout({
     >
       <body className="min-h-full">
         <script dangerouslySetInnerHTML={{ __html: FONT_INIT_SCRIPT }} />
+        {/* 第96便: 古いブラウザなら「更新してください」を下に出す（院内の古い Android タブレット対策） */}
+        <script dangerouslySetInnerHTML={{ __html: LEGACY_BROWSER_SCRIPT }} />
         <FontRestore families={FONT_FAMILIES} />
         <AuthProvider>
           {/* 192 D: 院内端末（鍵あり・スイッチON）だけ、無操作で自動ログアウト。それ以外は何もしない */}

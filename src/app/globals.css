@@ -639,3 +639,14 @@ g.pd-sniff { animation: pdFloat 1.2s ease-out infinite; }
   0%, 100% { translate: 0 0; }
   45% { translate: 0 -12%; }
 }
+
+/* 第96便: 景色の舞台の大きさ。コンテナクエリ（cqw/cqh）が使えない古いブラウザでは、横幅いっぱい・縦横比で表示 */
+.scene-fit {
+  width: 100%;
+  aspect-ratio: 400 / 260;
+}
+@supports (container-type: size) {
+  .scene-fit {
+    width: min(100cqw, calc(100cqh * 400 / 260));
+  }
+}
