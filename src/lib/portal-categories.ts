@@ -56,7 +56,7 @@ export const PORTAL_CATEGORIES: { id: string; icon: string; name: string; desc: 
     name: "A.I.R.通信",
     desc: "毎朝の新着",
     tone: "bg-[#F1EFF4] border-[#D6D0DE]",
-    entries: [{ soon: "A.I.R.通信（毎朝8時・全スタッフ／院長／医師／幹部）" }, { soon: "過去の記事" }],
+    entries: ["/air-news"],
   },
   {
     id: "learn",

@@ -90,7 +90,7 @@ export const DEFAULT_ADMIN_MENU_GROUPS: readonly AdminMenuGroup[] = [
   },
   { id: "g-portal", label: "📣 お知らせ・スタッフの画面", items: ["portal", "notice-attendance", "nav", "publish", "font-default"] },
   { id: "g-work", label: "🗓 予定・業務", items: ["task-categories", "operations", "x:doc-tasks", "x:doc-tasks-settings", "priority-matrix"] },
-  { id: "g-info", label: "📜 情報・格言・院内知識", items: ["quote-of-day", "knowledge-system", "ai-background", "knowledge"] },
+  { id: "g-info", label: "📜 情報・格言・院内知識", items: ["air-news", "quote-of-day", "knowledge-system", "ai-background", "knowledge"] },
   {
     id: "g-learning",
     label: "📚 研修の中身",

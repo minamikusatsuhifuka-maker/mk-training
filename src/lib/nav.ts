@@ -51,6 +51,8 @@ export const MASTER_ITEMS: MasterItem[] = [
   { key: "/notices", href: "/notices", label: "📣 お知らせ・イベント", categoryId: "home", featureId: "notices" },
   // 第83便: 私の担当・役割（任された仕事・育成の担当・タスクを一か所に。管理画面に移らずに開く）
   { key: "/my-roles", href: "/my-roles", label: "🧑‍💼 私の担当・役割", categoryId: "home" },
+  // 第89便: 📰 A.I.R.通信（毎朝8時・AIの要約と当院との関連・全員に共通の内容）
+  { key: "/air-news", href: "/air-news", label: "📰 A.I.R.通信", categoryId: "research" },
   // 第87便: ✨ AIアシスタント（どのカテゴリーからでも使う共通の業務支援）
   { key: "/assistant", href: "/assistant", label: "✨ AIアシスタント", categoryId: "home" },
   // 第84便: みんなの担当・役割（誰が何を担当しているか・相談先）

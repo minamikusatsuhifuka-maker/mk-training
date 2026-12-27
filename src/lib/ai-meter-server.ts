@@ -5,6 +5,8 @@
 import type { User } from "@supabase/supabase-js";
 import { serverGetContentRow, serverPutContentRow } from "@/lib/content-store-server";
 import { isAdminUser } from "@/lib/admin-role";
+import { createSupabaseAdminClient } from "@/lib/supabase-admin";
+import { isMailConfigured, portalOrigin, sendPortalMail } from "@/lib/mail-send";
 import { AI_BUDGET_KEY, aiMeterKey, costYen, emptyRow, normalizeBudget, type AiBudgetSettings, type AiFeatureKey, type AiMeter } from "@/lib/ai-budget";
 
 export const thisYm = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" }).slice(0, 7);
@@ -32,7 +34,18 @@ export async function recordAiUsage(feature: string, usage: { inTok: number; out
     });
     m.total = add(m.total);
     m.byFeature[feature] = add({ ...emptyRow(), ...(m.byFeature[feature] ?? {}) });
+    // 予算の○％・100％を超えたら、管理者にメールで知らせる（月に1回ずつ）
+    const pct = b.monthlyBudgetYen > 0 ? (m.total.yen / b.monthlyBudgetYen) * 100 : 0;
+    let notify: "warn" | "limit" | null = null;
+    if (pct >= 100 && !m.limitNotifiedAt) {
+      m.limitNotifiedAt = new Date().toISOString();
+      notify = "limit";
+    } else if (pct >= b.warnPercent && !m.warnedAt) {
+      m.warnedAt = new Date().toISOString();
+      notify = "warn";
+    }
     await serverPutContentRow(aiMeterKey(thisYm()), "admin", m);
+    if (notify) await notifyAdmins(notify, m.total.yen, b);
   } catch {
     /* 記録できなくても止めない */
   }
@@ -65,4 +78,21 @@ export async function aiFeatureBlocked(feature: AiFeatureKey, user: User | null)
 export async function aiAllStopped(): Promise<boolean> {
   const [b, m] = await Promise.all([loadBudget(), loadMeter()]);
   return b.stopAllAtLimit && m.total.yen >= b.monthlyBudgetYen;
+}
+
+/** 管理者（院長・事務長）にメールで知らせる。メールの設定が無ければ何もしない（管理画面には表示される） */
+async function notifyAdmins(kind: "warn" | "limit", yen: number, b: AiBudgetSettings) {
+  if (!isMailConfigured()) return;
+  try {
+    const admin = createSupabaseAdminClient();
+    const { data } = await admin.auth.admin.listUsers({ perPage: 200 });
+    const to = (data?.users ?? []).filter((u) => isAdminUser(u) && u.email).map((u) => u.email as string);
+    const subject = kind === "limit" ? "【STAFF PORTAL】AIの今月の予算に達しました" : `【STAFF PORTAL】AIの利用が今月の予算の${b.warnPercent}%を超えました`;
+    const text = `今月のAIの利用（概算）：${Math.round(yen).toLocaleString("ja-JP")}円 ／ 予算 ${b.monthlyBudgetYen.toLocaleString("ja-JP")}円\n${
+      kind === "limit" ? "AIアシスタントとA.I.R.通信は、来月まで自動で止まっています。" : "このまま使うと予算に近づきます。"
+    }\n\n管理画面「✨ AIの管理」：${portalOrigin()}/admin/ai-hub`;
+    for (const t of to) await sendPortalMail(t, subject, text);
+  } catch {
+    /* 知らせられなくても止めない */
+  }
 }

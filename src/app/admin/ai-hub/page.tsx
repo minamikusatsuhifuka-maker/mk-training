@@ -59,6 +59,7 @@ export default function AdminAiHubPage() {
             <p className="mt-1 text-sm">
               概算 <b>{yen(now.total.yen)}</b> ／ 予算 {yen(b.monthlyBudgetYen)}（{Math.round(pct)}%）・{now.total.calls}回・エラー {now.total.errors}回
             </p>
+            <p className="mt-1 text-xs text-[#5F6B64]">予算の{b.warnPercent}%と100%を超えたときは、院長・事務長にメールでも知らせます（月に1回ずつ）。</p>
             {pct >= b.warnPercent && pct < 100 && <p className="mt-1 rounded-md bg-[#FBF1E0] px-2 py-1 text-sm text-[#7A5418]">予算の{b.warnPercent}%を超えました</p>}
             {pct >= 100 && <p className="mt-1 rounded-md bg-[#FBEDEC] px-2 py-1 text-sm text-[#A9443C]">予算に達しました。新しいAI機能は来月まで止まっています{b.stopAllAtLimit ? "（既存のAI機能も止めています）" : ""}</p>}
             <table className="mt-2 w-full text-sm">
@@ -101,7 +102,7 @@ export default function AdminAiHubPage() {
               <div key={k} className="flex flex-wrap items-center gap-3 rounded-xl border border-[#EFEAE2] p-2 text-sm">
                 <span className="min-w-[12rem] flex-1 font-medium">{FEATURE_LABEL[k]}</span>
                 <label className="flex items-center gap-1">
-                  <input type="checkbox" checked={f.enabled} onChange={(e) => setF({ enabled: e.target.checked })} disabled={k === "air-news"} />
+                  <input type="checkbox" checked={f.enabled} onChange={(e) => setF({ enabled: e.target.checked })} />
                   開始する
                 </label>
                 <select value={f.audience} onChange={(e) => setF({ audience: e.target.value as "admins" | "all" })} className="rounded-md border border-[#DDD6CB] px-2 py-1 text-xs">
@@ -112,7 +113,11 @@ export default function AdminAiHubPage() {
                   月の上限
                   <input type="number" min={0} step={100} value={f.monthlyLimitYen} onChange={(e) => setF({ monthlyLimitYen: Number(e.target.value) })} className="w-24 rounded-md border border-[#DDD6CB] px-2 py-1" />円
                 </label>
-                {k === "air-news" && <span className="text-xs text-[#8A6420]">準備中（作り終えたら開始できます）</span>}
+                {k === "air-news" && (
+                  <Link href="/admin/air-news" className="text-xs underline">
+                    情報源・配信の管理
+                  </Link>
+                )}
               </div>
             );
           })}
@@ -141,6 +146,19 @@ export default function AdminAiHubPage() {
           <label>
             為替（1ドル＝円）
             <input type="number" min={50} max={500} value={b.yenPerUsd} onChange={(e) => setB({ yenPerUsd: Number(e.target.value) })} className="mt-0.5 w-full rounded-md border border-[#DDD6CB] px-2 py-1" />
+          </label>
+          <label className="sm:col-span-2">
+            クリニック全体の実際の請求額（AI院長など、ほかのアプリも含む。Googleの請求画面の金額を月ごとに入れる）
+            <span className="mt-1 flex flex-wrap gap-2">
+              {[v.meter[1].month, v.meter[0].month].map((m) => (
+                <span key={m} className="inline-flex items-center gap-1 text-xs">
+                  {m}
+                  <input type="number" min={0} step={10} value={b.billed[m] ?? ""} onChange={(e) => setB({ billed: { ...b.billed, [m]: Number(e.target.value) } })} className="w-28 rounded-md border border-[#DDD6CB] px-2 py-1" placeholder="円" />
+                  円
+                  {b.billed[m] !== undefined && <span className="text-[#5F6B64]">（ポータル分の概算 {yen(v.meter.find((x) => x.month === m)?.total.yen ?? 0)}）</span>}
+                </span>
+              ))}
+            </span>
           </label>
           <label className="flex items-center gap-2 sm:col-span-2">
             <input type="checkbox" checked={b.stopAllAtLimit} onChange={(e) => setB({ stopAllAtLimit: e.target.checked })} />

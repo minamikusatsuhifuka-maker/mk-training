@@ -128,7 +128,7 @@ const SERVER_ONLY_KEYS = new Set<string>([
 // lib/survey-history-server.ts と /api/profile/survey（本人）・育成カルテ（管理者・公開分のみ）だけ。
 // 277: 院長は欲求サーベイの資料とデータを見る（スイッチ・文・確認の記録）。読み書きは needs-director-view-server.ts だけ
 // 第88便: ai_meter_YYYY-MM（AIの利用の記録）もサーバー専用
-const SERVER_ONLY_PREFIXES = ["survey_history:", "needs_director_ack:", "ai_meter_", "ai_assistant_usage_"];
+const SERVER_ONLY_PREFIXES = ["survey_history:", "needs_director_ack:", "ai_meter_", "ai_assistant_usage_", "air_news_"];
 
 export function isServerOnlyContentKey(key: string): boolean {
   return SERVER_ONLY_KEYS.has(key) || SERVER_ONLY_PREFIXES.some((p) => key.startsWith(p));

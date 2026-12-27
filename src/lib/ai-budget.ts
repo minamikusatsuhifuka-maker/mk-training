@@ -15,6 +15,8 @@ export type AiBudgetSettings = {
   usdOutPerM: number;
   yenPerUsd: number;
   features: Record<AiFeatureKey, AiFeatureSetting>;
+  /** クリニック全体（AI院長などほかのアプリも含む）の実際の請求額を、月ごとに手で入れる（Googleの請求画面の金額） */
+  billed: Record<string, number>;
   updatedAt?: string;
   updatedBy?: string;
 };
@@ -36,6 +38,7 @@ export const DEFAULT_BUDGET: AiBudgetSettings = {
     assistant: { enabled: false, audience: "admins", monthlyLimitYen: 3000 },
     "air-news": { enabled: false, audience: "all", monthlyLimitYen: 1000 },
   },
+  billed: {},
 };
 
 const num = (v: unknown, d: number, min: number, max: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d);
@@ -56,13 +59,16 @@ export function normalizeBudget(raw: unknown): AiBudgetSettings {
     usdOutPerM: num(r.usdOutPerM, DEFAULT_BUDGET.usdOutPerM, 0, 1000),
     yenPerUsd: num(r.yenPerUsd, DEFAULT_BUDGET.yenPerUsd, 50, 500),
     features: { assistant: feat("assistant"), "air-news": feat("air-news") },
+    billed: Object.fromEntries(
+      Object.entries((r.billed ?? {}) as Record<string, unknown>).filter(([k, v]) => /^\d{4}-\d{2}$/.test(k) && typeof v === "number" && v >= 0).slice(-24)
+    ) as Record<string, number>,
     updatedAt: r.updatedAt,
     updatedBy: r.updatedBy,
   };
 }
 
 export type MeterRow = { calls: number; errors: number; inTok: number; outTok: number; yen: number; helpful?: number; minutesSaved?: number };
-export type AiMeter = { total: MeterRow; byFeature: Record<string, MeterRow>; warnedAt?: string };
+export type AiMeter = { total: MeterRow; byFeature: Record<string, MeterRow>; warnedAt?: string; limitNotifiedAt?: string };
 export const emptyRow = (): MeterRow => ({ calls: 0, errors: 0, inTok: 0, outTok: 0, yen: 0, helpful: 0, minutesSaved: 0 });
 
 export function costYen(b: Pick<AiBudgetSettings, "usdInPerM" | "usdOutPerM" | "yenPerUsd">, inTok: number, outTok: number): number {
