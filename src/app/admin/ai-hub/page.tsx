@@ -6,13 +6,15 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { AiAssistantSettings, AiTemplate } from "@/lib/ai-assistant";
+import { FEATURE_LABEL, costYen, type AiBudgetSettings, type AiFeatureKey, type AiMeter } from "@/lib/ai-budget";
 
-type View = { settings: AiAssistantSettings; usage: { month: string; calls: number; errors: number }[]; provider: string };
+type View = { settings: AiAssistantSettings; budget: AiBudgetSettings; meter: (AiMeter & { month: string })[]; provider: string; model: string };
+const yen = (n: number) => `${Math.round(n).toLocaleString("ja-JP")}円`;
 
 const FEATURES: { name: string; where: string }[] = [
   { name: "🤖 AI院長（院長の知識・考え方・院内方針）", where: "別のアプリ（そのまま）" },
   { name: "🤖 医療・研修AI（薬剤・年齢制限・レセプト）", where: "スタッフ画面 /ai-chat" },
-  { name: "✨ AIアシスタント（日常業務の支援）", where: "スタッフ画面 /assistant（このページで使う／使わないを決める）" },
+  { name: "✨ AIアシスタント（日常業務の支援）", where: "スタッフ画面 /assistant（このページで開始・対象者・上限を決める）" },
   { name: "📝 文章を整える・タスクを読み取る・資料の取り込み", where: "各画面の「AIで整える」など" },
   { name: "🌱 可能性ノート・1on1の書き起こし・学びの下書き", where: "人材育成の画面" },
   { name: "📇 名刺・はがきの読み取り", where: "関係先の名簿・スタッフ連絡先" },
@@ -30,11 +32,13 @@ export default function AdminAiHubPage() {
   }, []);
   if (!v) return <p className="p-6 text-sm text-[#4A5650]">{msg || "読み込み中…"}</p>;
   const s = v.settings;
+  const b = v.budget;
   const set = (p: Partial<AiAssistantSettings>) => setV({ ...v, settings: { ...s, ...p } });
+  const setB = (p: Partial<AiBudgetSettings>) => setV({ ...v, budget: { ...b, ...p } });
   const setT = (i: number, p: Partial<AiTemplate>) => set({ templates: s.templates.map((t, k) => (k === i ? { ...t, ...p } : t)) });
   const save = async () => {
     setMsg("");
-    const r = await fetch("/api/admin/ai-assistant", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ settings: s }) }).catch(() => null);
+    const r = await fetch("/api/admin/ai-assistant", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ settings: s, budget: b }) }).catch(() => null);
     setMsg(r?.ok ? "保存しました" : "保存できませんでした");
   };
   const card = "rounded-2xl border border-[#E3DED6] bg-white p-4";
@@ -42,38 +46,110 @@ export default function AdminAiHubPage() {
     <div className="mx-auto max-w-3xl space-y-4 p-4 md:p-6">
       <h1 className="text-lg font-bold text-[#2F3A34]">✨ AIの管理</h1>
 
+      {/* 第88便: 費用管理（予算・上限・機能ごとの開始／停止・利用対象者）。判定はサーバー側 */}
+      {(() => {
+        const now = v.meter[0];
+        const pct = b.monthlyBudgetYen > 0 ? (now.total.yen / b.monthlyBudgetYen) * 100 : 0;
+        return (
+          <section className={card}>
+            <h2 className="text-sm font-semibold">今月のAIの利用（{now.month}）</h2>
+            <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-[#EFEAE2]" aria-label={`予算の${Math.round(pct)}%`}>
+              <div className={`h-full ${pct >= 100 ? "bg-[#B8423A]" : pct >= b.warnPercent ? "bg-[#D08C2E]" : "bg-[#56705A]"}`} style={{ width: `${Math.min(100, pct)}%` }} />
+            </div>
+            <p className="mt-1 text-sm">
+              概算 <b>{yen(now.total.yen)}</b> ／ 予算 {yen(b.monthlyBudgetYen)}（{Math.round(pct)}%）・{now.total.calls}回・エラー {now.total.errors}回
+            </p>
+            {pct >= b.warnPercent && pct < 100 && <p className="mt-1 rounded-md bg-[#FBF1E0] px-2 py-1 text-sm text-[#7A5418]">予算の{b.warnPercent}%を超えました</p>}
+            {pct >= 100 && <p className="mt-1 rounded-md bg-[#FBEDEC] px-2 py-1 text-sm text-[#A9443C]">予算に達しました。新しいAI機能は来月まで止まっています{b.stopAllAtLimit ? "（既存のAI機能も止めています）" : ""}</p>}
+            <table className="mt-2 w-full text-sm">
+              <thead>
+                <tr className="text-left text-xs text-[#5F6B64]">
+                  <th className="py-1">機能</th>
+                  <th>回数</th>
+                  <th>概算</th>
+                  <th>役に立った・減った時間</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(now.byFeature).map(([k, r]) => (
+                  <tr key={k} className="border-t border-[#EFEAE2]">
+                    <td className="py-1.5">{FEATURE_LABEL[k as AiFeatureKey] ?? FEATURE_LABEL.other}</td>
+                    <td>
+                      {r.calls}
+                      {r.errors > 0 && <span className="ml-1 text-xs text-[#A9443C]">（エラー{r.errors}）</span>}
+                    </td>
+                    <td>{yen(r.yen)}</td>
+                    <td>{r.helpful ? `${r.helpful}回・約${Math.round((r.minutesSaved ?? 0) / 60 * 10) / 10}時間` : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-1 text-xs text-[#5F6B64]">
+              先月（{v.meter[1].month}）：概算 {yen(v.meter[1].total.yen)}・{v.meter[1].total.calls}回。金額はトークン数×単価の目安です（正確な請求は Google AI Studio の請求画面で）。だれが何を聞いたかは記録しません。
+            </p>
+          </section>
+        );
+      })()}
+
       <section className={card}>
-        <h2 className="text-sm font-semibold">AIアシスタント（スタッフの日常業務の支援）</h2>
-        <label className="mt-2 flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={s.enabled} onChange={(e) => set({ enabled: e.target.checked })} />
-          スタッフが使えるようにする
-        </label>
-        <p className="mt-1 text-xs text-[#5F6B64]">
-          使うたびにAI（いまの種類：{v.provider === "claude" ? "Claude" : "Gemini"}）の利用料がかかります。いまは「使わない」が既定です。使い始める前に費用をご確認ください。
-        </p>
+        <h2 className="text-sm font-semibold">機能ごとの開始・停止・利用対象者・上限</h2>
+        <div className="mt-2 space-y-2">
+          {(Object.keys(b.features) as AiFeatureKey[]).map((k) => {
+            const f = b.features[k];
+            const setF = (p: Partial<typeof f>) => setB({ features: { ...b.features, [k]: { ...f, ...p } } });
+            return (
+              <div key={k} className="flex flex-wrap items-center gap-3 rounded-xl border border-[#EFEAE2] p-2 text-sm">
+                <span className="min-w-[12rem] flex-1 font-medium">{FEATURE_LABEL[k]}</span>
+                <label className="flex items-center gap-1">
+                  <input type="checkbox" checked={f.enabled} onChange={(e) => setF({ enabled: e.target.checked })} disabled={k === "air-news"} />
+                  開始する
+                </label>
+                <select value={f.audience} onChange={(e) => setF({ audience: e.target.value as "admins" | "all" })} className="rounded-md border border-[#DDD6CB] px-2 py-1 text-xs">
+                  <option value="admins">院長・事務長だけ（試験運用）</option>
+                  <option value="all">全スタッフ</option>
+                </select>
+                <label className="flex items-center gap-1 text-xs">
+                  月の上限
+                  <input type="number" min={0} step={100} value={f.monthlyLimitYen} onChange={(e) => setF({ monthlyLimitYen: Number(e.target.value) })} className="w-24 rounded-md border border-[#DDD6CB] px-2 py-1" />円
+                </label>
+                {k === "air-news" && <span className="text-xs text-[#8A6420]">準備中（作り終えたら開始できます）</span>}
+              </div>
+            );
+          })}
+        </div>
       </section>
 
       <section className={card}>
-        <h2 className="text-sm font-semibold">利用状況（回数だけを数えています。だれが何を聞いたかは保存しません）</h2>
-        <table className="mt-2 w-full text-sm">
-          <thead>
-            <tr className="text-left text-xs text-[#5F6B64]">
-              <th className="py-1">月</th>
-              <th>使われた回数</th>
-              <th>エラー</th>
-            </tr>
-          </thead>
-          <tbody>
-            {v.usage.map((u) => (
-              <tr key={u.month} className="border-t border-[#EFEAE2]">
-                <td className="py-1.5">{u.month}</td>
-                <td>{u.calls}</td>
-                <td className={u.errors > 0 ? "text-[#A9443C]" : ""}>{u.errors}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="mt-1 text-xs text-[#5F6B64]">金額の正確な確認は、AIの契約先の管理画面で行います（ここでは回数の目安だけ）。</p>
+        <h2 className="text-sm font-semibold">AI全体の予算と料金の単価</h2>
+        <div className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
+          <label>
+            月の予算（円）
+            <input type="number" min={0} step={500} value={b.monthlyBudgetYen} onChange={(e) => setB({ monthlyBudgetYen: Number(e.target.value) })} className="mt-0.5 w-full rounded-md border border-[#DDD6CB] px-2 py-1" />
+          </label>
+          <label>
+            知らせる割合（%）
+            <input type="number" min={10} max={100} value={b.warnPercent} onChange={(e) => setB({ warnPercent: Number(e.target.value) })} className="mt-0.5 w-full rounded-md border border-[#DDD6CB] px-2 py-1" />
+          </label>
+          <label>
+            入力 100万トークンあたり（ドル）
+            <input type="number" min={0} step={0.05} value={b.usdInPerM} onChange={(e) => setB({ usdInPerM: Number(e.target.value) })} className="mt-0.5 w-full rounded-md border border-[#DDD6CB] px-2 py-1" />
+          </label>
+          <label>
+            出力 100万トークンあたり（ドル・思考を含む）
+            <input type="number" min={0} step={0.05} value={b.usdOutPerM} onChange={(e) => setB({ usdOutPerM: Number(e.target.value) })} className="mt-0.5 w-full rounded-md border border-[#DDD6CB] px-2 py-1" />
+          </label>
+          <label>
+            為替（1ドル＝円）
+            <input type="number" min={50} max={500} value={b.yenPerUsd} onChange={(e) => setB({ yenPerUsd: Number(e.target.value) })} className="mt-0.5 w-full rounded-md border border-[#DDD6CB] px-2 py-1" />
+          </label>
+          <label className="flex items-center gap-2 sm:col-span-2">
+            <input type="checkbox" checked={b.stopAllAtLimit} onChange={(e) => setB({ stopAllAtLimit: e.target.checked })} />
+            予算に達したら、これまでのAI機能（医療・研修AIなど）も止める
+          </label>
+        </div>
+        <p className="mt-1 text-xs text-[#5F6B64]">
+          いまのAI：{v.provider === "claude" ? "Claude" : "Gemini"}（{v.model}）。単価の既定は Gemini 3.8 Flash の 2027年1月からの標準料金（入力 $1.50・出力 $7.50）。1回の目安：AIアシスタント 約{yen(costYen(b, 4000, 1300))}。
+        </p>
       </section>
 
       <section className={card}>
@@ -131,7 +207,8 @@ export default function AdminAiHubPage() {
           <li>AIアシスタントは、電話番号・メール・長い番号（患者番号など）・生年月日・患者さんの診療情報らしい文が入っていると、送らずに置き換えをお願いします</li>
           <li>医療の判断はしません（医療・研修AIで情報源を確かめ、最終的には医師へ）</li>
           <li>メール・Chatworkの文章は下書きだけ。送るのは本人が確かめてから</li>
-          <li>だれが何を聞いたかは保存しません（回数だけ）</li>
+          <li>だれが何を聞いたかは保存しません（回数・金額の目安・役に立った回数だけ）</li>
+          <li>AIアシスタントが参照するのは理念・背景情報だけ。スタッフの記録・面談・連絡先・患者さんの情報は渡しません</li>
         </ul>
       </section>
 
@@ -140,7 +217,7 @@ export default function AdminAiHubPage() {
         <ul className="mt-1 space-y-1 text-sm">
           <li>Gmail・Chatwork・Googleカレンダー／Drive：<span className="text-[#8A6420]">未接続</span>（接続の前に、権限・費用・安全性をご相談）</li>
           <li>毎朝8時（日本時間）の定期実行：書類進捗・事前アンケート・お知らせの通知（動いています）／A.I.R.通信：準備中</li>
-          <li>AIの回答へのフィードバック（👍👎）：準備中</li>
+          <li>AIの回答へのフィードバック：AIアシスタントの「役に立った・減った時間」を数えています</li>
         </ul>
       </section>
 

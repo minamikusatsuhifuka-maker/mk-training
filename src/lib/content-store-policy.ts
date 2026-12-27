@@ -102,6 +102,8 @@ const ADMIN_ONLY_CONTENT_KEYS = new Set<string>([
 // 読み書きは lib/menu-access-server.ts（service-role）と、それを使う管理者専用APIだけ。
 const SERVER_ONLY_KEYS = new Set<string>([
   "menu_access",
+  // 第88便: AIの予算・上限の設定（読み書きは /api/admin/ai-assistant とサーバーの判定だけ）
+  "ai_budget_settings",
   // 第84便: みんなの担当・役割（公開範囲「管理者だけ」の下書きを含むため。読むのは /api/role-board、書くのは /api/admin/role-board）
   "role_board",
   // 第37便: ごあいさつ・贈り物名簿（取引先の住所・電話。読み書きは /api/admin/gifts＝院長と任された人だけ）
@@ -125,7 +127,8 @@ const SERVER_ONLY_KEYS = new Set<string>([
 // survey_history:<userId> はサーベイの履歴（本人の過去の結果・画像）。読み書きは
 // lib/survey-history-server.ts と /api/profile/survey（本人）・育成カルテ（管理者・公開分のみ）だけ。
 // 277: 院長は欲求サーベイの資料とデータを見る（スイッチ・文・確認の記録）。読み書きは needs-director-view-server.ts だけ
-const SERVER_ONLY_PREFIXES = ["survey_history:", "needs_director_ack:"];
+// 第88便: ai_meter_YYYY-MM（AIの利用の記録）もサーバー専用
+const SERVER_ONLY_PREFIXES = ["survey_history:", "needs_director_ack:", "ai_meter_", "ai_assistant_usage_"];
 
 export function isServerOnlyContentKey(key: string): boolean {
   return SERVER_ONLY_KEYS.has(key) || SERVER_ONLY_PREFIXES.some((p) => key.startsWith(p));

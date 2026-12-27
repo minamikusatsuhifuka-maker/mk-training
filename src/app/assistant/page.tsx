@@ -10,7 +10,12 @@ import { PURPOSES, findPersonalInfo, type AiTemplate } from "@/lib/ai-assistant"
 type Msg = { role: "user" | "assistant"; content: string };
 
 export default function AssistantPage() {
-  const [conf, setConf] = useState<{ enabled: boolean; templates: AiTemplate[] } | null>(null);
+  const [conf, setConf] = useState<{ enabled: boolean; reason?: string | null; templates: AiTemplate[] } | null>(null);
+  const [thanked, setThanked] = useState<Set<number>>(new Set());
+  const feedback = (i: number, minutes: number) => {
+    setThanked(new Set([...thanked, i]));
+    void fetch("/api/assistant/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ minutes }) }).catch(() => {});
+  };
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -19,7 +24,7 @@ export default function AssistantPage() {
   useEffect(() => {
     fetch("/api/assistant", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j: { enabled?: boolean; templates?: AiTemplate[] } | null) => setConf({ enabled: !!j?.enabled, templates: j?.templates ?? [] }))
+      .then((j: { enabled?: boolean; reason?: string | null; templates?: AiTemplate[] } | null) => setConf({ enabled: !!j?.enabled, reason: j?.reason, templates: j?.templates ?? [] }))
       .catch(() => setConf({ enabled: false, templates: [] }));
   }, []);
   const put = (t: string) => {
@@ -85,7 +90,7 @@ export default function AssistantPage() {
 
       <section className="rounded-2xl border border-[#E3DED6] bg-white p-3">
         {conf && !conf.enabled ? (
-          <p className="text-sm text-[#5F6B64]">AIアシスタントの文章づくりは準備中です。院長・事務長が使えるようにすると、ここで質問できます。いまは上の「開く」から、医療・研修AIやAI院長を使えます。</p>
+          <p className="text-sm text-[#5F6B64]">{conf.reason ?? "AIアシスタントの文章づくりは準備中です。"} いまは上の「開く」から、医療・研修AIやAI院長を使えます。</p>
         ) : (
           <>
             {conf && conf.templates.length > 0 && (
@@ -103,9 +108,23 @@ export default function AssistantPage() {
                 <div key={i} className={`rounded-xl px-3 py-2 text-sm whitespace-pre-wrap ${m.role === "user" ? "ml-8 bg-[#EEF2EC]" : "mr-8 border border-[#EFEAE2] bg-[#FBF8F3]"}`}>
                   {m.content}
                   {m.role === "assistant" && (
-                    <button type="button" onClick={() => copy(m.content)} className="mt-1 block text-[11px] text-[#5F6B64] underline">
-                      コピー
-                    </button>
+                    <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[#5F6B64]">
+                      <button type="button" onClick={() => copy(m.content)} className="underline">
+                        コピー
+                      </button>
+                      {thanked.has(i) ? (
+                        <span>ありがとうございます</span>
+                      ) : (
+                        <>
+                          <span className="ml-2">役に立った？ 減った時間：</span>
+                          {[5, 15, 30, 60].map((n) => (
+                            <button key={n} type="button" onClick={() => feedback(i, n)} className="rounded-full border border-[#E3DED6] px-1.5 hover:bg-[#F3F1EC]">
+                              {n}分
+                            </button>
+                          ))}
+                        </>
+                      )}
+                    </span>
                   )}
                 </div>
               ))}

@@ -1,0 +1,70 @@
+// 第88便: AIの費用管理（予算・上限・機能ごとの開始/停止・利用対象者）— クライアントとサーバーで共通の型と計算
+// 料金の目安は「入力100万トークンあたり」「出力100万トークンあたり」のドル×為替で計算する（管理画面で直せる）
+// 既定値は Gemini 3.8 Flash の 2027年1月1日からの標準料金（入力 $1.50・出力 $7.50／100万トークン。思考トークンは出力として数える）
+
+export const AI_BUDGET_KEY = "ai_budget_settings";
+export const aiMeterKey = (ym: string) => `ai_meter_${ym}`;
+
+export type AiFeatureKey = "assistant" | "air-news";
+export type AiFeatureSetting = { enabled: boolean; audience: "admins" | "all"; monthlyLimitYen: number };
+export type AiBudgetSettings = {
+  monthlyBudgetYen: number; // AI全体の月の予算
+  warnPercent: number; // 予算の何％で知らせるか
+  stopAllAtLimit: boolean; // 予算に達したら、既存のAI機能も止めるか（既定は止めない＝新しい機能だけ止める）
+  usdInPerM: number;
+  usdOutPerM: number;
+  yenPerUsd: number;
+  features: Record<AiFeatureKey, AiFeatureSetting>;
+  updatedAt?: string;
+  updatedBy?: string;
+};
+
+export const FEATURE_LABEL: Record<AiFeatureKey | "other", string> = {
+  assistant: "✨ AIアシスタント",
+  "air-news": "📰 A.I.R.通信（毎朝8時）",
+  other: "これまでのAI機能（医療・研修AI・文章を整える・読み取りなど）",
+};
+
+export const DEFAULT_BUDGET: AiBudgetSettings = {
+  monthlyBudgetYen: 5000,
+  warnPercent: 80,
+  stopAllAtLimit: false,
+  usdInPerM: 1.5,
+  usdOutPerM: 7.5,
+  yenPerUsd: 155,
+  features: {
+    assistant: { enabled: false, audience: "admins", monthlyLimitYen: 3000 },
+    "air-news": { enabled: false, audience: "all", monthlyLimitYen: 1000 },
+  },
+};
+
+const num = (v: unknown, d: number, min: number, max: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d);
+
+export function normalizeBudget(raw: unknown): AiBudgetSettings {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Partial<AiBudgetSettings>;
+  const f = (r.features ?? {}) as Partial<Record<AiFeatureKey, Partial<AiFeatureSetting>>>;
+  const feat = (k: AiFeatureKey): AiFeatureSetting => ({
+    enabled: f[k]?.enabled === true,
+    audience: f[k]?.audience === "all" ? "all" : f[k]?.audience === "admins" ? "admins" : DEFAULT_BUDGET.features[k].audience,
+    monthlyLimitYen: num(f[k]?.monthlyLimitYen, DEFAULT_BUDGET.features[k].monthlyLimitYen, 0, 1_000_000),
+  });
+  return {
+    monthlyBudgetYen: num(r.monthlyBudgetYen, DEFAULT_BUDGET.monthlyBudgetYen, 0, 10_000_000),
+    warnPercent: num(r.warnPercent, DEFAULT_BUDGET.warnPercent, 10, 100),
+    stopAllAtLimit: r.stopAllAtLimit === true,
+    usdInPerM: num(r.usdInPerM, DEFAULT_BUDGET.usdInPerM, 0, 1000),
+    usdOutPerM: num(r.usdOutPerM, DEFAULT_BUDGET.usdOutPerM, 0, 1000),
+    yenPerUsd: num(r.yenPerUsd, DEFAULT_BUDGET.yenPerUsd, 50, 500),
+    features: { assistant: feat("assistant"), "air-news": feat("air-news") },
+    updatedAt: r.updatedAt,
+    updatedBy: r.updatedBy,
+  };
+}
+
+export type MeterRow = { calls: number; errors: number; inTok: number; outTok: number; yen: number; helpful?: number; minutesSaved?: number };
+export type AiMeter = { total: MeterRow; byFeature: Record<string, MeterRow>; warnedAt?: string };
+export const emptyRow = (): MeterRow => ({ calls: 0, errors: 0, inTok: 0, outTok: 0, yen: 0, helpful: 0, minutesSaved: 0 });
+
+export function costYen(b: Pick<AiBudgetSettings, "usdInPerM" | "usdOutPerM" | "yenPerUsd">, inTok: number, outTok: number): number {
+  return ((inTok / 1e6) * b.usdInPerM + (outTok / 1e6) * b.usdOutPerM) * b.yenPerUsd;
+}

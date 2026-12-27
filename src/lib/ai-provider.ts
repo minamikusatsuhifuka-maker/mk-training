@@ -17,6 +17,7 @@ import {
   getSelectedGeminiModel,
   GEMINI_THINKING_CONFIG,
 } from "./gemini-models";
+import { aiAllStopped, recordAiUsage } from "./ai-meter-server";
 
 // content_store の id（プロバイダ設定の保存先）
 export const AI_PROVIDER_SETTING_KEY = "ai_provider_setting";
@@ -77,6 +78,8 @@ export interface CallAIOptions {
   // JSON を期待する機能向け。Gemini 時に「JSONのみ出力」を明示する。
   // 実際のパースは呼び出し側の既存処理（3段階パース等）を流用する。
   json?: boolean;
+  /** 第88便: 利用の記録に使う機能名（無ければ「これまでのAI機能」） */
+  feature?: string;
 }
 
 export interface CallAIResult {
@@ -174,8 +177,13 @@ export async function callGeminiRaw(input: {
   system?: string;
   maxTokens: number;
   json?: boolean;
+  feature?: string;
 }): Promise<CallAIResult> {
   const apiKey = geminiApiKey();
+  // 第88便: 予算に達していて「既存の機能も止める」になっていれば呼ばない
+  if (await aiAllStopped().catch(() => false)) {
+    return { ok: false, text: "", error: "AI全体の今月の予算に達したため、来月まで止まっています", provider: "gemini", model: "gemini" };
+  }
   const model = await getSelectedGeminiModel();
   if (!apiKey)
     return {
@@ -213,10 +221,14 @@ export async function callGeminiRaw(input: {
 
     if (!response.ok) {
       const err = await response.text().catch(() => "");
+      await recordAiUsage(input.feature ?? "other", { inTok: 0, outTok: 0, ok: false });
       return { ok: false, text: "", error: err, provider: "gemini", model };
     }
 
     const data = await response.json();
+    // 第88便: トークン数から概算金額を記録（思考トークンは出力として数える）
+    const um = (data.usageMetadata ?? {}) as { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
+    await recordAiUsage(input.feature ?? "other", { inTok: um.promptTokenCount ?? 0, outTok: (um.candidatesTokenCount ?? 0) + (um.thoughtsTokenCount ?? 0), ok: true });
     const parts = data.candidates?.[0]?.content?.parts as
       | Array<{ text?: string }>
       | undefined;
@@ -248,6 +260,7 @@ async function callGemini(opts: CallAIOptions): Promise<CallAIResult> {
     system: opts.system,
     maxTokens: opts.maxTokens,
     json: opts.json,
+    feature: opts.feature,
   });
 }
 
