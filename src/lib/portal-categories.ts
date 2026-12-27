@@ -110,9 +110,10 @@ export const PORTAL_CATEGORIES: { id: string; icon: string; name: string; desc: 
     id: "plaza",
     icon: "💌",
     name: "みんなの広場",
-    desc: "ありがとう",
+    desc: "紙飛行機・メンバー紹介",
     tone: "bg-[#F6EEF0] border-[#E4CFD4]",
-    entries: ["/thanks", "/kizuki", "/events", "/members"],
+    // 第111便: ありがとうはホームの「✈️ 紙飛行機」に一本化（ありがとうカードの一覧は紙飛行機の画面から）
+    entries: ["/members", "/kizuki", "/events"],
   },
   {
     id: "links",

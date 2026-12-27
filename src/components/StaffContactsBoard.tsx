@@ -933,8 +933,28 @@ function StaffContactForm({
         {(() => {
           const p = maternityPlan({ dueDate: form.dueDate, birthDate: form.birthDate, multiple: form.multiple, childcareEnd: form.childcareEnd, leaveStart: form.leaveStart });
           if (!p) return <p className="mt-1 text-[11px] text-gray-600">出産予定日を入れると、下に期間が出ます。在籍区分も自動で「産前・産後休業／育休」⇄「在籍」に切り替わります。</p>;
+          const onLeave = p.phase === "prenatal" || p.phase === "postnatal" || p.phase === "childcare" || (p.phase === "before" && form.employment === "maternity");
           return (
             <ul className="mt-2 space-y-0.5 rounded-md bg-white p-2 text-xs text-gray-800" data-maternity-plan>
+              {/* 第111便: 保存するとスタッフ一覧にどう出るかを、その場で見せる（迷わない） */}
+              <li className={`mb-1 rounded px-2 py-1 font-semibold ${onLeave ? "bg-pink-100 text-pink-900" : "bg-[#E4ECE2] text-[#3F5442]"}`}>
+                保存すると、スタッフ一覧では：{onLeave ? `🤱 産休・育休中（${p.phase === "before" ? `産前休業中・出産予定日 ${p.birth.slice(5).replace("-", "/")}` : p.label}）` : `在職中（${p.label}）`}
+              </li>
+              {p.phase === "before" && form.employment !== "maternity" && (
+                <li className="py-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      set("leaveStart", form.leaveStart || new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" }));
+                      set("employment", "maternity");
+                    }}
+                    className="min-h-[40px] rounded-lg bg-pink-600 px-3 text-xs font-semibold text-white hover:bg-pink-700"
+                  >
+                    もう休みに入っている（今日から休業中にする）
+                  </button>
+                  <span className="ml-2 text-[11px] text-gray-500">予定日の6週間前より前に休みに入った人は、これを押してから保存</span>
+                </li>
+              )}
               <li>今：<strong>{p.label}</strong></li>
               <li>産前休業：{p.prenatalStart.replaceAll("-", "/")} 〜 {p.birth.replaceAll("-", "/")}{p.birthIsActual ? "（出産日）" : "（予定日）"}</li>
               <li>産後休業：〜 {p.postnatalEnd.replaceAll("-", "/")}</li>

@@ -209,10 +209,12 @@ function defaultNoticeLocal(days: number): string {
 
 // 第75便: ホームに残す欄（それ以外は、関係するカテゴリーを開いた中に出す）
 const HOME_MAIN_SECTIONS = new Set<HomeSectionKey>(["news", "anniversary", "doc_tasks_alert"]);
+// 第111便: カテゴリーを開いた中身は「左のメニューと同じリンク」＋そのまとまりのお知らせだけにそろえる（一貫させる）。
+//   ・クイックアクセスは左のメニューと同じリンクの重複なので外した
+//   ・ありがとうカードは紙飛行機にまとめた（ホームの部屋の下の「✈️ 紙飛行機」から）。良いこと共有は左のメニューに無い入口だったので外した（データはそのまま）
 const SECTION_CATEGORY: Record<string, HomeSectionKey[]> = {
-  daily: ["quick_access"],
   learn: ["library_news"],
-  plaza: ["thanks", "kizuki", "weekly_question", "monthly_digest"],
+  plaza: ["weekly_question", "monthly_digest"],
   history: ["monthly_slogan", "policy", "gantt_summary", "clinic_metrics"],
 };
 
