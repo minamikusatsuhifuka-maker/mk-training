@@ -244,4 +244,4 @@
 | 原因：第95便の「幹部→管理者」の一括置換が、生成ファイル needs-guide-docs-server.ts も書き換え、元資料 docs/needs-guide/*.md と食い違った（本番の build の照合で停止）。手元では next build だけを回していて照合を通していなかった | ✅ 特定 |
 | 修正：生成スクリプト（build-needs-guide.mjs）で元資料から作り直し。欲求別成長支援ガイドの本文は院長の元資料のまま（「院長・幹部用」の表記も元資料どおり） | ✅ |
 | 再発防止：公開前の確認を `pnpm run verify`（本番と同じ pnpm run build＋型＋権限テスト）に一本化／元資料を直したときは `pnpm run verify:fix`／GitHub で push ごとに前段の確認（prebuild-checks）／CLAUDE.md に決まりを追加 | ✅ |
-| 第95便・第96便の本番公開 | （下の確認結果） |
+| 第95便・第96便の本番公開 | ✅ Vercel 公開成功（35f03e6）・GitHub の前段チェック成功。画面の表示は院長の確認待ち |
