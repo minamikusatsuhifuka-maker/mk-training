@@ -55,7 +55,12 @@ function Person({
   body = "#A9BBA8",
   style = "short",
   coat = false,
+  uniform = false,
+  glasses = false,
 }: {
+  /** 当院のユニフォーム（紺のスクラブ・白いライン） */
+  uniform?: boolean;
+  glasses?: boolean;
   x: number;
   y: number;
   s?: number;
@@ -67,7 +72,8 @@ function Person({
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
       {style === "long" && <path d="M-4.4 1 Q-5 8 -3.6 9 L3.6 9 Q5 8 4.4 1 Z" fill={hair} />}
-      <path d="M-5.2 15 Q-5.2 7 0 7 Q5.2 7 5.2 15 Z" fill={coat ? "#FBFBF8" : body} stroke={coat ? "#D8D2C8" : "none"} strokeWidth="0.4" />
+      <path d="M-5.2 15 Q-5.2 7 0 7 Q5.2 7 5.2 15 Z" fill={coat ? "#FBFBF8" : uniform ? "#2F3445" : body} stroke={coat ? "#D8D2C8" : "none"} strokeWidth="0.4" />
+      {uniform && <path d="M-2 7.4 L-3.2 15 M2 7.4 L3.2 15" stroke="#F4F2EE" strokeWidth="0.55" />}
       {coat && <path d="M-1.2 7.4 L0 10 L1.2 7.4 M-2.2 8 Q-2.6 11 0 12 Q2.6 11 2.2 8" stroke="#8198AD" strokeWidth="0.5" fill="none" />}
       <circle cx="0" cy="2.6" r="3.6" fill="#F3DCCB" />
       {style === "bun" && <circle cx="0" cy="-1.8" r="1.8" fill={hair} />}
@@ -86,6 +92,13 @@ function Person({
         }
         fill={hair}
       />
+      {glasses && (
+        <g fill="none" stroke="#5A5048" strokeWidth="0.35">
+          <circle cx="-1.35" cy="2.7" r="1.05" />
+          <circle cx="1.35" cy="2.7" r="1.05" />
+          <line x1="-0.3" y1="2.7" x2="0.3" y2="2.7" />
+        </g>
+      )}
       {/* 目と笑った口・ほお */}
       <circle cx="-1.3" cy="2.7" r="0.42" fill="#3F3530" />
       <circle cx="1.3" cy="2.7" r="0.42" fill="#3F3530" />
@@ -113,30 +126,48 @@ function MiniChihuahua({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
 }
 
 /**
- * 南草津皮フ科の建物（三角屋根・木目の外観・中央の大きな窓）。
+ * 南草津皮フ科の建物（第82便: 実際の外観に近づけた）
+ * 大きな三角屋根（濃いグレーのふち・木の軒天）、中央の白いタイルの壁と縦長の大きな窓、左右のガラスの入口、木目の外壁、緑の看板。
  * 街の本院にも同じ絵を使えるように、(0,0)〜(60,44) の大きさで描く
  */
 export function ClinicBuilding({ x = 0, y = 0, s = 1, label = true }: { x?: number; y?: number; s?: number; label?: boolean }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
-      {/* 植え込み */}
-      <ellipse cx="8" cy="41" rx="8" ry="4" fill="#8FA88E" />
-      <ellipse cx="52" cy="41" rx="8" ry="4" fill="#8FA88E" />
-      {/* 木目の外観（三角屋根の切妻） */}
-      <path d="M10 42 L10 16 L30 3 L50 16 L50 42 Z" fill="#C9A27A" />
-      {Array.from({ length: 9 }, (_, i) => (
-        <line key={i} x1={12 + i * 4.4} y1={i < 4 ? 15 - i * 2.6 + 2 : 5 + (i - 4) * 2.6} x2={12 + i * 4.4} y2="42" stroke="#B48E67" strokeWidth="0.45" />
+      {/* 木目の外壁（左右） */}
+      <rect x="4" y="21" width="52" height="21" fill="#C9915E" />
+      {Array.from({ length: 12 }, (_, i) => (
+        <line key={i} x1={5 + i * 4.4} y1="21" x2={5 + i * 4.4} y2="42" stroke="#B57F4E" strokeWidth="0.35" />
       ))}
-      {/* 屋根のふち */}
-      <path d="M7.5 17.5 L30 1.5 L52.5 17.5" stroke="#6F6A66" strokeWidth="2.2" fill="none" strokeLinejoin="round" />
-      {/* 中央の大きな窓 */}
-      <path d="M21 34 L21 17 L30 11 L39 17 L39 34 Z" fill="#CFE2EC" stroke="#F7F3EC" strokeWidth="1.2" />
-      <line x1="30" y1="11.5" x2="30" y2="34" stroke="#F7F3EC" strokeWidth="0.8" />
-      <line x1="21" y1="24" x2="39" y2="24" stroke="#F7F3EC" strokeWidth="0.8" />
-      <path d="M23 20 L27 17.5" stroke="#FFFFFF" strokeWidth="0.8" opacity="0.8" />
-      {/* 入口と看板 */}
-      <rect x="27" y="34.5" width="6" height="7.5" fill="#F4EEE6" stroke="#B48E67" strokeWidth="0.4" />
-      <rect x="12" y="20" width="7" height="3" rx="0.6" fill="#FBF8F3" />
+      {/* 木の軒天（屋根の裏） */}
+      <path d="M3 23 L30 4.5 L57 23 L53 23 L30 8.5 L7 23 Z" fill="#B47D4C" />
+      {/* 左右の三角の高窓（中は木） */}
+      <path d="M8.5 23 L19 15.6 L19 26 L8.5 26 Z" fill="#D9B98F" stroke="#4A4E52" strokeWidth="0.5" />
+      <path d="M51.5 23 L41 15.6 L41 26 L51.5 26 Z" fill="#D9B98F" stroke="#4A4E52" strokeWidth="0.5" />
+      {/* 中央の白いタイルの壁 */}
+      <path d="M19 42 L19 14 L30 7.2 L41 14 L41 42 Z" fill="#F3F1ED" />
+      {[18, 24, 30, 36].map((yy) => (
+        <line key={yy} x1="19" y1={yy} x2="41" y2={yy} stroke="#E4E0D9" strokeWidth="0.3" />
+      ))}
+      {/* 中央の縦長の大きな窓 */}
+      <path d="M25.5 15.5 L30 12.6 L34.5 15.5 Z" fill="#C9DCE6" stroke="#3F4448" strokeWidth="0.5" />
+      <rect x="25.5" y="16.2" width="9" height="11" fill="#CFE2EC" stroke="#3F4448" strokeWidth="0.6" />
+      <rect x="25.5" y="28" width="9" height="12.5" fill="#CFE2EC" stroke="#3F4448" strokeWidth="0.6" />
+      <path d="M27 18 L29.5 16.6 M27 30 L29.5 28.6" stroke="#FFFFFF" strokeWidth="0.6" opacity="0.8" />
+      {/* 緑の看板（縦書き） */}
+      {[0, 1, 2, 3, 4].map((i) => (
+        <rect key={i} x="37.2" y={18 + i * 3.4} width="1.8" height="2.4" rx="0.3" fill="#3E9A5A" />
+      ))}
+      {/* 左右のガラスの入口 */}
+      <rect x="9" y="27" width="10" height="15" fill="#DCE6EA" stroke="#3F4448" strokeWidth="0.6" />
+      <line x1="14" y1="27" x2="14" y2="42" stroke="#3F4448" strokeWidth="0.4" />
+      <rect x="41" y="27" width="10" height="15" fill="#DCE6EA" stroke="#3F4448" strokeWidth="0.6" />
+      <line x1="46" y1="27" x2="46" y2="42" stroke="#3F4448" strokeWidth="0.4" />
+      <rect x="47.2" y="31" width="2.6" height="3" fill="#3E9A5A" opacity="0.8" />
+      {/* 屋根のふち（濃いグレー） */}
+      <path d="M2 24 L30 3.4 L58 24" stroke="#4F5357" strokeWidth="2.4" fill="none" strokeLinejoin="round" />
+      <line x1="3" y1="24" x2="3" y2="42" stroke="#4F5357" strokeWidth="1.6" />
+      <line x1="57" y1="24" x2="57" y2="42" stroke="#4F5357" strokeWidth="1.6" />
+      <rect x="1" y="42" width="58" height="1.6" fill="#8A8E92" />
       {label && (
         <text x="30" y="49" textAnchor="middle" fontSize="4.6" fill="#4A5650" fontFamily={HAND}>
           南草津皮フ科
@@ -146,7 +177,6 @@ export function ClinicBuilding({ x = 0, y = 0, s = 1, label = true }: { x?: numb
   );
 }
 
-/** wishes: 願望の4つの言葉／hidden: 出さない額（管理画面で選ぶ）。無いときは既定 */
 export function QualityWorldWall({ wishes, hidden = [] }: { wishes?: string[]; hidden?: string[] } = {}) {
   const show = (id: string) => !hidden.includes(id);
   const wishWords = (wishes && wishes.some((w) => w.trim()) ? wishes : ["クリニックの発展", "大切な仲間", "挑戦・成長", "幸せな未来"]).filter((w) => w.trim()).slice(0, 4);
@@ -188,24 +218,25 @@ export function QualityWorldWall({ wishes, hidden = [] }: { wishes?: string[]; h
       {/* 大切な仲間（スタッフ10名＋女性医師1名） */}
       {show("staff") && (<Frame id="staff">
         <rect x={st.x + 2} y={st.y + 2} width={st.w - 4} height={st.h - 4} fill="#EEF2EC" />
+        {/* 第82便: 当院のユニフォーム（紺のスクラブ）・ベージュのジャケット1名・白衣の女性医師1名。写真ではなくイラスト */}
         {[
-          { hair: "#3F3530", body: "#A9BBA8", style: "bob" },
-          { hair: "#6B5048", body: "#C2A09B", style: "pony" },
-          { hair: "#4A3A33", body: "#9FB1C2", style: "long" },
-          { hair: "#7A5A4A", body: "#D8B7B3", style: "bun" },
-          { hair: "#3F3530", body: "#B9A3C4", style: "short" },
-          { hair: "#5A4238", body: "#E3C4A8", style: "bob" },
+          { hair: "#2E2724", style: "pony", glasses: true },
+          { hair: "#3A302B", style: "long" },
+          { hair: "#2E2724", style: "bob" },
+          { hair: "#4A3A33", style: "bun", glasses: true },
+          { hair: "#3A302B", style: "pony" },
+          { hair: "#2E2724", style: "short", coat: true, glasses: true },
         ].map((p, i) => (
-          <Person key={`b${i}`} x={st.x + 11 + i * 13.2} y={st.y + 15} s={0.92} hair={p.hair} body={p.body} style={p.style as "bob"} />
+          <Person key={`b${i}`} x={st.x + 11 + i * 13.2} y={st.y + 15} s={0.92} hair={p.hair} style={p.style as "bob"} uniform={!p.coat} coat={p.coat} glasses={p.glasses} />
         ))}
         {[
-          { hair: "#4A3A33", body: "#C9B9A6", style: "pony" },
-          { hair: "#6B5048", body: "#A9BBA8", style: "long" },
-          { hair: "#3F3530", body: "#FBFBF8", style: "bob", coat: true },
-          { hair: "#7A5A4A", body: "#9FB1C2", style: "bun" },
-          { hair: "#5A4238", body: "#D8B7B3", style: "short" },
+          { hair: "#3A302B", style: "long" },
+          { hair: "#2E2724", style: "bob" },
+          { hair: "#4A3A33", style: "bob", body: "#D8C3A8" },
+          { hair: "#2E2724", style: "pony" },
+          { hair: "#3A302B", style: "bun" },
         ].map((p, i) => (
-          <Person key={`f${i}`} x={st.x + 17.6 + i * 13.2} y={st.y + 25} s={0.98} hair={p.hair} body={p.body} style={p.style as "bob"} coat={p.coat} />
+          <Person key={`f${i}`} x={st.x + 17.6 + i * 13.2} y={st.y + 25} s={0.98} hair={p.hair} style={p.style as "bob"} body={p.body} uniform={!p.body} />
         ))}
       </Frame>)}
 
