@@ -110,7 +110,10 @@ function Person({
       <path d="M-1 5.6 L-1 7.7 Q0 8.5 1 7.7 L1 5.6 Z" fill="#EBCDB9" />
       {uniform && (
         <>
-          <path d="M-1.7 7.5 L0 9.6 L1.7 7.5" stroke="#F4F2EE" strokeWidth="0.5" fill="none" strokeLinejoin="round" />
+          {/* 第101便: Vネックの内側は肌（黒いインナーは見えない）・白いパイピングのおしゃれなスクラブ */}
+          <path d="M-1.7 7.5 L0 9.8 L1.7 7.5 Z" fill="#EBCDB9" />
+          <path d="M-1.9 7.4 L0 10 L1.9 7.4" stroke="#F4F2EE" strokeWidth="0.5" fill="none" strokeLinejoin="round" />
+          <path d="M1.6 11.6 L3.4 11.6" stroke="#F4F2EE" strokeWidth="0.35" />
           <path d="M-2.6 7.9 L-3.3 15 M2.6 7.9 L3.3 15" stroke="#F4F2EE" strokeWidth="0.45" />
         </>
       )}
@@ -119,8 +122,6 @@ function Person({
           <path d="M-1.4 7.5 L0 10.2 L1.4 7.5" fill="#E9EEF4" />
           <path d="M-2.4 7.8 L-0.6 12 M2.4 7.8 L0.6 12" stroke="#D3CCC1" strokeWidth="0.4" />
           {tie && <path d="M0 8.1 L-0.65 9.2 L0 12.4 L0.65 9.2 Z" fill="#3E5A7E" />}
-          {tie && <path d="M-3.6 9.4 Q-4.2 12.6 -2.2 13.4" stroke="#5F6B78" strokeWidth="0.4" fill="none" strokeLinecap="round" />}
-          {tie && <circle cx="-2" cy="13.5" r="0.5" fill="#8C97A3" />}
         </>
       )}
       {/* 顔・耳 */}
@@ -161,18 +162,23 @@ function FamilyPortrait({ x, y }: { x: number; y: number }) {
   );
   return (
     <g>
-      {/* 院長：やさしい表情・メガネ・グレーのカーディガン */}
-      <path d={`M${x + 4} ${y + 46} Q${x + 4} ${y + 25} ${x + 14} ${y + 25} Q${x + 24} ${y + 25} ${x + 24} ${y + 46} Z`} fill="#8E9499" />
-      <path d={`M${x + 12} ${y + 25.5} L${x + 14} ${y + 31} L${x + 16} ${y + 25.5}`} fill="#F4F2EE" />
+      {/* 院長：やさしい表情・メガネ・ネイビーのジャケットに白いシャツ（第101便: 首を描いて、おしゃれに） */}
+      <path d={`M${x + 4} ${y + 46} Q${x + 4} ${y + 26} ${x + 14} ${y + 25.6} Q${x + 24} ${y + 26} ${x + 24} ${y + 46} Z`} fill="#3E4A5E" />
+      <rect x={x + 12.7} y={y + 21.6} width="2.6" height="4.6" fill="#EBCDB9" />
+      <path d={`M${x + 11.6} ${y + 25.6} L${x + 14} ${y + 31.5} L${x + 16.4} ${y + 25.6} Z`} fill="#FAFAF8" />
+      <path d={`M${x + 10.8} ${y + 26} L${x + 13.4} ${y + 33} M${x + 17.2} ${y + 26} L${x + 14.6} ${y + 33}`} stroke="#33404F" strokeWidth="0.6" />
       {face(x + 14, y + 17, 6.2)}
       <path d={`M${x + 7.8} ${y + 15.4} Q${x + 8.6} ${y + 9.4} ${x + 14} ${y + 9.6} Q${x + 19.6} ${y + 9.4} ${x + 20.2} ${y + 15.4} Q${x + 17.6} ${y + 12} ${x + 14} ${y + 12.6} Q${x + 10.4} ${y + 12} ${x + 7.8} ${y + 15.4} Z`} fill="#2E2826" />
-      <g fill="none" stroke="#5E5650" strokeWidth="0.45">
-        <circle cx={x + 11.8} cy={y + 17.5} r="1.7" />
-        <circle cx={x + 16.2} cy={y + 17.5} r="1.7" />
-        <line x1={x + 13.5} y1={y + 17.5} x2={x + 14.5} y2={y + 17.5} />
+      <g fill="none" stroke="#6B5547" strokeWidth="0.35">
+        <rect x={x + 10.1} y={y + 16.2} width="3.3" height="2.6" rx="1.1" />
+        <rect x={x + 14.6} y={y + 16.2} width="3.3" height="2.6" rx="1.1" />
+        <path d={`M${x + 13.4} ${y + 17} Q${x + 14} ${y + 16.6} ${x + 14.6} ${y + 17}`} />
       </g>
       {/* 奥様：ゆるいウェーブのボブ・パールのイヤリング・ベージュのブラウス */}
-      <path d={`M${x + 27} ${y + 46} Q${x + 27} ${y + 26} ${x + 36} ${y + 26} Q${x + 45} ${y + 26} ${x + 45} ${y + 46} Z`} fill="#D8C2AE" />
+      <path d={`M${x + 27} ${y + 46} Q${x + 27} ${y + 26.4} ${x + 36} ${y + 26.4} Q${x + 45} ${y + 26.4} ${x + 45} ${y + 46} Z`} fill="#E9DCCD" />
+      <rect x={x + 34.9} y={y + 23} width="2.2" height="4" fill="#EBCDB9" />
+      <path d={`M${x + 34.2} ${y + 26.6} Q${x + 36} ${y + 28.4} ${x + 37.8} ${y + 26.6}`} fill="#EBCDB9" />
+      {[33, 34.5, 36, 37.5, 39].map((k, i) => <circle key={k} cx={x + k} cy={y + 27.6 + (i === 2 ? 0.7 : i === 1 || i === 3 ? 0.45 : 0)} r="0.45" fill="#FFFFFF" stroke="#E6DCCF" strokeWidth="0.15" />)}
       <path d={`M${x + 33.4} ${y + 26.4} Q${x + 36} ${y + 29.6} ${x + 38.6} ${y + 26.4}`} stroke="#C2AA94" strokeWidth="0.6" fill="none" />
       <path d={`M${x + 29.6} ${y + 22} Q${x + 28.6} ${y + 12} ${x + 36} ${y + 11.4} Q${x + 43.4} ${y + 12} ${x + 42.4} ${y + 22} Q${x + 43} ${y + 24.6} ${x + 41} ${y + 25} L${x + 31} ${y + 25} Q${x + 29} ${y + 24.6} ${x + 29.6} ${y + 22} Z`} fill="#5B4339" />
       {face(x + 36, y + 18.6, 5.6)}
@@ -185,6 +191,7 @@ function FamilyPortrait({ x, y }: { x: number; y: number }) {
         <line key={k} x1={x + k} y1={y + 40.4} x2={x + k - 0.4} y2={y + 46} stroke="#A891B3" strokeWidth="0.35" />
       ))}
       <path d={`M${x + 19} ${y + 40.6} Q${x + 19} ${y + 31} ${x + 25} ${y + 31} Q${x + 31} ${y + 31} ${x + 31} ${y + 40.6} Z`} fill="#F2C9CF" />
+      <rect x={x + 24.1} y={y + 28.8} width="1.8" height="2.8" fill="#EBCDB9" />
       <path d={`M${x + 23.6} ${y + 31.4} L${x + 25} ${y + 34} L${x + 26.4} ${y + 31.4}`} fill="#FFFFFF" />
       <circle cx={x + 21.2} cy={y + 18.4} r="2.2" fill="#3A2E2A" />
       <circle cx={x + 28.8} cy={y + 18.4} r="2.2" fill="#3A2E2A" />
@@ -311,9 +318,7 @@ export function QualityWorldWall({ wishes, hidden = [] }: { wishes?: string[]; h
           </linearGradient>
         </defs>
         <rect x={st.x + 2} y={st.y + 2} width={st.w - 4} height={st.h - 4} fill="url(#staffBg)" />
-        {[[6, 6, "#E8A6A6"], [st.w - 7, 7, "#E8B98A"], [st.w / 2, 4.5, "#E8A6A6"]].map(([dx, dy, c], i) => (
-          <path key={`h${i}`} transform={`translate(${st.x + (dx as number)} ${st.y + (dy as number)}) scale(0.5)`} d="M0 2 C-3 0 -3 -2.4 -1.4 -2.6 C-0.6 -2.7 0 -2 0 -1.4 C0 -2 0.6 -2.7 1.4 -2.6 C3 -2.4 3 0 0 2 Z" fill={c as string} opacity="0.8" />
-        ))}
+
         {/* 第82便: 当院のユニフォーム（紺のスクラブ）・ベージュのジャケット1名・白衣の女性医師1名。写真ではなくイラスト */}
         {[
           { hair: "#2E2724", style: "pony", glasses: true },
@@ -330,11 +335,11 @@ export function QualityWorldWall({ wishes, hidden = [] }: { wishes?: string[]; h
           { hair: "#3A302B", style: "long" },
           { hair: "#2E2724", style: "bob" },
           { hair: "#26201D", style: "short", coat: true, tie: true },
-          { hair: "#4A3A33", style: "bob", body: "#D8C3A8" },
+          { hair: "#4A3A33", style: "bob" },
           { hair: "#2E2724", style: "pony" },
           { hair: "#3A302B", style: "bun" },
         ].map((p, i) => (
-          <Person key={`f${i}`} x={st.x + 16.3 + i * 12.6} y={st.y + 25} s={0.96} hair={p.hair} style={p.style as "bob"} body={p.body} uniform={!p.body && !p.coat} coat={p.coat} tie={p.tie} />
+          <Person key={`f${i}`} x={st.x + 16.3 + i * 12.6} y={st.y + 25} s={0.96} hair={p.hair} style={p.style as "bob"} uniform={!p.coat} coat={p.coat} tie={p.tie} />
         ))}
       </Frame>)}
 

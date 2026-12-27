@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { formatMonthDayW } from "@/lib/one-on-one-schedule";
+import { formatMonthDay, formatMonthDayW, presurveyDeadline } from "@/lib/one-on-one-schedule";
 import { SURVEY_STATE_LABEL, type SurveyInputState } from "@/lib/needs-survey";
 import { formatPersonName } from "@/lib/staff-sheet";
 
@@ -23,6 +23,9 @@ type Member = {
   hasContact?: boolean;
 };
 type Filter = "now" | "away" | "left" | "all";
+type Sort = "name" | "next" | "todo";
+/** 第101便: 対応すること。「だれが」するのかを分けて、文で出す（以前の名簿の書き方に近づける）。押すとその人のページの該当タブ */
+type Todo = { who: "admin" | "self"; text: string; view: string };
 const EMP: Record<string, { label: string; cls: string }> = {
   active: { label: "在職中", cls: "bg-[#E4ECE2] text-[#3F5442]" },
   maternity: { label: "産休・育休", cls: "bg-pink-50 text-pink-800" },
@@ -36,7 +39,8 @@ export function StaffDirectory() {
   const [pending, setPending] = useState<Record<string, number>>({});
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("now");
-  const [needOnly, setNeedOnly] = useState(false);
+  const [needOnly, setNeedOnly] = useState<"" | "admin" | "self">("");
+  const [sort, setSort] = useState<Sort>("todo");
 
   useEffect(() => {
     let alive = true;
@@ -53,13 +57,14 @@ export function StaffDirectory() {
     };
   }, []);
 
-  const todo = (m: Member): string[] => {
-    const out: string[] = [];
-    if (m.yearReview && m.yearReview.core >= m.yearReview.coreTotal && !m.yearReview.comment) out.push("ふりかえりに返信");
-    if (m.next && !m.next.answered) out.push("事前アンケートまだ");
-    if (m.survey?.state === "partial") out.push("サーベイ修正待ち");
-    if (m.userId && (pending[m.userId] ?? 0) > 0) out.push(`書類 未提出${pending[m.userId]}`);
-    if (m.link === "open" && m.hasContact === false) out.push("連絡先 未登録");
+  const todo = (m: Member): Todo[] => {
+    const out: Todo[] = [];
+    if (m.yearReview && m.yearReview.core >= m.yearReview.coreTotal && !m.yearReview.comment) out.push({ who: "admin", text: "ふりかえりを読んで、ひとこと返信する", view: "one_on_one" });
+    if (m.link === "open" && m.hasContact === false) out.push({ who: "admin", text: "連絡先を登録する", view: "basic" });
+    if (m.next && !m.next.answered)
+      out.push({ who: "self", text: `1on1の事前アンケート（締切 ${formatMonthDay(presurveyDeadline(m.next))}）`, view: "one_on_one" });
+    if (m.survey?.state === "partial") out.push({ who: "self", text: "サーベイの入力を直す", view: "goals" });
+    if (m.userId && (pending[m.userId] ?? 0) > 0) out.push({ who: "self", text: `人事手続きの書類を出す（${pending[m.userId]}件）`, view: "basic" });
     return out;
   };
 
@@ -75,10 +80,15 @@ export function StaffDirectory() {
         return true;
       })
       .filter((m) => !n || m.name.includes(n))
-      .filter((m) => !needOnly || todo(m).length > 0);
+      .filter((m) => !needOnly || todo(m).some((t) => t.who === needOnly))
+      .sort((a, b) => {
+        if (sort === "next") return (a.next ? a.next.date + a.next.time : "9999").localeCompare(b.next ? b.next.date + b.next.time : "9999");
+        if (sort === "todo") return todo(b).length - todo(a).length || a.name.localeCompare(b.name, "ja");
+        return a.name.localeCompare(b.name, "ja");
+      });
     // todo は pending に依存
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [members, q, filter, needOnly, pending]);
+  }, [members, q, filter, needOnly, pending, sort]);
 
   const count = (f: Filter) =>
     (members ?? []).filter((m) => {
@@ -98,6 +108,36 @@ export function StaffDirectory() {
           ＋ スタッフを招待
         </Link>
       </div>
+
+      {/* 第101便: いまの状況が一目で分かるカード（押すと絞り込み） */}
+      {members && (
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+          {(
+            [
+              { k: "now", icon: "👥", label: "在職中", n: count("now"), on: filter === "now" && !needOnly, act: () => { setFilter("now"); setNeedOnly(""); } },
+              { k: "week", icon: "🗓", label: "7日以内の1on1", n: (members ?? []).filter((m) => m.next && daysTo(m.next.date) >= 0 && daysTo(m.next.date) <= 7).length, on: sort === "next", act: () => { setSort("next"); setNeedOnly(""); } },
+              { k: "admin", icon: "✍️", label: "管理者がすること", n: (members ?? []).filter((m) => todo(m).some((t) => t.who === "admin")).length, on: needOnly === "admin", act: () => setNeedOnly(needOnly === "admin" ? "" : "admin") },
+              { k: "self", icon: "⏳", label: "本人にお願い中", n: (members ?? []).filter((m) => todo(m).some((t) => t.who === "self")).length, on: needOnly === "self", act: () => setNeedOnly(needOnly === "self" ? "" : "self") },
+            ] as const
+          ).map((c) => (
+            <button
+              key={c.k}
+              type="button"
+              onClick={c.act}
+              aria-pressed={c.on}
+              className={`flex min-h-[64px] items-center gap-3 rounded-xl border p-3 text-left transition-colors ${c.on ? "border-[#789480] bg-[#F3F6F2]" : "border-[#E3DED6] bg-white hover:bg-[#FAF8F4]"}`}
+            >
+              <span className="text-2xl" aria-hidden>
+                {c.icon}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-xs text-[#5F6B64]">{c.label}</span>
+                <span className="block text-xl font-bold text-[#2F3A34]">{c.n}<span className="ml-0.5 text-xs font-normal text-[#5F6B64]">人</span></span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* 検索・絞り込み */}
       <div className="flex flex-wrap items-center gap-2">
@@ -130,10 +170,16 @@ export function StaffDirectory() {
             </button>
           ))}
         </div>
-        <label className="inline-flex min-h-[40px] items-center gap-1.5 text-sm text-[#38443E]">
-          <input type="checkbox" checked={needOnly} onChange={(e) => setNeedOnly(e.target.checked)} className="h-4 w-4 accent-[#3F5442]" />
-          対応が必要な人だけ
-        </label>
+        <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="並べ替え" className="min-h-[40px] rounded-lg border border-[#DDD6CB] bg-white px-2 text-sm text-[#38443E] sm:ml-auto">
+          <option value="todo">対応が多い順</option>
+          <option value="next">1on1が近い順</option>
+          <option value="name">名前順</option>
+        </select>
+        {needOnly && (
+          <button type="button" onClick={() => setNeedOnly("")} className="min-h-[40px] rounded-lg px-2 text-xs text-[#56705A] underline">
+            絞り込みを解除
+          </button>
+        )}
       </div>
 
       {members === null ? (
@@ -152,7 +198,7 @@ export function StaffDirectory() {
                   <th className="px-3 py-2 font-medium">次の1on1</th>
                   <th className="px-3 py-2 font-medium">ふりかえり</th>
                   <th className="px-3 py-2 font-medium">サーベイ</th>
-                  <th className="px-3 py-2 font-medium">対応すること</th>
+                  <th className="px-3 py-2 font-medium">対応すること（押すとその画面へ）</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F1EEE8]">
@@ -168,6 +214,8 @@ export function StaffDirectory() {
                       data-staff-row
                     >
                       <td className="px-3 py-2.5">
+                        <span className="flex items-center gap-2.5">
+                        <Avatar name={m.name} />
                         {h ? (
                           <Link href={h} className="font-medium text-[#2F3A34] hover:underline" onClick={(ev) => ev.stopPropagation()}>
                             {formatPersonName(m.name)}
@@ -178,6 +226,7 @@ export function StaffDirectory() {
                           </span>
                         )}
                         {m.account === "disabled" && <span className="ml-1 text-[11px] text-[#8A938D]">🔒</span>}
+                        </span>
                       </td>
                       <td className="px-3 py-2.5">
                         <span className={`rounded-full px-2 py-0.5 text-[11px] ${e.cls}`}>{e.label}</span>
@@ -188,17 +237,7 @@ export function StaffDirectory() {
                       </td>
                       <td className="px-3 py-2.5 text-[#38443E]">{m.survey ? SURVEY_STATE_LABEL[m.survey.state] ?? "—" : "—"}</td>
                       <td className="px-3 py-2.5">
-                        {t.length === 0 ? (
-                          <span className="text-[#8A938D]">—</span>
-                        ) : (
-                          <span className="flex flex-wrap gap-1">
-                            {t.map((x) => (
-                              <span key={x} className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] text-amber-800">
-                                {x}
-                              </span>
-                            ))}
-                          </span>
-                        )}
+                        <TodoList todos={t} base={h} />
                       </td>
                     </tr>
                   );
@@ -216,20 +255,13 @@ export function StaffDirectory() {
               const inner = (
                 <div className="rounded-xl border border-[#E3DED6] bg-white p-3">
                   <div className="flex items-center gap-2">
+                    <Avatar name={m.name} />
                     <span className="flex-1 font-medium text-[#2F3A34]">{formatPersonName(m.name)}</span>
                     <span className={`rounded-full px-2 py-0.5 text-[11px] ${e.cls}`}>{e.label}</span>
                     {h && <span className="text-[#8A938D]">›</span>}
                   </div>
                   <p className="mt-1 text-xs text-[#5F6B64]">次の1on1：{m.next ? `${formatMonthDayW(m.next.date)} ${m.next.time}` : "未定"}</p>
-                  {t.length > 0 && (
-                    <p className="mt-1 flex flex-wrap gap-1">
-                      {t.map((x) => (
-                        <span key={x} className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] text-amber-800">
-                          {x}
-                        </span>
-                      ))}
-                    </p>
-                  )}
+                  {t.length > 0 && <div className="mt-1.5"><TodoList todos={t} base={null} /></div>}
                 </div>
               );
               return <li key={m.name}>{h ? <Link href={h}>{inner}</Link> : inner}</li>;
@@ -238,5 +270,51 @@ export function StaffDirectory() {
         </>
       )}
     </section>
+  );
+}
+
+
+function daysTo(ymd: string): number {
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
+  return Math.round((new Date(`${ymd}T00:00:00+09:00`).getTime() - new Date(`${today}T00:00:00+09:00`).getTime()) / 86400000);
+}
+
+const AVATAR_COLORS = ["#E4ECE2", "#F3E6E1", "#E6E9F2", "#F2EDDF", "#EAE4F0", "#E1EEEE"];
+function Avatar({ name }: { name: string }) {
+  const n = formatPersonName(name);
+  let h = 0;
+  for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return (
+    <span aria-hidden className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-[#38443E]" style={{ background: AVATAR_COLORS[h % AVATAR_COLORS.length] }}>
+      {n.slice(0, 1)}
+    </span>
+  );
+}
+
+/** 第101便: 対応することを「管理者がすること」「本人にお願いしていること」に分けて、文で出す */
+function TodoList({ todos, base }: { todos: Todo[]; base: string | null }) {
+  if (todos.length === 0) return <span className="text-xs text-[#8A938D]">ありません</span>;
+  const groups = (["admin", "self"] as const).map((w) => ({ w, list: todos.filter((t) => t.who === w) })).filter((g) => g.list.length);
+  return (
+    <div className="space-y-1">
+      {groups.map((g) => (
+        <div key={g.w} className="flex items-start gap-1.5">
+          <span className={`mt-0.5 shrink-0 rounded px-1.5 text-[10px] font-semibold ${g.w === "admin" ? "bg-amber-100 text-amber-900" : "bg-[#E6E9F2] text-[#3E4A5E]"}`}>
+            {g.w === "admin" ? "管理者" : "本人"}
+          </span>
+          <span className="flex flex-col text-xs leading-relaxed text-[#2F3A34]">
+            {g.list.map((t) =>
+              base ? (
+                <Link key={t.text} href={`${base}?view=${t.view}`} onClick={(e) => e.stopPropagation()} className="hover:underline">
+                  {t.text}
+                </Link>
+              ) : (
+                <span key={t.text}>{t.text}</span>
+              )
+            )}
+          </span>
+        </div>
+      ))}
+    </div>
   );
 }
