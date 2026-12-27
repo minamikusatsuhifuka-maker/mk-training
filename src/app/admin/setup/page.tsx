@@ -34,7 +34,7 @@ const SECTIONS: { title: string; lead: string; tone: string; cards: Card[] }[] =
     tone: "border-slate-200 bg-slate-50",
     cards: [
       { href: "/admin/admin-menu", title: "🗂 管理画面のメニューの並び", desc: "この画面の左のメニューのグループと順番" },
-      { href: "/admin/delegation", title: "🔑 委任の設定", desc: "管理画面のどの項目を、だれに任せるか" },
+      { href: "/admin/delegation", title: "🔑 任せる機能・育成の担当", desc: "管理画面のどの項目を、だれに任せるか" },
       { href: "/admin/settings", title: "⚙️ AI設定", desc: "AIのプロバイダとモデル" },
       { href: "/admin/test-seed", title: "🧪 検証用データ", desc: "テスト花子・テスト次郎と架空データ" },
     ],

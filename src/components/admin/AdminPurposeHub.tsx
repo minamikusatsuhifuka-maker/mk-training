@@ -92,7 +92,7 @@ export const ADMIN_PURPOSE_CARDS: PurposeCard[] = [
   ] },
   { icon: "🔑", title: "担当・役割管理", desc: "誰が何を担当するか（スタッフの「みんなの担当・役割」に出る）と、見る・直す権限", share: "staff", links: [
     { label: "🧑‍🤝‍🧑 みんなの担当・役割", href: "/admin/role-board" },
-    { label: "🔑 委任の設定（権限）", href: "/admin/delegation" },
+    { label: "🔑 任せる機能・育成の担当", href: "/admin/delegation" },
   ] },
   { icon: "🌱", title: "人材育成", desc: "ポートフォリオ・1on1・事前アンケート・研修", share: "personal", links: [
     { label: "📄 ポートフォリオ", href: "/staff-growth" },

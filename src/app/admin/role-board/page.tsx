@@ -4,6 +4,7 @@
 // 担当業務の追加・編集、担当者（主担当／副担当・複数）、相談先、担当期間、関係する機能、公開範囲、引き継ぎ、
 // 担当者別・業務別の一覧、変更履歴。ここで決めた内容は、スタッフの画面（みんなの担当・役割・私の担当・役割）にそのまま出る。
 // 見られる権限（任された機能など）は「任せる」の設定で決める（ここでは変えない）。
+import { AdminHubTabs } from "@/components/admin/StaffAdminTabs";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { MASTER_ITEMS } from "@/lib/nav";
@@ -220,6 +221,7 @@ export default function AdminRoleBoardPage() {
   );
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4 md:p-6">
+      <AdminHubTabs hub="roles" />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-lg font-bold text-[#2F3A34]">🧑‍🤝‍🧑 みんなの担当・役割</h1>
         <button type="button" onClick={() => setEdit(blank())} className="rounded-lg bg-[#56705A] px-3 py-2 text-sm font-semibold text-white">

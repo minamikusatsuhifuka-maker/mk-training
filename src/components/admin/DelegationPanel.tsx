@@ -12,6 +12,7 @@
 //   キーボードは Tab で行へ移動して Enter。開くのは1つだけ。🔒の項目は開かない。
 //   保存の仕組み（押すとすぐ /api/admin/delegation に保存）・判定・記録は今までどおり。
 
+import { AdminHubTabs } from "@/components/admin/StaffAdminTabs";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -315,8 +316,9 @@ export function DelegationPanel() {
 
   return (
     <div className="max-w-4xl space-y-6">
+      <AdminHubTabs hub="roles" />
       <header>
-        <h1 className="text-xl font-bold text-slate-800">🔑 委任の設定</h1>
+        <h1 className="text-xl font-bold text-slate-800">🔑 任せる機能・育成の担当</h1>
         <p className="text-xs text-slate-600 mt-1 leading-relaxed">
           スタッフに「担当スタッフの可能性ノートの閲覧」と「管理画面の一部」を任せる設定です。
           <strong>既定は誰も指定されていません。</strong>変更はすぐに反映され、アカウントを無効化すると即座に見られなくなります。

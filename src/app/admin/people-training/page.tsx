@@ -86,7 +86,7 @@ export default function PeopleTrainingPage() {
           <p className="text-xs text-slate-600">
             受講者の指定・解除は「
             <Link href="/admin/delegation" className="text-teal-800 underline">
-              🔑 委任の設定
+              🔑 任せる機能・育成の担当
             </Link>
             」の「🎓 人材育成研修」で行います（院長だけ）。外すと、その人はすぐに研修とガイドを見られなくなります。
           </p>

@@ -14,7 +14,24 @@ export const STAFF_HUB_TABS = [
   { href: "/admin/profile-fields", label: "⚙️ 項目の設定" },
 ] as const;
 
+// 第98便: 担当・役割まわり（みんなの担当・役割／任せる機能と育成の担当／スタッフの画面での見え方）も同じ形のタブに
+export const ROLES_HUB_TABS = [
+  { href: "/admin/role-board", label: "🧑‍🤝‍🧑 みんなの担当・役割" },
+  { href: "/admin/delegation", label: "🔑 任せる機能・育成の担当" },
+  { href: "/roles", label: "👀 スタッフの画面での見え方" },
+] as const;
+
+const HUBS = {
+  staff: { title: "スタッフ管理", tabs: STAFF_HUB_TABS },
+  roles: { title: "担当・役割管理", tabs: ROLES_HUB_TABS },
+} as const;
+
 export function StaffAdminTabs() {
+  return <AdminHubTabs hub="staff" />;
+}
+
+export function AdminHubTabs({ hub }: { hub: keyof typeof HUBS }) {
+  const { title, tabs } = HUBS[hub];
   const pathname = usePathname() ?? "";
   const [admin, setAdmin] = useState(false);
   useEffect(() => {
@@ -28,17 +45,17 @@ export function StaffAdminTabs() {
     };
   }, []);
   if (!admin) return null;
-  const active = [...STAFF_HUB_TABS].sort((a, b) => b.href.length - a.href.length).find((t) => pathname === t.href || pathname.startsWith(`${t.href}/`))?.href;
+  const active = [...tabs].sort((a, b) => b.href.length - a.href.length).find((t) => pathname === t.href || pathname.startsWith(`${t.href}/`))?.href;
   return (
-    <nav aria-label="スタッフ管理の切り替え" className="mb-4 -mx-1 overflow-x-auto" data-staff-hub-tabs>
-      <p className="mb-1 px-1 text-xs font-semibold text-[#56705A]">スタッフ管理</p>
+    <nav aria-label={`${title}の切り替え`} className="mb-4 -mx-1 overflow-x-auto" data-admin-hub-tabs={hub}>
+      <p className="mb-1 px-1 text-xs font-semibold text-[#56705A]">{title}</p>
       <div className="flex min-w-max gap-1 rounded-xl border border-[#E3DED6] bg-[#F4F2EE] p-1">
-        {STAFF_HUB_TABS.map((t) => (
+        {tabs.map((t) => (
           <Link
             key={t.href}
             href={t.href}
             aria-current={active === t.href ? "page" : undefined}
-            className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-sm ${active === t.href ? "bg-white font-semibold text-[#2F3A34] shadow-sm" : "text-[#5F6B64] hover:text-[#2F3A34]"}`}
+            className={`inline-flex min-h-[40px] pointer-coarse:min-h-[44px] items-center whitespace-nowrap rounded-lg px-3 text-sm ${active === t.href ? "bg-white font-semibold text-[#2F3A34] shadow-sm" : "text-[#5F6B64] hover:text-[#2F3A34]"}`}
           >
             {t.label}
           </Link>

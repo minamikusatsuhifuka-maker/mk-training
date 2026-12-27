@@ -61,7 +61,8 @@ const SEARCH_WORDS: Record<string, string> = {
 };
 const norm = (v: string) => v.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
 
-const IN_STAFF_HUB = new Set(["x:staff-contacts", "x:staff-contacts-settings", "staff-accounts", "profile-fields"]);
+// 第98便: 担当・役割管理のタブに入れた「任せる機能・育成の担当」も、メニューでは「みんなの担当・役割」にまとめる
+const IN_STAFF_HUB = new Set(["x:staff-contacts", "x:staff-contacts-settings", "staff-accounts", "profile-fields", "delegation"]);
 
 export function AdminShell({
   children,
@@ -245,7 +246,7 @@ export function AdminShell({
     const linkCls = (active: boolean) =>
       variant === "mobile"
         ? `block rounded-md px-3 py-2 text-sm transition-colors ${active ? "bg-[#E4ECE2] text-[#2F3A34] font-semibold" : "text-[#38443E] hover:bg-[#ECE8E1]"}`
-        : `block rounded-md px-3 py-1.5 text-[13.5px] transition-colors ${active ? "bg-[#E4ECE2] text-[#2F3A34] font-semibold shadow-[inset_3px_0_0_#789480]" : "text-[#38443E] hover:bg-[#ECE8E1]"}`;
+        : `block rounded-md px-3 py-1.5 text-[13.5px] transition-colors pointer-coarse:flex pointer-coarse:min-h-[44px] pointer-coarse:items-center ${active ? "bg-[#E4ECE2] text-[#2F3A34] font-semibold shadow-[inset_3px_0_0_#789480]" : "text-[#38443E] hover:bg-[#ECE8E1]"}`;
     const link = (item: MenuItemLike) => (
       <Link
         key={item.href}
@@ -340,7 +341,7 @@ export function AdminShell({
                 e.preventDefault();
                 toggle(g.id, !isOpen(g.id));
               }}
-              className="cursor-pointer select-none rounded-md px-2 py-2 text-[13px] font-semibold text-[#38443E] hover:bg-[#ECE8E1]">
+              className="cursor-pointer select-none rounded-md px-2 py-2 text-[13px] font-semibold text-[#38443E] hover:bg-[#ECE8E1] pointer-coarse:min-h-[44px] pointer-coarse:flex pointer-coarse:items-center">
               {lookLabel(g.label, adminLook)}
             </summary>
             {/* 第94便: スタッフ管理の中のタブに入れた画面は、メニューでは「スタッフ管理」1つにまとめる（検索では出る） */}

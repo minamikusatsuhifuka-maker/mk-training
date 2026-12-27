@@ -3,6 +3,7 @@
 // 第84便: 🧑‍🤝‍🧑 みんなの担当・役割 — 誰が何を担当しているか・誰に相談すればよいかを、スタッフ全員で共有
 // 業務からも、人からも探せる。中身は管理画面「みんなの担当・役割」で院長・事務長が決める（同じものがそのまま出る）。
 // 役割を共有する場所で、連絡先・振り返り・ポートフォリオなどの個人情報は載せない。
+import { AdminHubTabs } from "@/components/admin/StaffAdminTabs";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
@@ -77,6 +78,8 @@ function RolesInner() {
   );
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4 md:p-6">
+      {/* 第98便: 管理者には、管理画面の担当・役割と同じタブを出す（スタッフには出ない） */}
+      <AdminHubTabs hub="roles" />
       <div>
         <h1 className="text-lg font-bold text-[#2F3A34]">🧑‍🤝‍🧑 みんなの担当・役割</h1>
         <p className="mt-1 text-sm text-[#4F5A54]">誰が何を担当しているか、誰に相談すればよいかが分かります。</p>

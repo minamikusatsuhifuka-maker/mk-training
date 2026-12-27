@@ -118,7 +118,7 @@ export function StaffOverview({ userId }: { userId: string }) {
             </ul>
           )}
         </Card>
-        <Card icon="🔑" title="任されている機能" href="/admin/delegation" where="委任の設定（院長）">
+        <Card icon="🔑" title="任されている機能" href="/admin/delegation" where="任せる機能・育成の担当">
           {deleg === null ? (
             <p className="text-sm text-[#5F6B64]">院長の画面で確かめられます</p>
           ) : myItems.length === 0 ? (
@@ -133,7 +133,7 @@ export function StaffOverview({ userId }: { userId: string }) {
             </ul>
           )}
         </Card>
-        <Card icon="🤝" title="育成の担当" href="/admin/delegation" where="委任の設定 › 担当スタッフ">
+        <Card icon="🤝" title="育成の担当" href="/admin/delegation" where="任せる機能・育成の担当 › 担当スタッフ">
           <Line k="支えている人">{supporters.length ? supporters.join("・") : "管理者"}</Line>
           {supports.length > 0 && <Line k="この人が支える">{supports.join("・")}</Line>}
         </Card>
