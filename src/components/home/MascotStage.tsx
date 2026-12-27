@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { DogFace, PortalDog } from "@/components/portal-dog/PortalDog";
 import { PaperPlanes } from "@/components/home/PaperPlanes";
+import { PLANES_PER_FLOWER } from "@/lib/paper-planes";
 import { isClinicHoliday } from "@/lib/dog-rhythm";
 import { ALREADY_LINES, FEED_LINES, PET_LINES, dogMessageOf, pickReaction } from "@/lib/dog-messages";
 import { WALL_SPOTS } from "@/components/home/QualityWorldWall";
@@ -65,6 +66,18 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
   const [frameOpen, setFrameOpen] = useState<string | null>(null);
   // 第90便: 誕生月の花束・当日のお祝い（お祝いを選んだスタッフだけ）
   const [bday, setBday] = useState<BirthdayView | null>(null);
+  // 第111便: 感謝の花（今月のみんなの紙飛行機3通ごとに1鉢・窓辺に飾る）
+  const [thanksFlowers, setThanksFlowers] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/paper-planes", { cache: "no-store", credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { total?: number } | null) => alive && setThanksFlowers(Math.floor((j?.total ?? 0) / PLANES_PER_FLOWER)))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
   useEffect(() => {
     let alive = true;
     fetch("/api/birthday-month", { cache: "no-store" })
@@ -316,7 +329,7 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
       </div>
       <div className="relative overflow-hidden bg-[#EFF3EE]" style={{ aspectRatio: "400 / 260", width: "100%" }}>
         {/* 第35便: みんなで育てる庭／室内は暖炉の部屋。第78便: 景色とチワワは同じ舞台の割合で置く（画面の大きさでずれない） */}
-        <SceneStage scene={scene} level={sceneLevel} wall={{ wishes: wall?.wishes ?? [], hidden: (wall?.items ?? []).filter((i) => i.hidden).map((i) => i.id), bouquet: bday?.bouquet === true }}>
+        <SceneStage scene={scene} level={sceneLevel} wall={{ wishes: wall?.wishes ?? [], hidden: (wall?.items ?? []).filter((i) => i.hidden).map((i) => i.id), bouquet: bday?.bouquet === true, thanksFlowers }}>
         {/* 第79便→第80便: 上質世界の壁の額を押すと、題名・ひとことと関係する画面への入口（室内のときだけ） */}
         {scene.indoor &&
           WALL_SPOTS.filter((w) => !wall?.items.find((i) => i.id === w.id)?.hidden).map((w) => {

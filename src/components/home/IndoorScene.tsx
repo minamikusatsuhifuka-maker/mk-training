@@ -82,7 +82,10 @@ export function IndoorScene({
   lightsOut = false,
   wall = null,
   bouquet = false,
+  thanksFlowers = 0,
 }: {
+  /** 第111便: 感謝の花の数（今月のみんなの紙飛行機3通ごとに1鉢） */
+  thanksFlowers?: number;
   /** 第90便: 誕生月の花束（ログイン後・お祝いを選んだスタッフがいる月だけ） */
   bouquet?: boolean;
   /** 第80便: 上質世界の壁の中身（ログイン後だけ。無いときは既定のイラストと言葉） */
@@ -209,6 +212,27 @@ export function IndoorScene({
       </g>
       <rect x="88.5" y="34" width="3" height="66" fill="#FBF8F3" />
       <rect x="40" y="65.5" width="100" height="3" fill="#FBF8F3" />
+      {/* 第111便: 感謝の花 — みんなの紙飛行機がたまるほど、窓辺の小さな鉢植えが増える（今月の分・最大8鉢） */}
+      {thanksFlowers > 0 && (
+        <g data-thanks-flowers>
+          <rect x="36" y="103" width="108" height="3" rx="1" fill="#E8DFD3" />
+          {Array.from({ length: Math.min(8, thanksFlowers) }, (_, i) => {
+            const x = 46 + i * 12.5;
+            const c = ["#F2A7B0", "#F6C9A0", "#E9B8D6", "#F7D98B"][i % 4];
+            return (
+              <g key={i}>
+                <path d={`M${x - 3} 103 L${x - 2.3} 98.5 L${x + 2.3} 98.5 L${x + 3} 103 Z`} fill="#D8B89E" />
+                <path d={`M${x} 98.5 L${x} 94`} stroke="#8DAA88" strokeWidth="0.7" />
+                <ellipse cx={x - 1.6} cy="96.4" rx="1.2" ry="0.6" fill="#9BB896" transform={`rotate(-30 ${x - 1.6} 96.4)`} />
+                {[0, 72, 144, 216, 288].map((a) => (
+                  <ellipse key={a} cx={x} cy={92.6} rx="1" ry="1.5" fill={c} transform={`rotate(${a} ${x} 93.8)`} />
+                ))}
+                <circle cx={x} cy="93.8" r="0.7" fill="#F4E3A2" />
+              </g>
+            );
+          })}
+        </g>
+      )}
       {/* リネンのカーテン */}
       <rect x="18" y="21" width="144" height="2" rx="1" fill="#8F8C88" />
       <path d="M30 23 Q37 70 26 112 L20 112 L20 23 Z" fill="#D9D6D1" />
