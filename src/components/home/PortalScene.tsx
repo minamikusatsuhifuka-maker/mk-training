@@ -41,19 +41,20 @@ export function usePortalScene(now: Date, napping = false): PortalSceneState {
 }
 
 /**
- * 第78便: 景色の舞台。景色（400×260。第79便で上に天井・空をひろげた）と同じ縦横比の箱の中に、景色とチワワを「箱に対する割合」で置く。
- * 画面の大きさが変わっても、家具とチワワの位置関係がずれない。
- * 横長の枠では上（天井・空）を少し切り、縦長の枠では左右を少し切って、余った上は壁・空の色で埋める。
+ * 第78便→第80便: 景色の舞台。景色（400×260）と同じ縦横比の箱に、景色とチワワを「箱に対する割合」で置く。
+ * 枠の中に部屋全体がそのまま収まる大きさにする（縦横比を保ち、どの画面でも額や家具が切れない）。
+ * 表紙とホームは、同じ部屋を違う大きさで見ているだけ。枠のほうが横長・縦長のときに余る部分は、天井・床（空・芝）の色でつなぐ。
  */
-export function SceneStage({ scene, level, tree = true, children }: { scene: PortalSceneState; level: number; tree?: boolean; children?: React.ReactNode }) {
+export function SceneStage({ scene, level, tree = true, wall = null, children }: { scene: PortalSceneState; level: number; tree?: boolean; wall?: WallView | null; children?: React.ReactNode }) {
   const top = scene.indoor ? indoorTopColor(scene.phase, scene.lightsOut) : gardenTopColor(scene.phase, scene.sky, scene.season);
+  const bottom = scene.indoor ? (scene.lightsOut ? "#4A4238" : "#E3CDAC") : "#C9D8C0";
   return (
-    <div className="absolute inset-0 overflow-hidden" style={{ containerType: "size", background: top }}>
+    <div className="absolute inset-0 overflow-hidden" style={{ containerType: "size", background: `linear-gradient(${top} 50%, ${bottom} 50%)` }}>
       <div
-        className="absolute bottom-0 left-1/2 -translate-x-1/2"
-        style={{ width: "max(100cqw, min(calc(100cqh * 400 / 260), 150cqw))", aspectRatio: "400 / 260" }}
+        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+        style={{ width: "min(100cqw, calc(100cqh * 400 / 260))", aspectRatio: "400 / 260" }}
       >
-        <PortalSceneBg scene={scene} level={level} tree={tree} />
+        <PortalSceneBg scene={scene} level={level} tree={tree} wall={wall} />
         {children}
       </div>
     </div>
@@ -71,9 +72,11 @@ export const SLEEP_POS = stagePos(188, 4, 64);
 export const DOG_AWAKE_W = 50;
 
 /** 背景（部屋 または 庭） */
-export function PortalSceneBg({ scene, level, tree = true }: { scene: PortalSceneState; level: number; tree?: boolean }) {
+export type WallView = { wishes: string[]; hidden: string[] };
+
+export function PortalSceneBg({ scene, level, tree = true, wall = null }: { scene: PortalSceneState; level: number; tree?: boolean; wall?: WallView | null }) {
   return scene.indoor ? (
-    <IndoorScene phase={scene.phase} sky={scene.sky} season={scene.season} cold={scene.cold} lightsOut={scene.lightsOut} />
+    <IndoorScene phase={scene.phase} sky={scene.sky} season={scene.season} cold={scene.cold} lightsOut={scene.lightsOut} wall={wall} />
   ) : (
     <GardenScene level={level} season={scene.season} tree={tree} phase={scene.phase} sky={scene.sky} />
   );

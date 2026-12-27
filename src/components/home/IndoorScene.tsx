@@ -1,4 +1,5 @@
 // 第74便: 当院のチワワのおうち（室内）。夜・雨・雪・寒い日・お昼寝のときは、ここで過ごす
+// 第80便: 北欧風・ナチュラルモダンに作り直し（アイボリーの壁・セージの腰壁・オークの床・しっくいの暖炉・間接照明・木の家具・ギャラリーウォール）
 // 第75便: 冬は暖炉（ゆらめく炎）・木の床・ラグ・あたたかい照明・ベッド・クッション・窓。窓の外は、実際の時間帯と天気（取れていないときは天気の演出なし）
 import { moonAge, moonPath } from "@/lib/moon";
 import type { DayPhase } from "@/lib/day-phase";
@@ -20,7 +21,10 @@ export function IndoorScene({
   season,
   cold,
   lightsOut = false,
+  wall = null,
 }: {
+  /** 第80便: 上質世界の壁の中身（ログイン後だけ。無いときは既定のイラストと言葉） */
+  wall?: { wishes: string[]; hidden: string[] } | null;
   /** 第76便: 21時〜朝5時は消灯（照明を消して、暖炉の明かりだけ） */
   lightsOut?: boolean;
   phase: DayPhase;
@@ -44,46 +48,51 @@ export function IndoorScene({
   const lampOn = (night || phase === "evening") && !lightsOut;
   const fireLit = cold || night || sky === "snow" || season === "winter" || season === "xmas" || season === "newyear";
   return (
-    <svg viewBox="0 -70 400 260" preserveAspectRatio="xMidYMax slice" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
-      {/* 第79便: 天井・壁・腰壁・床（奥行き） */}
+    <svg viewBox="0 -70 400 260" preserveAspectRatio="xMidYMid meet" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
       <defs>
         <linearGradient id="wallG" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={lampOn ? "#EFE2CE" : "#F7F0E4"} />
-          <stop offset="1" stopColor={lampOn ? "#E6D4BC" : "#EFE5D6"} />
+          <stop offset="0" stopColor={lampOn ? "#F1E6D5" : "#F8F3EA"} />
+          <stop offset="1" stopColor={lampOn ? "#EADCC7" : "#F1E9DC"} />
         </linearGradient>
-        <linearGradient id="floorG" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#BE9C78" />
-          <stop offset="1" stopColor="#D2B48F" />
+        <linearGradient id="oakG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#D3B893" />
+          <stop offset="1" stopColor="#E3CDAC" />
         </linearGradient>
-        <clipPath id="fpClip">
-          <rect x="158" y="76" width="84" height="70" />
-        </clipPath>
+        <linearGradient id="plasterG" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#E6DED2" />
+          <stop offset="0.5" stopColor="#EFE9DF" />
+          <stop offset="1" stopColor="#E2D9CC" />
+        </linearGradient>
+        <radialGradient id="warmGlow">
+          <stop offset="0" stopColor="#FFE3A6" stopOpacity="0.55" />
+          <stop offset="1" stopColor="#FFE3A6" stopOpacity="0" />
+        </radialGradient>
       </defs>
+      {/* 壁・天井 */}
       <rect x="0" y="-70" width="400" height="216" fill="url(#wallG)" />
-      {/* 天井と廻り縁 */}
-      <rect x="0" y="-70" width="400" height="7" fill={lampOn ? "#E3D3BD" : "#EEE5D7"} />
-      <rect x="0" y="-63" width="400" height="2.5" fill="#D8C6AE" />
-      {/* 天井の照明（天井に付いた小さな照明） */}
-      <path d="M186 -60.5 Q200 -50 214 -60.5 Z" fill={lampOn ? "#FFF1CF" : "#F6EFE4"} stroke="#D8C6AE" strokeWidth="0.8" />
-      {lampOn && <ellipse cx="200" cy="-40" rx="70" ry="28" fill="#FFE7B0" opacity="0.22" />}
-      {/* 腰壁（セージグリーン） */}
-      <rect x="0" y="104" width="400" height="42" fill="#C9D3C3" />
-      <rect x="0" y="102" width="400" height="3" fill="#B4C0AE" />
-      {[20, 70, 120, 280, 330, 380].map((x) => (
-        <rect key={x} x={x - 18} y="110" width="36" height="30" rx="1.5" fill="none" stroke="#B4C0AE" strokeWidth="1" />
+      <rect x="0" y="-70" width="400" height="6" fill={lampOn ? "#E6D8C3" : "#F0E8DB"} />
+      <rect x="0" y="-64" width="400" height="1.6" fill="#DCCDB8" />
+      {/* 腰壁（セージグリーンの羽目板） */}
+      <rect x="0" y="100" width="400" height="42" fill="#C7D1C0" />
+      {Array.from({ length: 50 }, (_, i) => (
+        <line key={i} x1={i * 8 + 4} y1="101" x2={i * 8 + 4} y2="141" stroke="#B9C5B2" strokeWidth="0.6" />
       ))}
-      {/* 床（手前に広がる板目で奥行き） */}
-      <rect x="0" y="146" width="400" height="44" fill="url(#floorG)" />
-      {[-200, -120, -40, 40, 120, 200, 280, 360, 440, 520, 600].map((x) => (
-        <line key={x} x1={200 + (x - 200) * 0.55} y1="146" x2={x} y2="190" stroke="#AE8C68" strokeWidth="0.8" opacity="0.7" />
+      <rect x="0" y="97.5" width="400" height="3" fill="#C9AE8A" />
+      {/* 幅木とオークの床（手前ほど板が広い） */}
+      <rect x="0" y="141" width="400" height="5" fill="#F4EEE5" />
+      <rect x="0" y="146" width="400" height="44" fill="url(#oakG)" />
+      {[[150, 0.5], [156, 0.55], [163, 0.6], [171, 0.65], [180, 0.7]].map(([y, o], i) => (
+        <g key={y} stroke="#C2A37C" opacity={o}>
+          <line x1="0" y1={y} x2="400" y2={y} strokeWidth="0.6" />
+          {[0, 1, 2, 3, 4].map((k) => (
+            <line key={k} x1={((k * 97 + i * 41) % 400) + 10} y1={y} x2={((k * 97 + i * 41) % 400) + 10} y2={[156, 163, 171, 180, 190][i]} strokeWidth="0.5" />
+          ))}
+        </g>
       ))}
-      <line x1="0" y1="162" x2="400" y2="162" stroke="#AE8C68" strokeWidth="0.6" opacity="0.5" />
-      <line x1="0" y1="178" x2="400" y2="178" stroke="#AE8C68" strokeWidth="0.6" opacity="0.5" />
-      <rect x="0" y="143" width="400" height="4" fill="#A9876A" />
 
-      {/* 窓（第78便: 外は実際の時間帯・天気・月齢。朝日・青空と雲・夕焼け・月と星・雨・雪） */}
+      {/* 窓（外は実際の時間帯・天気・月齢） */}
       <g transform="translate(-4 -46)">
-      <rect x="34" y="28" width="112" height="78" rx="4" fill="#FBF8F3" />
+      <rect x="34" y="28" width="112" height="78" rx="2" fill="#FBF8F3" stroke="#E6DDD0" strokeWidth="0.8" />
       <defs>
         <clipPath id="winClip">
           <rect x="40" y="34" width="100" height="66" />
@@ -135,114 +144,132 @@ export function IndoorScene({
         {/* 遠くの山並み（昼・朝・夕） */}
         {!night && <path d="M40 100 L40 90 Q58 82 74 90 Q92 80 110 89 Q126 84 140 90 L140 100 Z" fill={phase === "evening" ? "#B98A84" : "#A9BBA8"} opacity="0.8" />}
       </g>
-      <rect x="88" y="34" width="4" height="66" fill="#FBF8F3" />
-      <rect x="40" y="65" width="100" height="4" fill="#FBF8F3" />
-      {/* カーテン（レールから下がる） */}
-      <rect x="18" y="20" width="144" height="3" rx="1.5" fill="#A9876A" />
-      <path d="M30 23 Q40 70 28 112 L22 112 L22 23 Z" fill="#D8B7B3" />
-      <path d="M150 23 Q140 70 152 112 L158 112 L158 23 Z" fill="#D8B7B3" />
-      {/* 窓台と小さな鉢 */}
-      <rect x="32" y="104" width="116" height="4" rx="1.5" fill="#E9DFD0" />
-      <rect x="120" y="94" width="10" height="10" rx="2" fill="#C2A09B" />
-      <path d="M125 94 C119 88 120 82 125 80 C130 82 131 88 125 94 Z" fill="#8FA88E" />
+      <rect x="88.5" y="34" width="3" height="66" fill="#FBF8F3" />
+      <rect x="40" y="65.5" width="100" height="3" fill="#FBF8F3" />
+      {/* リネンのカーテン */}
+      <rect x="18" y="21" width="144" height="2" rx="1" fill="#B8987A" />
+      <path d="M30 23 Q37 70 26 112 L20 112 L20 23 Z" fill="#E4D9CA" />
+      <path d="M150 23 Q143 70 154 112 L160 112 L160 23 Z" fill="#E4D9CA" />
+      <rect x="32" y="104" width="116" height="3" rx="1" fill="#EFE7DB" />
       </g>
 
-      {/* 窓の下の低い本棚（暮らしの気配） */}
-      <rect x="34" y="112" width="104" height="34" rx="2" fill="#B69676" />
-      <rect x="38" y="116" width="96" height="12" fill="#8E7258" opacity="0.35" />
-      <rect x="38" y="130" width="96" height="12" fill="#8E7258" opacity="0.35" />
-      {[[40, "#C9B9A6"], [46, "#9FB1C2"], [52, "#C2A09B"], [58, "#A9BBA8"], [66, "#E3D7C6"], [72, "#B9A3C4"]].map(([x, c]) => (
-        <rect key={x as number} x={x as number} y="117" width="5" height="11" rx="0.8" fill={c as string} />
+      {/* オークのサイドボード（脚つき）と本・花瓶 */}
+      <rect x="30" y="112" width="110" height="24" rx="2" fill="#C9A57E" />
+      <rect x="30" y="112" width="110" height="2.5" fill="#D8B88F" />
+      <line x1="66.6" y1="115" x2="66.6" y2="134" stroke="#B48E67" strokeWidth="0.7" />
+      <line x1="103.3" y1="115" x2="103.3" y2="134" stroke="#B48E67" strokeWidth="0.7" />
+      {[48, 85, 122].map((x) => (
+        <circle key={x} cx={x} cy="124" r="1.1" fill="#9C7B5E" />
       ))}
-      <rect x="96" y="120" width="18" height="8" rx="1" fill="#F4EEE6" />
-      {[[42, "#A9BBA8"], [49, "#C9B9A6"], [56, "#9FB1C2"]].map(([x, c]) => (
-        <rect key={x as number} x={x as number} y="131" width="6" height="11" rx="0.8" fill={c as string} />
+      <path d="M36 136 l-2 9 h2 l2.5 -9 Z M134 136 l2 9 h-2 l-2.5 -9 Z" fill="#B48E67" />
+      {/* 天板の上 */}
+      <rect x="38" y="104" width="22" height="3.2" rx="0.6" fill="#E9DFD0" />
+      <rect x="40" y="100.8" width="18" height="3.2" rx="0.6" fill="#A9BBA8" />
+      <rect x="39" y="97.6" width="20" height="3.2" rx="0.6" fill="#C2A09B" />
+      <path d="M86 112 Q84 104 88 100 L92 100 Q96 104 94 112 Z" fill="#EFE9DF" stroke="#D8CBB9" strokeWidth="0.5" />
+      <path d="M90 100 C88 88 84 80 80 74 M90 100 C90 86 92 78 95 72 M90 100 C92 90 98 84 102 80" stroke="#C8AF8A" strokeWidth="0.9" fill="none" />
+      {[[80, 74], [95, 72], [102, 80]].map(([x, y], i) => (
+        <ellipse key={i} cx={x} cy={y} rx="2.4" ry="5" fill="#E8D9BF" transform={`rotate(${[-25, 8, 35][i]} ${x} ${y})`} />
       ))}
-      {/* 挑戦・成長の記録（小さなトロフィーとノート） */}
-      <path d="M112 131 h8 v3 q0 4 -4 5 v2 h3 v1.5 h-8 v-1.5 h3 v-2 q-4 -1 -4 -5 Z" fill="#D9B86A" />
-      <rect x="122" y="134" width="10" height="8" rx="1" fill="#C2A09B" />
+      <path d="M116 112 l1.5 -7 h9 l1.5 7 Z" fill="#B7C4B4" />
+      <path d="M122 105 C116 100 112 104 110 110 M122 105 C126 99 132 101 134 108 M122 105 C121 110 118 116 116 120" stroke="#7F9C80" strokeWidth="1.2" fill="none" strokeLinecap="round" />
+      {/* 挑戦・成長の記録（小さなトロフィー） */}
+      <path d="M68 105 h7 v2.5 q0 3.5 -3.5 4.5 v0 h-0 q-3.5 -1 -3.5 -4.5 Z" fill="#D9B86A" />
+      <rect x="70.5" y="109.5" width="2" height="1.6" fill="#C9A55A" />
 
-      {/* 観葉植物（暖炉の左） */}
-      <path d="M146 146 l-4 -14 h16 l-4 14 Z" fill="#C9B9A6" />
-      <path d="M150 132 C138 122 138 106 146 98 C148 110 152 112 150 132 Z" fill="#7F9C80" />
-      <path d="M150 132 C160 120 162 106 156 96 C152 108 148 114 150 132 Z" fill="#8FA88E" />
-      <path d="M150 132 C142 126 134 120 134 112 C142 114 148 120 150 132 Z" fill="#6E8C70" />
-
-      {/* 暖炉（第79便: レンガは枠の中だけ。寒い季節・寒い日・夜は火が入る） */}
-      <rect x="156" y="74" width="88" height="72" rx="3" fill="#B7A08A" />
-      <g clipPath="url(#fpClip)">
-        {[0, 1, 2, 3, 4].map((r) =>
-          [-1, 0, 1, 2, 3, 4].map((c) => (
-            <rect key={`${r}-${c}`} x={158 + c * 17 + (r % 2) * 8} y={78 + r * 14} width="15" height="12" rx="1.5" fill="#C9B29A" opacity="0.6" />
-          ))
-        )}
-      </g>
-      <rect x="150" y="68" width="100" height="8" rx="2" fill="#8C6E58" />
-      <path d="M174 146 L174 114 Q200 98 226 114 L226 146 Z" fill="#3A2E28" />
-      <rect x="182" y="138" width="36" height="5" rx="2.5" fill="#7A5A43" />
-      <rect x="185" y="134" width="30" height="4.5" rx="2.2" fill="#8C6B55" transform="rotate(-8 200 136)" />
+      {/* しっくいの暖炉（オークのマントル） */}
+      <rect x="150" y="140" width="100" height="7" rx="1" fill="#DDD3C6" />
+      <path d="M156 140 L156 74 L244 74 L244 140 Z" fill="url(#plasterG)" />
+      <path d="M176 140 L176 112 Q176 98 200 98 Q224 98 224 112 L224 140 Z" fill="#3B3430" />
+      <path d="M176 140 L176 112 Q176 98 200 98 Q224 98 224 112 L224 140" fill="none" stroke="#D5CABB" strokeWidth="1.2" />
+      <rect x="146" y="66" width="108" height="8" rx="1.5" fill="#C29C72" />
+      <rect x="146" y="66" width="108" height="2" rx="1" fill="#D3B086" />
+      {(lampOn || night) && <rect x="150" y="74" width="100" height="5" fill="url(#warmGlow)" opacity="0.8" />}
+      <rect x="183" y="134" width="34" height="4.5" rx="2.2" fill="#7A5A43" />
+      <rect x="186" y="130.5" width="28" height="4" rx="2" fill="#8C6B55" transform="rotate(-7 200 132)" />
       {fireLit && (
         <g>
-          <ellipse cx="200" cy="130" rx="40" ry="24" fill="#FFB86B" opacity="0.26" className="fire-glow" />
-          <path className="fire-flicker" style={{ transformOrigin: "200px 138px" }} d="M200 138 C188 130 190 118 196 110 C197 118 202 118 200 108 C210 116 214 128 200 138 Z" fill="#F08A3C" />
-          <path className="fire-flicker fire-b" style={{ transformOrigin: "190px 138px" }} d="M190 138 C182 132 184 124 189 118 C190 125 194 125 193 119 C199 126 198 134 190 138 Z" fill="#F6B04A" />
-          <path className="fire-flicker fire-c" style={{ transformOrigin: "210px 138px" }} d="M210 138 C203 133 204 125 208 120 C209 126 213 126 212 121 C218 127 217 134 210 138 Z" fill="#F6B04A" />
-          <path className="fire-flicker" style={{ transformOrigin: "200px 138px" }} d="M200 137 C195 132 196 125 199 121 C200 126 203 126 202 122 C206 127 205 133 200 137 Z" fill="#FFE08A" />
+          <ellipse cx="200" cy="128" rx="34" ry="20" fill="#FFB86B" opacity="0.24" className="fire-glow" />
+          <path className="fire-flicker" style={{ transformOrigin: "200px 134px" }} d="M200 134 C189 127 191 116 196 109 C197 116 202 116 200 107 C209 114 213 125 200 134 Z" fill="#F08A3C" />
+          <path className="fire-flicker fire-b" style={{ transformOrigin: "191px 134px" }} d="M191 134 C184 129 185 122 190 116 C191 122 194 122 193 117 C199 123 198 131 191 134 Z" fill="#F6B04A" />
+          <path className="fire-flicker fire-c" style={{ transformOrigin: "209px 134px" }} d="M209 134 C203 130 204 123 207 118 C208 124 212 124 211 119 C216 124 216 131 209 134 Z" fill="#F6B04A" />
+          <path className="fire-flicker" style={{ transformOrigin: "200px 134px" }} d="M200 133 C196 129 196 123 199 119 C200 124 203 124 202 120 C206 124 205 130 200 133 Z" fill="#FFE08A" />
         </g>
       )}
-      {/* マントルの上：本・キャンドル（季節の飾り） */}
+      {/* マントルの上（キャンドル・小さな花瓶。季節の飾り） */}
       {season === "xmas" ? (
         <g>
-          <path d="M150 70 Q175 78 200 70 Q225 78 250 70" stroke="#5E8A68" strokeWidth="3.5" fill="none" />
-          {[160, 182, 204, 226, 242].map((x, i) => (
-            <circle key={x} cx={x} cy={74 + (i % 2)} r="1.8" fill={i % 2 ? "#E6796F" : "#F2C94C"} className="garden-twinkle" />
+          <path d="M146 68 Q173 76 200 68 Q227 76 254 68" stroke="#6E8C70" strokeWidth="3" fill="none" />
+          {[158, 180, 202, 224, 244].map((x, i) => (
+            <circle key={x} cx={x} cy={72 + (i % 2)} r="1.6" fill={i % 2 ? "#D98C84" : "#EBC86A"} className="garden-twinkle" />
           ))}
         </g>
       ) : (
         <g>
-          <rect x="158" y="58" width="4" height="10" fill="#9FB1C2" />
-          <rect x="162.5" y="56" width="4" height="12" fill="#C2A09B" />
-          <rect x="167" y="59" width="4" height="9" fill="#A9BBA8" />
-          <rect x="236" y="60" width="5" height="8" rx="1" fill="#F4EEE6" />
-          <path d="M238.5 60 C237 57 238 55 238.5 54 C239 55 240 57 238.5 60 Z" fill={lampOn || night ? "#F6B04A" : "#E9DFD0"} />
+          <rect x="156" y="58" width="4.5" height="8" rx="1" fill="#F4EEE6" />
+          <rect x="162" y="54" width="4.5" height="12" rx="1" fill="#F4EEE6" />
+          {(lampOn || night) && (
+            <g>
+              <path d="M158.2 58 C157 55.5 157.8 54 158.2 53 C158.6 54 159.4 55.5 158.2 58 Z" fill="#F6B04A" />
+              <path d="M164.2 54 C163 51.5 163.8 50 164.2 49 C164.6 50 165.4 51.5 164.2 54 Z" fill="#F6B04A" />
+            </g>
+          )}
+          <path d="M236 66 Q233 60 237 56 L241 56 Q245 60 242 66 Z" fill="#C2A09B" />
+          <path d="M239 56 C237 50 233 48 231 47 M239 56 C240 50 244 47 246 46" stroke="#7F9C80" strokeWidth="1" fill="none" />
         </g>
       )}
       {season === "newyear" && (
         <g>
-          <ellipse cx="226" cy="65" rx="8" ry="3" fill="#FBF8F3" />
-          <ellipse cx="226" cy="61" rx="5.5" ry="2.6" fill="#FBF8F3" />
-          <circle cx="226" cy="58" r="2" fill="#F2A65A" />
+          <ellipse cx="220" cy="64" rx="7" ry="2.6" fill="#FBF8F3" />
+          <ellipse cx="220" cy="60.5" rx="5" ry="2.3" fill="#FBF8F3" />
+          <circle cx="220" cy="57.6" r="1.8" fill="#F2A65A" />
         </g>
       )}
 
-      {/* 上質世界の壁（大切な人・場所・価値観・願望・未来）。ログイン前もイラストだけ */}
-      <QualityWorldWall />
+      {/* 上質世界のギャラリーウォール（ログイン前もイラストだけ） */}
+      <QualityWorldWall wishes={wall?.wishes} hidden={wall?.hidden} />
 
-      {/* ラグ（暖炉の前） */}
-      <ellipse cx="200" cy="168" rx="84" ry="13" fill="#C2A09B" />
-      <ellipse cx="200" cy="168" rx="72" ry="9.5" fill="none" stroke="#F3E9DC" strokeWidth="1.3" strokeDasharray="4 3" />
+      {/* 観葉植物（フィドルリーフ・かごの鉢） */}
+      <path d="M258 146 l-3 -16 h22 l-3 16 Z" fill="#D2BC9B" />
+      {[0, 1, 2].map((i) => (
+        <line key={i} x1="256" y1={134 + i * 4} x2="276" y2={134 + i * 4} stroke="#BFA582" strokeWidth="0.6" />
+      ))}
+      <path d="M266 130 C266 110 264 92 268 74" stroke="#7A6450" strokeWidth="1.4" fill="none" />
+      {[[262, 120, -40], [271, 112, 35], [260, 100, -50], [273, 94, 40], [264, 84, -30], [270, 76, 20]].map(([x, y, r], i) => (
+        <ellipse key={i} cx={x} cy={y} rx="7" ry="4.2" fill={i % 2 ? "#7F9C80" : "#6E8C70"} transform={`rotate(${r} ${x} ${y})`} />
+      ))}
 
-      {/* クッション（本棚の前） */}
-      <ellipse cx="96" cy="160" rx="20" ry="6" fill="#8198AD" />
-      <ellipse cx="96" cy="157" rx="16" ry="4.5" fill="#9AAFC2" />
+      {/* 間接照明：アーチ形のフロアランプ（犬用ベッドの上） */}
+      <ellipse cx="384" cy="145.5" rx="7" ry="1.8" fill="#B8A898" />
+      <path d="M384 145 L384 70 Q384 40 356 40" stroke="#B8A898" strokeWidth="1.4" fill="none" />
+      <path d="M348 40 Q356 32 364 40 Z" fill={lampOn ? "#FFF0CF" : "#EFE7DB"} stroke="#D8CBB9" strokeWidth="0.5" />
+      {lampOn && <ellipse cx="356" cy="70" rx="34" ry="40" fill="url(#warmGlow)" />}
 
-      {/* 犬用ベッド（右） */}
-      <ellipse cx="330" cy="156" rx="34" ry="9" fill="#8C6E58" />
-      <ellipse cx="330" cy="152" rx="30" ry="7" fill="#A9BBA8" />
-      <ellipse cx="330" cy="152" rx="22" ry="4.5" fill="#F4EEE6" />
-      {/* フロアランプ（ベッドの横） */}
-      <line x1="382" y1="146" x2="382" y2="84" stroke="#8C7A68" strokeWidth="1.6" />
-      <ellipse cx="382" cy="146" rx="7" ry="2" fill="#8C7A68" />
-      <path d="M372 84 L392 84 L388 70 L376 70 Z" fill={lampOn ? "#F8E3A0" : "#E8DCC8"} />
-      {lampOn && <ellipse cx="382" cy="96" rx="30" ry="22" fill="#FFE9B0" opacity="0.3" />}
+      {/* ラグ（ピンクブラウン×グレージュ・房つき） */}
+      <path d="M128 156 L272 156 L300 184 L100 184 Z" fill="#D8C4B8" />
+      <path d="M138 159 L262 159 L286 181 L114 181 Z" fill="none" stroke="#C3A59C" strokeWidth="1.1" />
+      <path d="M150 163 L250 163 L268 177 L132 177 Z" fill="none" stroke="#E8DBD1" strokeWidth="0.8" strokeDasharray="2 2" />
+      {Array.from({ length: 21 }, (_, i) => (
+        <line key={i} x1={100 + i * 10} y1="184" x2={100 + i * 10} y2="187" stroke="#CDB7AA" strokeWidth="0.7" />
+      ))}
 
-      {/* 季節の小物（クリスマスは本棚の上に小さなツリー） */}
+      {/* プーフ（ダスティブルー） */}
+      <ellipse cx="96" cy="160" rx="18" ry="5" fill="#93A6B8" />
+      <path d="M78 160 L78 152 Q96 146 114 152 L114 160 Q96 166 78 160 Z" fill="#A7B8C8" />
+      <ellipse cx="96" cy="152" rx="18" ry="5" fill="#B7C6D3" />
+
+      {/* 犬用ベッド（オークの枠＋セージのクッション） */}
+      <ellipse cx="340" cy="157" rx="30" ry="8" fill="#C29C72" />
+      <ellipse cx="340" cy="153.5" rx="27" ry="6.5" fill="#A9BBA8" />
+      <ellipse cx="340" cy="153.5" rx="19" ry="4" fill="#F4EEE6" />
+
+      {/* クリスマスはサイドボードの上に小さなツリー */}
       {season === "xmas" && (
         <g>
-          <rect x="126" y="104" width="4" height="8" fill="#8C6B55" />
-          <polygon points="128,84 120,100 136,100" fill="#5E8A68" />
-          <polygon points="128,92 118,108 138,108" fill="#6A9873" />
-          <circle cx="128" cy="83" r="2.2" fill="#F2C94C" className="garden-twinkle" />
+          <rect x="130" y="106" width="3" height="6" fill="#8C6B55" />
+          <polygon points="131.5,88 124,102 139,102" fill="#6E8C70" />
+          <polygon points="131.5,95 122,108 141,108" fill="#7F9C80" />
+          <circle cx="131.5" cy="87" r="1.8" fill="#EBC86A" className="garden-twinkle" />
         </g>
       )}
       {/* 夜は部屋を少し暗く。21時からは消灯（暖炉のまわりだけ明るい） */}

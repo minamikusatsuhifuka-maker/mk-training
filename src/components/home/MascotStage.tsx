@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { DogFace, PortalDog } from "@/components/portal-dog/PortalDog";
 import { WALL_SPOTS } from "@/components/home/QualityWorldWall";
+import type { WallConfig } from "@/lib/quality-world";
 import { dogDayOf } from "@/lib/portal-dog-days";
 import { jstHour } from "@/lib/day-phase";
 import { DOG_AWAKE_W, SLEEP_POS, SceneStage, stagePos, usePortalScene } from "@/components/home/PortalScene";
@@ -55,6 +56,19 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
   const [glad, setGlad] = useState(0);
   const [gladOn, setGladOn] = useState(false);
   const [away, setAway] = useState(false); // トイレ中
+  // 第80便: 上質世界の壁（管理画面で変えた中身）と、押した額
+  const [wall, setWall] = useState<WallConfig | null>(null);
+  const [frameOpen, setFrameOpen] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/quality-world", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { wall?: WallConfig } | null) => alive && j?.wall && setWall(j.wall))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
   const [busy, setBusy] = useState(false);
   const reduced = useRef(false);
 
@@ -244,7 +258,8 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
       {/* 第72便: 日付・時間・あいさつはホームの見出しに一本化（ここでは出さない）。
           PCでは「チワワと庭」と「今日の予定・今週の締切」を横に並べ、業務の情報が下に隠れないようにする */}
       {/* 第78便: PCは「チワワの暮らし」と「予定・今日やること・締切」の2列。カードは中身に合わせた高さ */}
-      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      {/* 第80便: 部屋は全体が収まる縦横比のまま、業務の情報を圧迫しない幅（PCは左の4割ほど） */}
+      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)]">
       <div className="order-2 lg:order-1">
       {/* マスコットの舞台 */}
       {/* 第77便: ひとことは景色の上の帯に出す（チワワ・家具・街への入口に重ならない） */}
@@ -269,21 +284,26 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
           🏘 街へ（準備中）
         </span>
       </div>
-      <div className="relative overflow-hidden bg-[#EFF3EE]" style={{ aspectRatio: "400 / 260", maxHeight: 330, minHeight: 180, width: "100%" }}>
+      <div className="relative overflow-hidden bg-[#EFF3EE]" style={{ aspectRatio: "400 / 260", width: "100%" }}>
         {/* 第35便: みんなで育てる庭／室内は暖炉の部屋。第78便: 景色とチワワは同じ舞台の割合で置く（画面の大きさでずれない） */}
-        <SceneStage scene={scene} level={garden.level}>
-        {/* 第79便: 上質世界の壁の額を押すと、関係する画面へ（室内のときだけ） */}
+        <SceneStage scene={scene} level={garden.level} wall={wall ? { wishes: wall.wishes, hidden: wall.items.filter((i) => i.hidden).map((i) => i.id) } : null}>
+        {/* 第79便→第80便: 上質世界の壁の額を押すと、題名・ひとことと関係する画面への入口（室内のときだけ） */}
         {scene.indoor &&
-          WALL_SPOTS.map((w) => (
-            <Link
-              key={w.id}
-              href={w.href}
-              title={w.label}
-              aria-label={w.label}
-              className="absolute rounded-sm outline-none ring-[#789480] hover:ring-2 focus-visible:ring-2"
-              style={{ left: `${(w.x / 400) * 100}%`, top: `${((w.y + 70) / 260) * 100}%`, width: `${(w.w / 400) * 100}%`, height: `${(w.h / 260) * 100}%` }}
-            />
-          ))}
+          WALL_SPOTS.filter((w) => !wall?.items.find((i) => i.id === w.id)?.hidden).map((w) => {
+            const item = wall?.items.find((i) => i.id === w.id);
+            const label = item?.title ?? w.label;
+            return (
+              <button
+                key={w.id}
+                type="button"
+                onClick={() => setFrameOpen(w.id)}
+                title={label}
+                aria-label={label}
+                className="absolute rounded-sm outline-none ring-[#789480] hover:ring-2 focus-visible:ring-2"
+                style={{ left: `${(w.x / 400) * 100}%`, top: `${((w.y + 70) / 260) * 100}%`, width: `${(w.w / 400) * 100}%`, height: `${(w.h / 260) * 100}%` }}
+              />
+            );
+          })}
         {/* マスコット本体（歩く・跳ねる・寝る） */}
         {!away && (
           <button
@@ -306,6 +326,26 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
           </button>
         )}
         </SceneStage>
+        {frameOpen && (() => {
+          const w = WALL_SPOTS.find((x) => x.id === frameOpen)!;
+          const item = wall?.items.find((i) => i.id === frameOpen);
+          return (
+            <div className="absolute inset-x-2 bottom-2 z-10 rounded-xl border border-[#E3DED6] bg-white/95 p-3 shadow-sm" role="dialog" aria-label={item?.title ?? w.label}>
+              <div className="flex items-start gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-[#38443E]">🖼 {item?.title ?? w.label}</p>
+                  {item?.note && <p className="mt-0.5 text-xs leading-relaxed text-[#4A5650]">{item.note}</p>}
+                </div>
+                <button type="button" onClick={() => setFrameOpen(null)} className="shrink-0 rounded-md px-2 text-sm text-[#5F6B64] hover:bg-[#F3F1EC]" aria-label="閉じる">
+                  ×
+                </button>
+              </div>
+              <Link href={item?.href ?? w.href} className="mt-2 inline-block rounded-lg bg-[#56705A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#4E6650]">
+                関係する画面を開く →
+              </Link>
+            </div>
+          );
+        })()}
         {away && (
           <span className="absolute bottom-6 right-6 rounded-md border border-[#CCD8CA] bg-white px-2 py-1 text-xs text-gray-600">
             トイレ中

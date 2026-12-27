@@ -13,6 +13,8 @@
 
 // 完全一致で管理者のみ書き込み可
 const ADMIN_ONLY_KEYS = new Set<string>([
+  // 第80便: 上質世界の壁（院長だけが書く。読むのは /api/quality-world）
+  "quality_world_wall",
   // 第35便: ホームの今日の予定に出す言葉（院長だけ。読み書きは /api/admin/home-calendar-words）
   "home_calendar_words",
   // 招待・アカウント系（露出すると誰でも入室できる）

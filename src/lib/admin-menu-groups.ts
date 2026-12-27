@@ -92,7 +92,7 @@ export const DEFAULT_ADMIN_MENU_GROUPS: readonly AdminMenuGroup[] = [
   {
     id: "g-portal",
     label: "📣 スタッフに見せるもの",
-    items: ["portal", "notice-attendance", "task-categories", "operations", "publish", "nav", "font-default"],
+    items: ["portal", "quality-world", "notice-attendance", "task-categories", "operations", "publish", "nav", "font-default"],
   },
   {
     id: "g-office",
