@@ -143,16 +143,17 @@ export function GardenScene({
   return (
     <>
       <svg
-        viewBox="0 0 400 190"
+        viewBox="0 -70 400 260"
         preserveAspectRatio="xMidYMax slice"
         className={`pointer-events-none absolute inset-0 h-full w-full garden-${season}`}
         aria-hidden="true"
       >
+        {/* 第79便: 舞台を上に70ひろげた（室内と同じ 400×260）。上は空 */}
         <rect
           x="0"
-          y="0"
+          y="-70"
           width="400"
-          height="190"
+          height="260"
           fill={skyFill}
           style={{ transition: "fill 1s ease" }}
         />
@@ -363,7 +364,7 @@ export function GardenScene({
             />
           ))}
         {/* 第74便: 夕方・夜は景色を暗くし、窓と街灯に明かり */}
-        {(night || dusk) && <rect x="0" y={night ? 0 : 120} width="400" height={night ? 190 : 70} fill="#1E2A40" opacity={night ? 0.3 : 0.12} />}
+        {(night || dusk) && <rect x="0" y={night ? -70 : 120} width="400" height={night ? 260 : 70} fill="#1E2A40" opacity={night ? 0.3 : 0.12} />}
         {(night || dusk) &&
           houses.map((h, i) => (
             <g key={`w${i}`}>

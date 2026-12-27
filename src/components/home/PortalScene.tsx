@@ -41,7 +41,7 @@ export function usePortalScene(now: Date, napping = false): PortalSceneState {
 }
 
 /**
- * 第78便: 景色の舞台。景色（400×190）と同じ縦横比の箱の中に、景色とチワワを「箱に対する割合」で置く。
+ * 第78便: 景色の舞台。景色（400×260。第79便で上に天井・空をひろげた）と同じ縦横比の箱の中に、景色とチワワを「箱に対する割合」で置く。
  * 画面の大きさが変わっても、家具とチワワの位置関係がずれない。
  * 横長の枠では上（天井・空）を少し切り、縦長の枠では左右を少し切って、余った上は壁・空の色で埋める。
  */
@@ -51,7 +51,7 @@ export function SceneStage({ scene, level, tree = true, children }: { scene: Por
     <div className="absolute inset-0 overflow-hidden" style={{ containerType: "size", background: top }}>
       <div
         className="absolute bottom-0 left-1/2 -translate-x-1/2"
-        style={{ width: "max(100cqw, min(calc(100cqh * 400 / 190), 135cqw))", aspectRatio: "400 / 190" }}
+        style={{ width: "max(100cqw, min(calc(100cqh * 400 / 260), 150cqw))", aspectRatio: "400 / 260" }}
       >
         <PortalSceneBg scene={scene} level={level} tree={tree} />
         {children}
@@ -60,12 +60,15 @@ export function SceneStage({ scene, level, tree = true, children }: { scene: Por
   );
 }
 
-/** 舞台の中の位置（景色の座標 x=0〜400・下端からの高さ y=0〜190）と、チワワの幅（景色の座標） */
+/** 舞台の中の位置（景色の座標 x=0〜400・下端からの高さ y=0〜260）と、チワワの幅（景色の座標） */
 export function stagePos(x: number, yFromBottom: number, width: number): React.CSSProperties {
-  return { position: "absolute", left: `${(x / 400) * 100}%`, bottom: `${(yFromBottom / 190) * 100}%`, width: `${(width / 400) * 100}%`, transform: "translateX(-50%)" };
+  return { position: "absolute", left: `${(x / 400) * 100}%`, bottom: `${(yFromBottom / 260) * 100}%`, width: `${(width / 400) * 100}%`, transform: "translateX(-50%)" };
 }
 /** 眠る場所（暖炉の前のラグの上） */
-export const SLEEP_POS = stagePos(200, 2, 112);
+// 第79便: 小型犬らしい大きさに（暖炉の幅の6割ほど）
+export const SLEEP_POS = stagePos(188, 4, 64);
+/** 起きているときの大きさ（座る・歩く） */
+export const DOG_AWAKE_W = 50;
 
 /** 背景（部屋 または 庭） */
 export function PortalSceneBg({ scene, level, tree = true }: { scene: PortalSceneState; level: number; tree?: boolean }) {

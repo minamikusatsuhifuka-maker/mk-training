@@ -11,9 +11,10 @@ import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { DogFace, PortalDog } from "@/components/portal-dog/PortalDog";
+import { WALL_SPOTS } from "@/components/home/QualityWorldWall";
 import { dogDayOf } from "@/lib/portal-dog-days";
 import { jstHour } from "@/lib/day-phase";
-import { SLEEP_POS, SceneStage, stagePos, usePortalScene } from "@/components/home/PortalScene";
+import { DOG_AWAKE_W, SLEEP_POS, SceneStage, stagePos, usePortalScene } from "@/components/home/PortalScene";
 import { gardenOf, mascotMoodOf, type MascotCare, type MascotMood } from "@/lib/mascot-care";
 import { jstTodayYmd } from "@/lib/library";
 import { loadTasks, type StaffTask } from "@/lib/staff-tasks";
@@ -268,9 +269,21 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
           🏘 街へ（準備中）
         </span>
       </div>
-      <div className="relative overflow-hidden bg-[#EFF3EE]" style={{ aspectRatio: "400 / 190", maxHeight: 250, minHeight: 160, width: "100%" }}>
+      <div className="relative overflow-hidden bg-[#EFF3EE]" style={{ aspectRatio: "400 / 260", maxHeight: 330, minHeight: 180, width: "100%" }}>
         {/* 第35便: みんなで育てる庭／室内は暖炉の部屋。第78便: 景色とチワワは同じ舞台の割合で置く（画面の大きさでずれない） */}
         <SceneStage scene={scene} level={garden.level}>
+        {/* 第79便: 上質世界の壁の額を押すと、関係する画面へ（室内のときだけ） */}
+        {scene.indoor &&
+          WALL_SPOTS.map((w) => (
+            <Link
+              key={w.id}
+              href={w.href}
+              title={w.label}
+              aria-label={w.label}
+              className="absolute rounded-sm outline-none ring-[#789480] hover:ring-2 focus-visible:ring-2"
+              style={{ left: `${(w.x / 400) * 100}%`, top: `${((w.y + 70) / 260) * 100}%`, width: `${(w.w / 400) * 100}%`, height: `${(w.h / 260) * 100}%` }}
+            />
+          ))}
         {/* マスコット本体（歩く・跳ねる・寝る） */}
         {!away && (
           <button
@@ -278,7 +291,7 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
             onClick={() => act("pet")}
             aria-label="チワワをなでる"
             className="focus:outline-none"
-            style={onBed ? SLEEP_POS : { ...stagePos(60 + x * 4, 6, 80), transition: "left 2.4s ease-in-out" }}
+            style={onBed ? SLEEP_POS : { ...stagePos(60 + x * 4, 8, DOG_AWAKE_W), transition: "left 2.4s ease-in-out" }}
           >
             <div style={{ transform: faceLeft ? "scaleX(-1)" : undefined, filter: mood === "sulky" ? "grayscale(0.3)" : undefined }}>
               <PortalDog

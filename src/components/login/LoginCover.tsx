@@ -10,7 +10,7 @@ import { DogFace } from "@/components/portal-dog/PortalDog";
 import { dogDayOf } from "@/lib/portal-dog-days";
 import { WeatherStrip } from "@/components/WeatherStrip";
 import { XmasTree } from "@/components/home/GardenScene";
-import { SLEEP_POS, SceneStage, stagePos, usePortalScene } from "@/components/home/PortalScene";
+import { DOG_AWAKE_W, SLEEP_POS, SceneStage, stagePos, usePortalScene } from "@/components/home/PortalScene";
 import { jstHour, phaseOf, type DayPhase } from "@/lib/day-phase";
 import { isSleepHour } from "@/lib/mascot-care";
 
@@ -72,7 +72,7 @@ export function LoginCover() {
     <div className="relative h-full min-h-[200px] w-full overflow-hidden" data-login-cover suppressHydrationWarning>
       <SceneStage scene={scene} level={level} tree={false}>
         {scene.season === "xmas" && !scene.indoor && <XmasTree style={{ right: "4%", bottom: "6%", height: "62%", width: "auto", aspectRatio: "120 / 130" }} />}
-        <div style={asleep && scene.indoor ? SLEEP_POS : stagePos(96, 10, 84)}>
+        <div style={asleep && scene.indoor ? SLEEP_POS : stagePos(96, 30, DOG_AWAKE_W)}>
           <PortalDogCover hat={dogDayOf(ymd)?.hat ?? null} asleep={asleep} fill />
         </div>
       </SceneStage>
