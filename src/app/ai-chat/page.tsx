@@ -32,7 +32,7 @@ const hrQuickQuestions = [
 ];
 
 export default function AiChatPage() {
-  const pageTitle = usePageTitle("/ai-chat", "🤖 医療AIアシスタント");
+  const pageTitle = usePageTitle("/ai-chat", "🤖 医療・研修AI");
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);

@@ -51,6 +51,8 @@ export const MASTER_ITEMS: MasterItem[] = [
   { key: "/notices", href: "/notices", label: "📣 お知らせ・イベント", categoryId: "home", featureId: "notices" },
   // 第83便: 私の担当・役割（任された仕事・育成の担当・タスクを一か所に。管理画面に移らずに開く）
   { key: "/my-roles", href: "/my-roles", label: "🧑‍💼 私の担当・役割", categoryId: "home" },
+  // 第87便: ✨ AIアシスタント（どのカテゴリーからでも使う共通の業務支援）
+  { key: "/assistant", href: "/assistant", label: "✨ AIアシスタント", categoryId: "home" },
   // 第84便: みんなの担当・役割（誰が何を担当しているか・相談先）
   { key: "/roles", href: "/roles", label: "🧑‍🤝‍🧑 みんなの担当・役割", categoryId: "home" },
   // オンボーディングチェックリスト（指示書113。スタッフ向け表示名はやわらかく「はじめてガイド」）
@@ -146,7 +148,8 @@ export const MASTER_ITEMS: MasterItem[] = [
 
   { key: "/quiz", href: "/quiz", label: "クイズ", featureId: "group_learning", categoryId: "test" },
   { key: "/progress", href: "/progress", label: "📊 学習進捗", featureId: "group_learning", categoryId: "test" },
-  { key: "/ai-chat", href: "/ai-chat", label: "🤖 AIアシスタント", featureId: "group_learning", categoryId: "test" },
+  // 第87便: 日常業務の「✨ AIアシスタント」と分けるため、名前を「医療・研修AI」に（中身はそのまま）
+  { key: "/ai-chat", href: "/ai-chat", label: "🤖 医療・研修AI", featureId: "group_learning", categoryId: "test" },
   { key: "/case-study", href: "/case-study", label: "🏥 症例学習", featureId: "group_learning", categoryId: "test" },
   { key: "/roleplay", href: "/roleplay", label: "🎭 ロールプレイ", featureId: "group_learning", categoryId: "test" },
 ];

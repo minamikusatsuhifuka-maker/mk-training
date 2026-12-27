@@ -98,7 +98,7 @@ export const DEFAULT_ADMIN_MENU_GROUPS: readonly AdminMenuGroup[] = [
   },
   { id: "g-world", label: "🖼 上質世界・チワワ", items: ["quality-world"] },
   { id: "g-office", label: "🏢 経営・事務", items: ["gifts", "x:retro"] },
-  { id: "g-settings", label: "⚙ AI・システム設定", items: ["settings", "admin-menu", "terminals", "delete-password", "test-seed", "changelog"] },
+  { id: "g-settings", label: "⚙ AI・システム設定", items: ["ai-hub", "settings", "admin-menu", "terminals", "delete-password", "test-seed", "changelog"] },
   { id: OTHER_GROUP_ID, label: OTHER_GROUP_LABEL, items: [] },
 ];
 

@@ -4,6 +4,7 @@
 // - ログイン前の表紙でも出すので、実在の家族やスタッフの写真は使わず、すべてイラスト（後から差し替えられる仮の絵）
 // - ホームでは額を押すと、関係する画面が開く（WALL_SPOTS）
 // 座標は部屋の絵（viewBox 0 -70 400 260）の中の値
+import { dogSvgInner } from "@/components/portal-dog/PortalDog";
 
 export type WallSpot = { id: string; label: string; href: string; x: number; y: number; w: number; h: number };
 
@@ -160,24 +161,8 @@ function FamilyPortrait({ x, y }: { x: number; y: number }) {
       <path d={`M${x + 30.6} ${y + 16.6} l-1.8 -1.2 l0 2.6 Z M${x + 30.6} ${y + 16.6} l1.8 -1.2 l0 2.6 Z`} fill="#E7A2B0" />
       <rect x={x + 27.2} y={y + 20.4} width="2" height="0.7" rx="0.35" fill="#F6E08A" transform={`rotate(-20 ${x + 28.2} ${y + 20.7})`} />
       <path d={`M${x + 25} ${y + 13.6} c-0.7 -1 -2 -0.3 -1.3 0.7 l1.3 1.1 l1.3 -1.1 c0.7 -1 -0.6 -1.7 -1.3 -0.7 Z`} fill="#E3A9A2" />
-      {/* チワワ（メインキャラクターと同じブラックタン） */}
-      <MiniChihuahua x={x + 41} y={y + 40} s={1.15} />
-    </g>
-  );
-}
-
-/** 小さなブラックタンのチワワ（額の中用。キャラクターと同じ配色） */
-function MiniChihuahua({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <ellipse cx="0.6" cy="3.2" rx="3.6" ry="2.2" fill="#3F3836" />
-      <path d="M3.8 2.4 Q6 0.8 5.6 -0.6" stroke="#3F3836" strokeWidth="0.9" fill="none" strokeLinecap="round" />
-      <circle cx="-2.4" cy="0" r="2.4" fill="#3F3836" />
-      <path d="M-4.4 -1.2 L-4.4 -4.6 L-2.8 -1.8 Z M-1.6 -1.8 L-0.4 -4.6 L-0.2 -1 Z" fill="#3F3836" />
-      <path d="M-4 -1.6 L-4 -3.6 L-3.2 -2 Z M-1.4 -2 L-0.7 -3.6 L-0.6 -1.6 Z" fill="#D9A877" />
-      <ellipse cx="-2.6" cy="1.2" rx="1.2" ry="0.8" fill="#D9A877" />
-      <circle cx="-3.2" cy="-0.2" r="0.35" fill="#111" />
-      <circle cx="-1.6" cy="-0.2" r="0.35" fill="#111" />
+      {/* チワワ（第87便: メインキャラクターの絵をそのまま縮小。立ち耳・丸い頭・短いマズル・毛色・首輪とハート） */}
+      <svg x={x + 33} y={y + 27} width="17" height="21.8" viewBox="0 4 100 128" overflow="visible" dangerouslySetInnerHTML={{ __html: dogSvgInner("happy", "sit") }} />
     </g>
   );
 }

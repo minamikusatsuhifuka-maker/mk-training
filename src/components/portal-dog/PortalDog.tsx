@@ -83,6 +83,11 @@ function build(mood: DogMood, pose: DogPose, hat: DogHat | null): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 4 100 128" width="100%" height="100%" style="overflow:visible">${body}${extra}</svg>`;
 }
 
+/** 第87便: キャラクターの絵そのもの（SVGの中身）。家族の額・街・わたしの部屋などで、同じチワワを縮小して使う */
+export function dogSvgInner(mood: DogMood = "happy", pose: DogPose = "sit"): string {
+  return build(mood, pose, null).replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
+}
+
 export function PortalDog({
   mood = "idle",
   pose = "sit",

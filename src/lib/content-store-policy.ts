@@ -13,6 +13,8 @@
 
 // 完全一致で管理者のみ書き込み可
 const ADMIN_ONLY_KEYS = new Set<string>([
+  // 第87便: AIアシスタントの設定（使う／使わない・ひな形。院長・事務長だけ）
+  "ai_assistant_settings",
   // 第84便: 今日の格言の日付ごとの指定（院長だけ。読むのはサーバー）
   "quote_of_day_overrides",
   // 第80便: 上質世界の壁（院長だけが書く。読むのは /api/quality-world）
