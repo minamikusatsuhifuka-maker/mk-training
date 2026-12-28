@@ -956,6 +956,10 @@ function StaffContactForm({
                 </li>
               )}
               <li>今：<strong>{p.label}</strong></li>
+              {/* 第112便: 予定日は予定日として残す。出産日を入れると、産後休業・育休は出産日から自動で計算 */}
+              <li>出産予定日：{(form.dueDate ?? "").replaceAll("-", "/")}（そのまま残ります）</li>
+              <li>{p.birthIsActual ? `出産日：${p.birth.replaceAll("-", "/")} → 産後休業・育休は出産日から自動で計算しています` : "出産日を入れると、産後休業・育休を出産日から計算し直します"}</li>
+              <li className="text-[11px] text-gray-500">産前休業の始まりの日になると、自動で「産前・産後休業／育休」に切り替わります（保存し直す必要はありません）</li>
               <li>産前休業：{p.prenatalStart.replaceAll("-", "/")} 〜 {p.birth.replaceAll("-", "/")}{p.birthIsActual ? "（出産日）" : "（予定日）"}</li>
               <li>産後休業：〜 {p.postnatalEnd.replaceAll("-", "/")}</li>
               <li>育児休業：〜 {p.childcareEnd.replaceAll("-", "/")}</li>

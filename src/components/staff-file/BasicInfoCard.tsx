@@ -83,7 +83,7 @@ export function BasicInfoCard({
           {(() => {
             const p = c ? maternityPlan({ dueDate: c.dueDate, birthDate: c.birthDate, multiple: c.multiple, childcareEnd: c.childcareEnd, leaveStart: c.leaveStart }) : null;
             return p && p.phase !== "after"
-              ? row("産休・育休", `${p.label}／産前 ${md(p.prenatalStart)}〜・産後 〜${md(p.postnatalEnd)}・育休 〜${md(p.childcareEnd)}`)
+              ? row("産休・育休", `${p.label}／予定日 ${md(c!.dueDate!)}${p.birthIsActual ? `・出産日 ${md(p.birth)}` : ""}／産前 ${md(p.prenatalStart)}〜・産後 〜${md(p.postnatalEnd)}・育休 〜${md(p.childcareEnd)}`)
               : null;
           })()}
           {c?.legalName && row("書類上の氏名", `${c.legalName}${c.legalKana ? `（${c.legalKana}）` : ""}`)}
