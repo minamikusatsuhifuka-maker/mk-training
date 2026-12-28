@@ -12,7 +12,7 @@ import { useResolvedNav } from "@/lib/use-nav";
 import { filterNavForViewer, useGatedAccess } from "@/components/GatedNavLinks";
 import { ALWAYS_ENTRIES, PORTAL_CATEGORIES as HOME_CATEGORIES } from "@/lib/portal-categories";
 
-export function HomeCategoryTiles({ extras = {} }: { extras?: Record<string, React.ReactNode[]> } = {}) {
+export function HomeCategoryTiles({ extras = {}, embedded = false }: { extras?: Record<string, React.ReactNode[]>; embedded?: boolean } = {}) {
   const gated = useGatedAccess();
   const resolved = hideHubChildren(useResolvedNav());
   const visible = useMemo(() => {
@@ -27,27 +27,26 @@ export function HomeCategoryTiles({ extras = {} }: { extras?: Record<string, Rea
   const cat = HOME_CATEGORIES.find((c) => c.id === open);
 
   return (
-    <section className="px-4 pt-4" aria-label="カテゴリー" data-home-categories>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+    <section className={embedded ? "" : "px-4 pt-4"} aria-label="カテゴリー" data-home-categories>
+      {/* 第123便: 3列×3段の縦型タイル（名前を省略せずに出す・どの端末でもスクロールせずに9つが見える大きさ） */}
+      <div className="grid grid-cols-3 gap-2">
         {HOME_CATEGORIES.map((c) => (
           <button
             key={c.id}
             type="button"
             onClick={() => setOpen((v) => (v === c.id ? "" : c.id))}
             aria-expanded={open === c.id}
-            className={`group flex h-[88px] items-center gap-3 rounded-2xl border bg-white px-3 text-left shadow-sm transition active:scale-[0.98] ${
+            className={`group relative flex min-h-[92px] flex-col items-center justify-center gap-1 rounded-2xl border bg-white px-1.5 py-2 text-center shadow-sm transition active:scale-[0.98] ${
               open === c.id ? "border-[#789480] ring-2 ring-[#789480]" : "border-[#E3DED6] hover:border-[#789480] hover:shadow"
             }`}
           >
             {/* 第74便: アイコンの大きさ・高さ・角丸・余白をそろえる。色は丸の中だけ（文字は濃い色で読みやすく） */}
-            <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border text-3xl ${c.tone}`} aria-hidden="true">
+            <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-2xl ${c.tone}`} aria-hidden="true">
               {c.icon}
             </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-base font-bold text-[#38443E]">{c.name}</span>
-              <span className="block truncate text-[12px] text-[#4A5650]">{c.desc}</span>
-            </span>
-            <span className={`shrink-0 text-lg text-[#789480] transition-transform ${open === c.id ? "rotate-90" : "group-hover:translate-x-0.5"}`} aria-hidden="true">
+            <span className="block text-[14px] font-bold leading-tight text-[#2F3A34] sm:text-[15px]">{c.name}</span>
+            <span className="hidden max-w-full truncate text-[11px] leading-tight text-[#4A5650] sm:block">{c.desc}</span>
+            <span className={`absolute right-1.5 top-1 text-sm text-[#789480] transition-transform ${open === c.id ? "rotate-90" : ""}`} aria-hidden="true">
               ›
             </span>
           </button>

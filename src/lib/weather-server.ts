@@ -67,6 +67,8 @@ export type WeatherInfo = {
   quake: { ok: boolean; recent: WeatherQuake | null };
   /** 第121便: 今日・明日・あさっての3日分（台風などの見通しを立てやすく） */
   days?: WeatherDay[];
+  /** 第123便: 管理画面の基本設定（表示のスイッチだけ） */
+  settings?: import("./weather-settings").WeatherSettings;
   /** 第121便: 発生中の台風（気象庁の台風情報。0件なら空） */
   typhoon?: { ok: boolean; list: string[] };
   links: { jma: string; city: string; typhoon?: string; week?: string };
@@ -353,15 +355,16 @@ export async function searchRegions(q: string): Promise<RegionRef[]> {
   }
   return out;
 }
-export type RegionWeather = RegionRef & { forecast: WeatherInfo["forecast"]; warnings: WeatherInfo["warnings"]; jma: string };
+export type RegionWeather = RegionRef & { forecast: WeatherInfo["forecast"]; warnings: WeatherInfo["warnings"]; jma: string; days?: WeatherDay[] };
 /** 登録した地域の天気・警報（公開情報だけ。だれが登録したかはここでは扱わない） */
 export async function loadRegionWeather(codes: string[]): Promise<RegionWeather[]> {
   const a = await loadAreaJson();
   const refs = codes.slice(0, 3).map((c) => resolveRegion(a, c)).filter((r): r is NonNullable<typeof r> => !!r);
   return Promise.all(
     refs.map(async (r) => {
-      const [forecast, warnings] = await Promise.all([loadForecast(r.office, r.class10, ""), loadWarnings(r.office, r.code)]);
-      return { code: r.code, name: r.name, pref: r.pref, forecast, warnings, jma: `https://www.jma.go.jp/bosai/warning/#area_type=class20s&area_code=${r.code}&lang=ja` };
+      // 第123便: 登録した地域も3日分
+      const [forecast, warnings, days] = await Promise.all([loadForecast(r.office, r.class10, ""), loadWarnings(r.office, r.code), loadDays(r.office, r.class10, "")]);
+      return { code: r.code, name: r.name, pref: r.pref, forecast, warnings, days, jma: `https://www.jma.go.jp/bosai/warning/#area_type=class20s&area_code=${r.code}&lang=ja` };
     })
   );
 }

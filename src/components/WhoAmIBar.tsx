@@ -74,11 +74,12 @@ export function WhoAmIBar({ where, dark = false }: { where: "staff" | "admin"; d
         </Link>
       ) : (
         <span
-        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs ${chip}`}
+        className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs ${chip}`}
         title="いまこの画面を開いている（ログインしている）アカウント"
       >
         👤 {name}
-        {role && <span className="opacity-75">・{ROLE_LABEL[role]}</span>}
+        {/* 第123便: スマホでは名前だけ（折り返して帯が高くならないように） */}
+        {role && <span className="hidden opacity-75 sm:inline">・{ROLE_LABEL[role]}</span>}
         </span>
       )}
       {where === "staff" && canAdmin && (

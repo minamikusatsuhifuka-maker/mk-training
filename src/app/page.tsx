@@ -1143,21 +1143,27 @@ export default function PortalHome() {
       <div className="px-4 pt-3 lg:hidden">
         <WeatherStrip />
       </div>
-      <MascotStage side={<TodaySummary>{todayNode}</TodaySummary>} todayWord={todayWord.text ? { text: todayWord.text, author: todayWord.author || undefined } : undefined} />
-
-
-      {/* 第21便: はじめての3ステップ（閉じたら出ない）／🔎 探す・⭐ よく使う */}
-      {/* 第75便: 「はじめての3ステップ・使い方」は右上の ❓ ヘルプ（/guide）へ */}
-      <HomeLauncher />
-      {/* 第72便: 9つのカテゴリー（押すと、そのカテゴリーの既存の機能が開く） */}
-      <HomeCategoryTiles
-        extras={Object.fromEntries(
-          Object.entries(SECTION_CATEGORY).map(([cat, keys]) => [
-            cat,
-            sectionOrder.filter((k) => keys.includes(k)).map((k) => <Fragment key={k}>{sectionNodes[k]}</Fragment>),
-          ])
-        )}
+      {/* 第123便: 部屋の右に「今日やること・予定・締切 → 🔎 探す → 9つのカテゴリー」（押すと、そのカテゴリーの既存の機能が開く） */}
+      <MascotStage
+        side={<TodaySummary>{todayNode}</TodaySummary>}
+        below={
+          <>
+            <HomeLauncher only="search" />
+            <HomeCategoryTiles
+              embedded
+              extras={Object.fromEntries(
+                Object.entries(SECTION_CATEGORY).map(([cat, keys]) => [
+                  cat,
+                  sectionOrder.filter((k) => keys.includes(k)).map((k) => <Fragment key={k}>{sectionNodes[k]}</Fragment>),
+                ])
+              )}
+            />
+          </>
+        }
+        todayWord={todayWord.text ? { text: todayWord.text, author: todayWord.author || undefined } : undefined}
       />
+      {/* ⭐ お気に入り（左のメニューが出ない幅だけ） */}
+      <HomeLauncher only="favorites" />
 
       {/* 第75便: ホームに残すのは、お知らせ・記念日・書類の滞留アラートだけ（院長が決めた並びと表示設定のまま）。
           ほかの欄（経営方針・歩み・ありがとう・気づき・資料庫の新着など）は、9つのカテゴリーを開いた中に移した（機能・データ・権限はそのまま） */}

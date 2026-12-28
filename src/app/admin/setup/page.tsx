@@ -16,6 +16,7 @@ const SECTIONS: { title: string; lead: string; tone: string; cards: Card[] }[] =
       { href: "/admin/nav", title: "🧭 スタッフのメニューの並び", desc: "スタッフ画面の左のメニューのカテゴリ・順番・表示名" },
       { href: "/admin/portal?tab=features", title: "⚙ 機能のオン・オフ", desc: "メールの知らせ・季節の装飾など、画面ではない機能のスイッチ" },
       { href: "/admin/font-default", title: "🔤 全員の既定のフォント", desc: "文字の種類と大きさの既定（一人ひとりの選択はそのまま）" },
+      { href: "/admin/weather", title: "🌤 天気の設定", desc: "草津市（固定）・3日分・台風・一人ひとりの地域・表紙に出すか" },
     ],
   },
   {

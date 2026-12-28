@@ -4,7 +4,6 @@
 // - ふだんは草津市。タブを押した地域の天気を、同じ1行の大きさで出す（ホームの配置は変わらない）
 // - 登録した地域に警報（レベル2以上）が出ていれば、切り替えなくてもタブに赤い印と名前
 // - 地域の登録は名前のメニューの「⛅ 天気・地域の設定」
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useMyRegions } from "@/lib/weather-regions-client";
 
@@ -16,6 +15,8 @@ export type RegionItem = {
   jma: string;
   forecast: { ok: boolean; text: string; high: string; low: string; pop: string; point?: string; reportedAt?: string };
   warnings: { ok: boolean; list: W[]; reportedAt?: string };
+  /** 第123便: 3日分 */
+  days?: { date: string; text: string; code: string; pop: string; high: string; low: string }[];
 };
 
 /** 登録した地域と、その天気（12秒で打ち切り） */
@@ -73,9 +74,7 @@ export function RegionTabs({
     <div role="tablist" aria-label="天気の地域" className="flex flex-wrap items-center gap-1">
       {tab("kusatsu", "草津市", kusatsuAlert)}
       {regions.map((r) => tab(r.code, r.name, !!items?.find((i) => i.code === r.code)?.warnings.list.some((w) => w.level >= 2)))}
-      <Link href="/profile/weather" className="px-1 text-[12px] text-[#5F6B64] hover:underline" aria-label="天気の地域を設定する" title="天気の地域を設定する">
-        ⚙
-      </Link>
+      {/* 第123便: 地域の設定（⚙）は天気欄の右上に常に出す（WeatherStrip） */}
     </div>
   );
 }

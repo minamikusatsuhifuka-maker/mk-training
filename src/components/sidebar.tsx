@@ -70,7 +70,15 @@ export function Sidebar() {
     }
   };
   const home = navSections.find((x) => x.id === "home");
-  const cats = navSections.filter((x) => x.id !== "home");
+  // 第123便: ホームの9つのカテゴリーと同じ並び・アイコンで出す（中身がまだ外部リンクと準備中だけのカテゴリーも出す）
+  const navCats = navSections.filter((x) => x.id !== "home");
+  const cats = [
+    ...PORTAL_CATEGORIES.map((pc) => navCats.find((c) => c.id === pc.id) ?? { id: pc.id, label: `${pc.icon} ${pc.name}`, items: [] as (typeof navCats)[number]["items"] }),
+    ...navCats.filter((c) => !PORTAL_CATEGORIES.some((pc) => pc.id === c.id)),
+  ];
+  const catIcon = (id: string, label: string) => splitIcon(label).icon || PORTAL_CATEGORIES.find((c) => c.id === id)?.icon || "•";
+  const catName = (id: string, label: string) => PORTAL_CATEGORIES.find((c) => c.id === id)?.name || splitIcon(label).name;
+  const extrasOf = (id: string) => (PORTAL_CATEGORIES.find((c) => c.id === id)?.entries ?? []).filter((e): e is Exclude<typeof e, string> => typeof e !== "string");
 
   const itemLink = (item: (typeof navSections)[number]["items"][number]) => {
     if (item.gated) return <GatedNavLink item={item} badge={gatedAccess[item.key]?.badge} variant="sidebar" />;
@@ -120,7 +128,8 @@ export function Sidebar() {
           {unread > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-[16px] rounded-full bg-[#C2574F] px-1 text-center text-[10px] font-bold leading-4 text-white">{unread > 99 ? "99+" : unread}</span>}
         </Link>
         {cats.map((c) => {
-          const { icon, name } = splitIcon(c.label);
+          const icon = catIcon(c.id, c.label);
+          const name = catName(c.id, c.label);
           return (
             <button
               key={c.id}
@@ -133,7 +142,7 @@ export function Sidebar() {
               }}
               className={`flex h-10 w-10 items-center justify-center rounded-lg border text-lg ${toneOf(c.id)}`}
             >
-              {icon || "•"}
+              {icon}
             </button>
           );
         })}
@@ -185,7 +194,8 @@ export function Sidebar() {
               )}
               {/* 中央：9つのカテゴリー（押すと中が開く） */}
               {cats.map((section) => {
-                const { icon, name } = splitIcon(section.label);
+                const icon = catIcon(section.id, section.label);
+                const name = catName(section.id, section.label);
                 const open = isOpen(section.id);
                 return (
                   <div key={section.id}>
@@ -196,7 +206,7 @@ export function Sidebar() {
                       className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors ${open ? "bg-[#F3F1EC]" : "hover:bg-[#F3F1EC]"}`}
                     >
                       <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-base ${toneOf(section.id)}`} aria-hidden="true">
-                        {icon || "•"}
+                        {icon}
                       </span>
                       <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-[#38443E]">{name}</span>
                       <span className={`text-xs text-[#789480] transition-transform ${open ? "rotate-90" : ""}`} aria-hidden="true">
@@ -208,6 +218,21 @@ export function Sidebar() {
                         {section.items.map((item) => (
                           <li key={item.key}>{itemLink(item)}</li>
                         ))}
+                        {/* 第123便: ホームのタイルと同じく、外部リンクと準備中も出す */}
+                        {extrasOf(section.id).map((e, i) =>
+                          "ext" in e ? (
+                            <li key={`x${i}`}>
+                              <a href={e.ext} target="_blank" rel="noopener noreferrer" className="flex min-h-[36px] items-center rounded-md px-2 text-[13.5px] text-[#38443E] hover:bg-[#F3F1EC]">
+                                {e.label.replace(/^\p{Extended_Pictographic}\s*/u, "")} <span className="ml-1 text-[11px] text-gray-500">↗</span>
+                              </a>
+                            </li>
+                          ) : (
+                            <li key={`s${i}`} className="flex min-h-[32px] items-center px-2 text-[12.5px] text-gray-500">
+                              {e.soon}
+                              <span className="ml-1 shrink-0 rounded-full bg-gray-100 px-1.5 text-[10px]">準備中</span>
+                            </li>
+                          )
+                        )}
                       </ul>
                     )}
                   </div>

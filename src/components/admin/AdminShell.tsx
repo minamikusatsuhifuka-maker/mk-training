@@ -369,12 +369,14 @@ export function AdminShell({
           <button
             type="button"
             onClick={() => setMenuOpen(!menuOpen)}
-            className="md:hidden text-xl"
+            className="lg:hidden text-xl min-h-[44px] min-w-[44px]"
+            aria-label="管理画面のメニュー"
           >
             ☰
           </button>
           <span className="text-base md:text-lg font-bold">
-            南草津皮フ科 STAFF PORTAL 管理画面
+            {/* 第123便: スマホでは短く（折り返して帯が高くならないように） */}
+            <span className="hidden sm:inline">南草津皮フ科 STAFF PORTAL </span>管理画面
             {/* 第7便: 2つの画面の違いを常に見える場所に（管理画面＝設定と運営／スタッフ画面＝毎日の利用） */}
             <span className="hidden md:inline ml-2 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-normal text-white/90">管理画面</span>
           </span>
@@ -387,7 +389,7 @@ export function AdminShell({
 
       {/* Mobile nav dropdown */}
       {menuOpen && (
-        <div className="md:hidden border-b border-[#E3DED6] bg-[#F4F2EE] px-4 py-2 space-y-1">
+        <div className="lg:hidden border-b border-[#E3DED6] bg-[#F4F2EE] px-4 py-2 space-y-1">
           {/* フォント切り替え（139・モバイル管理画面用） */}
           <div className="py-1.5 space-y-2">
             <FontSwitcher />
@@ -400,7 +402,7 @@ export function AdminShell({
       <div className="flex">
         {/* Desktop Sidebar（第91便: 通常画面と同じ明るい色。たためる。スタッフ画面へ戻る入口を下に） */}
         {narrow ? (
-          <aside className="hidden md:flex w-14 shrink-0 flex-col items-center gap-1 border-r border-[#E3DED6] bg-[#F4F2EE] py-3 sticky top-[52px] h-[calc(100dvh-52px)]">
+          <aside className="hidden lg:flex w-14 shrink-0 flex-col items-center gap-1 border-r border-[#E3DED6] bg-[#F4F2EE] py-3 sticky top-[52px] h-[calc(100dvh-52px)]">
             <button type="button" onClick={() => setNarrowSaved(false)} className="h-10 w-10 rounded-lg text-lg text-[#38443E] hover:bg-[#ECE8E1]" title="メニューを広げる" aria-label="メニューを広げる">
               »
             </button>
@@ -427,7 +429,7 @@ export function AdminShell({
             </Link>
           </aside>
         ) : (
-        <aside className="hidden md:flex w-[248px] shrink-0 flex-col border-r border-[#E3DED6] bg-[#F4F2EE] sticky top-[52px] h-[calc(100dvh-52px)]">
+        <aside className="hidden lg:flex w-[248px] shrink-0 flex-col border-r border-[#E3DED6] bg-[#F4F2EE] sticky top-[52px] h-[calc(100dvh-52px)]">
           <div className="flex items-center gap-1 px-3 pt-3">
             <div role="tablist" aria-label="メニューの切り替え" className="flex flex-1 gap-1 rounded-lg bg-[#ECE8E1] p-1">
               {(["fav", "all"] as const).map((k) => (

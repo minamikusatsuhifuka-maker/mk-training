@@ -63,8 +63,8 @@ export default function AppShellInner({
 
   return (
     <div className="flex min-h-full">
-      {/* Desktop sidebar */}
-      <div className="hidden md:block">
+      {/* Desktop sidebar（第123便: タブレット縦〈1024px未満〉は上の帯＋メニューにして、画面の幅を中身に使う） */}
+      <div className="hidden lg:block">
         <Sidebar />
       </div>
 
@@ -73,7 +73,7 @@ export default function AppShellInner({
           これが無いと歩みグラフ等の幅広コンテンツが狭画面でviewportを超えて膨張し、
           body{overflow-x:hidden}に右端を切られてスクロールで末尾に到達できなくなる。 */}
       <div className="flex-1 min-w-0 min-h-screen flex flex-col">
-        <header className="md:hidden bg-teal text-white px-4 py-3 flex items-center justify-between sticky top-0 z-40">
+        <header className="lg:hidden bg-teal text-white px-4 py-3 flex items-center justify-between sticky top-0 z-40">
           <button type="button" onClick={() => setMenuOpen(true)} className="text-xl min-w-[44px] min-h-[44px] flex items-center justify-center">
             ☰
           </button>
@@ -89,7 +89,7 @@ export default function AppShellInner({
 
         {/* Mobile overlay */}
         {menuOpen && (
-          <div className="md:hidden fixed inset-0 z-50 flex">
+          <div className="lg:hidden fixed inset-0 z-50 flex">
             <div className="w-[16.25rem] max-w-[85vw] bg-white h-full overflow-y-auto shadow-xl">
               <div className="px-4 py-5 border-b">
                 <h1 className="text-lg font-bold text-teal">南草津皮フ科</h1>
@@ -176,9 +176,9 @@ function DrawerNav({
           >
             {/* 第77便: ホームの9つのカテゴリーと同じアイコン・色 */}
             <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-base ${PORTAL_CATEGORIES.find((c) => c.id === section.id)?.tone ?? "bg-gray-50 border-gray-200"}`} aria-hidden="true">
-              {section.label.match(/^\p{Extended_Pictographic}\uFE0F?/u)?.[0] ?? "•"}
+              {section.label.match(/^\p{Extended_Pictographic}\uFE0F?/u)?.[0] ?? PORTAL_CATEGORIES.find((c) => c.id === section.id)?.icon ?? "•"}
             </span>
-            <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-[#38443E]">{section.label.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "")}</span>
+            <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-[#38443E]">{PORTAL_CATEGORIES.find((c) => c.id === section.id)?.name ?? section.label.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "")}</span>
             <span aria-hidden="true" className={`text-xs text-[#789480] transition-transform ${isOpen(section.id) ? "rotate-90" : ""}`}>›</span>
           </button>
           {isOpen(section.id) && (

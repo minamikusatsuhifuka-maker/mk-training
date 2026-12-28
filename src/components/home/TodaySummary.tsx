@@ -66,13 +66,15 @@ export function TodaySummary({ children }: { children: React.ReactNode }) {
 /** お知らせなど、ほかの欄も件数だけ先に出す */
 export function CollapsedSection({ title, count, summary, children }: { title: string; count: number; summary?: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
+  // 第123便: 0件のときは細い1行に（場所を取らない）。押せば今までどおり一覧と「＋ 共有」が開く
+  const quiet = count === 0 && !open;
   return (
-    <section className="px-4 pt-3">
+    <section className={quiet ? "px-4 pt-2" : "px-4 pt-3"}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-3 py-3 text-left"
+        className={`flex w-full items-center justify-between gap-2 rounded-xl border text-left ${quiet ? "min-h-[40px] border-dashed border-[#E3DED6] bg-[#FBFAF8] px-3 py-1.5" : "border-gray-200 bg-white px-3 py-3"}`}
       >
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold text-[#38443E]">{title}</span>

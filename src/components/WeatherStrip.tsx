@@ -5,7 +5,8 @@
 // - 取れなかったものは「取得できていません」と出す（正常とは表示しない）
 import { reloadWeather, useWeather } from "@/lib/use-weather";
 import { useState } from "react";
-import { RegionLine, RegionTabs, useRegionWeather } from "@/components/WeatherRegions";
+import Link from "next/link";
+import { RegionLine, RegionTabs, useRegionWeather, type RegionItem } from "@/components/WeatherRegions";
 
 const icon = (code: string, text: string) => {
   const c = code.charAt(0);
@@ -18,7 +19,7 @@ const icon = (code: string, text: string) => {
 const WD = ["日", "月", "火", "水", "木", "金", "土"];
 const dayLabel = (ymd: string, i: number) => {
   const d = new Date(`${ymd}T00:00:00+09:00`);
-  return `${["今日", "明日", "あさって"][i] ?? ""} ${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]})`;
+  return { top: ["今日", "明日", "あさって"][i] ?? "", sub: `${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]})` };
 };
 const hm = (iso: string) => (iso ? new Date(iso).toLocaleTimeString("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" }) : "");
 
@@ -29,7 +30,8 @@ export function WeatherStrip({ variant = "home", regions: showRegions = true }: 
   const reg = useRegionWeather();
   const [sel, setSel] = useState("kusatsu");
   const [open, setOpen] = useState(false);
-  const regionsOn = showRegions && variant === "home" && (reg.regions?.length ?? 0) > 0;
+  const allowRegions = w?.settings?.allowRegions !== false;
+  const regionsOn = allowRegions && showRegions && variant === "home" && (reg.regions?.length ?? 0) > 0;
 
   const cover = variant === "cover";
   const box = cover ? "text-[13px]" : "rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm";
@@ -57,6 +59,10 @@ export function WeatherStrip({ variant = "home", regions: showRegions = true }: 
   const big = fresh ? w.warnings.list.filter((x) => x.level >= 2) : [];
   const small = fresh ? w.warnings.list.filter((x) => x.level === 1) : [];
   const f = w.forecast;
+  // 第123便: 管理画面で「表紙に出さない」にしたとき
+  if (cover && w.settings?.showOnCover === false) return null;
+  const selItem: RegionItem | undefined = regionsOn && sel !== "kusatsu" ? reg.items?.find((i) => i.code === sel) : undefined;
+  const days = regionsOn && sel !== "kusatsu" ? (w.settings?.showDays === false ? [] : (selItem?.days ?? [])) : (w.days ?? []);
   return (
     <div className="space-y-1.5" data-weather>
       {/* 警報（レベル3）以上・地震は目立たせる */}
@@ -87,9 +93,24 @@ export function WeatherStrip({ variant = "home", regions: showRegions = true }: 
         </div>
       )}
       <div className={box}>
-        {regionsOn && (
-          <div className="mb-1">
-            <RegionTabs sel={sel} onSel={setSel} regions={reg.regions ?? []} items={reg.items} kusatsuAlert={big.length > 0} />
+        {/* 第123便: 上の段＝地域（草津市は固定＋自分で足した地域）と、右に ⚙ 地域の設定（いつも同じ場所） */}
+        {!cover && (
+          <div className="mb-1 flex items-start justify-between gap-2">
+            {regionsOn ? (
+              <RegionTabs sel={sel} onSel={setSel} regions={reg.regions ?? []} items={reg.items} kusatsuAlert={big.length > 0} />
+            ) : (
+              <span className="inline-flex items-center rounded-full bg-[#56705A] px-2.5 py-0.5 text-[12px] text-white">草津市</span>
+            )}
+            {allowRegions && (
+              <Link
+                href="/profile/weather"
+                className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-full border border-[#E3DED6] bg-white px-2.5 text-[12px] text-[#4A5650] hover:bg-[#F7F5F0] pointer-coarse:min-h-[44px]"
+                aria-label="天気の地域を設定する（草津市のほかに3つまで）"
+                title="天気の地域を設定する（草津市のほかに3つまで）"
+              >
+                <span aria-hidden="true">⚙</span> 地域
+              </Link>
+            )}
           </div>
         )}
         {regionsOn && sel !== "kusatsu" ? (
@@ -130,21 +151,24 @@ export function WeatherStrip({ variant = "home", regions: showRegions = true }: 
           )}
         </div>
         )}
-        {/* 第121便: 3日間の天気（草津市）。台風・大雨の見通しを立てやすく */}
-        {!(regionsOn && sel !== "kusatsu") && (w.days?.length ?? 0) > 0 && (
+        {/* 第121便: 3日間の天気。台風・大雨の見通しを立てやすく（第123便: 登録した地域を選んだときは、その地域の3日分） */}
+        {days.length > 0 && (
           <div className={`mt-1.5 grid grid-cols-3 gap-1.5 ${cover ? "" : "border-t border-gray-100 pt-1.5"}`} data-weather-days>
-            {w.days!.map((d, i) => (
-              <div key={d.date} className={`rounded-lg px-2 py-1 text-center ${cover ? "bg-white/60" : "bg-gray-50"}`}>
-                <p className="text-[10px] text-gray-600">{dayLabel(d.date, i)}</p>
-                <p className="text-lg leading-tight" title={d.text} aria-label={d.text || "天気"}>
+            {days.map((d, i) => (
+              <div key={d.date} className={`rounded-lg px-1.5 py-1.5 text-center ${i === 0 ? (cover ? "bg-white/80" : "bg-[#EEF3EC]") : cover ? "bg-white/60" : "bg-gray-50"}`}>
+                {/* 第123便: 文字を大きく・濃く（最高は赤・最低は青・降水確率は傘） */}
+                <p className="text-[11px] font-semibold leading-tight text-[#38443E]">
+                  {dayLabel(d.date, i).top} <span className="font-normal text-[#5F6B64]">{dayLabel(d.date, i).sub}</span>
+                </p>
+                <p className="text-xl leading-tight" title={d.text} aria-label={d.text || "天気"}>
                   {icon(d.code, d.text)}
                 </p>
-                <p className="text-[10px] text-gray-800">
-                  {d.high ? <span className="text-rose-700">{d.high}℃</span> : null}
-                  {d.high && d.low ? " / " : null}
-                  {d.low ? <span className="text-sky-700">{d.low}℃</span> : null}
+                <p className="text-[13px] font-semibold leading-tight">
+                  {d.high ? <span className="text-[#B4232A]">{d.high}℃</span> : <span className="text-gray-400">－</span>}
+                  <span className="text-gray-400"> / </span>
+                  {d.low ? <span className="text-[#1F5F9E]">{d.low}℃</span> : <span className="text-gray-400">－</span>}
                 </p>
-                {d.pop && <p className="text-[10px] text-sky-800">☂ {d.pop}%</p>}
+                <p className="text-[12px] leading-tight text-[#1F5F9E]">☂ {d.pop ? `${d.pop}%` : "－"}</p>
               </div>
             ))}
           </div>

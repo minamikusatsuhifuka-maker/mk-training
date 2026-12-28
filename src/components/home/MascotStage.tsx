@@ -40,7 +40,7 @@ const MOOD_LINE: Record<MascotMood, string> = {
   normal: "今日もよろしくね！",
 };
 
-export function MascotStage({ side, todayWord }: { side?: React.ReactNode; todayWord?: { text: string; author?: string } } = {}) {
+export function MascotStage({ side, below, todayWord }: { side?: React.ReactNode; below?: React.ReactNode; todayWord?: { text: string; author?: string } } = {}) {
   const [now, setNow] = useState(() => new Date());
   const today = jstTodayYmd();
   // 第42便→第50便: 今月の当番をやめ、院長の愛犬がモデルのブラックタンチワワ（PortalDog）をいつも出す
@@ -297,8 +297,10 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
           PCでは「チワワと庭」と「今日の予定・今週の締切」を横に並べ、業務の情報が下に隠れないようにする */}
       {/* 第78便: PCは「チワワの暮らし」と「予定・今日やること・締切」の2列。カードは中身に合わせた高さ */}
       {/* 第80便: 部屋は全体が収まる縦横比のまま、業務の情報を圧迫しない幅（PCは左の4割ほど） */}
-      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)]">
-      <div className="order-2 lg:order-1">
+      {/* 第123便: PC・タブレット横は「左＝チワワの部屋」「右＝今日やること・予定・締切 → 探す → 9つのカテゴリー」。
+          右の空白をなくし、カテゴリーまでスクロールせずに見えるように。スマホ・タブレット縦は 今日やること → カテゴリー → 部屋 の順 */}
+      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)]">
+      <div className="order-3 mx-auto w-full min-w-0 max-w-[600px] lg:order-1 lg:row-span-2 lg:max-w-none">
       {/* マスコットの舞台 */}
       {/* 第77便: ひとことは景色の上の帯に出す（チワワ・家具・街への入口に重ならない） */}
       <div className="overflow-hidden rounded-2xl border border-[#CCD8CA] bg-white">
@@ -452,9 +454,9 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
 
       </div>
       {/* 今日の予定・今週の締切 */}
-      <div className="order-1 grid content-start gap-2 sm:grid-cols-2 lg:order-2 lg:grid-cols-1">
+      <div className="order-1 grid min-w-0 grid-cols-2 content-start gap-2 lg:order-2 lg:col-start-2">
         {/* 第74便: 今日やること（ホームから受け取る） */}
-        {side && <div className="min-w-0 sm:col-span-2 lg:col-span-1">{side}</div>}
+        {side && <div className="col-span-2 min-w-0">{side}</div>}
         <div className="rounded-xl border border-gray-200 bg-white p-3">
           <p className="text-sm font-semibold text-gray-900">今日の予定</p>
           {events === null ? (
@@ -490,6 +492,8 @@ export function MascotStage({ side, todayWord }: { side?: React.ReactNode; today
           )}
         </Link>
       </div>
+      {/* 第123便: 探す・9つのカテゴリー（ホームから受け取る） */}
+      {below && <div className="order-2 min-w-0 lg:order-3 lg:col-start-2">{below}</div>}
       </div>
     </section>
   );

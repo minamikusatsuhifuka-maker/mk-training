@@ -13,6 +13,8 @@
 
 // 完全一致で管理者のみ書き込み可
 const ADMIN_ONLY_KEYS = new Set<string>([
+  // 第123便: 天気の基本設定（院長・事務長だけ。読むのは /api/weather）
+  "weather_settings",
   // 第105便: その他の任せごと・任せる操作の履歴（管理者だけ）
   "assignment_notes",
   "assignments_history",

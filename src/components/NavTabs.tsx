@@ -24,9 +24,15 @@ export function NavTabSwitch({ large = false }: { large?: boolean }) {
     </button>
   );
   return (
-    <div role="tablist" aria-label="メニューの切り替え" className="flex gap-1 rounded-lg bg-muted p-1" data-nav-tabs>
-      {btn("fav", "⭐ お気に入り")}
-      {btn("all", "全メニュー")}
+    <div data-nav-tabs-wrap>
+      <div role="tablist" aria-label="メニューの切り替え" className="flex gap-1 rounded-lg bg-muted p-1" data-nav-tabs>
+        {btn("fav", "⭐ お気に入り")}
+        {btn("all", "📂 全メニュー")}
+      </div>
+      {/* 第123便: 2つの違いを一言で（押したほうの説明が出る） */}
+      <p className="mt-1 px-1 text-[11px] leading-snug text-muted-foreground" data-nav-tab-hint>
+        {tab === "fav" ? "よく使う画面だけ（「選ぶ」で自分用に変えられます）" : "ホームと同じ9つのカテゴリーで、すべての画面"}
+      </p>
     </div>
   );
 }

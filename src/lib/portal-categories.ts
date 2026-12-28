@@ -24,7 +24,8 @@ export const PORTAL_CATEGORIES: { id: string; icon: string; name: string; desc: 
     name: "院内アプリ",
     desc: "経費・申請など",
     tone: "bg-[#F3EEEA] border-[#DCCFC6]",
-    entries: [{ soon: "チームボード" }, { soon: "経費精算" }, { soon: "各種申請" }, { soon: "ロッカー・下駄箱の抽選" }, { soon: "院内アプリの登録（管理画面から足せるようにします）" }],
+    // 第123便: 休暇の申請（第122便）をここに。経費はLINE・物品は物品検索アプリ（アドレスがそろったらリンクに）
+    entries: ["/requests", { soon: "チームボード" }, { soon: "経費精算（今はLINEの経費申請）" }, { soon: "物品の発注（今は物品検索アプリ）" }, { soon: "ロッカー・下駄箱の抽選" }, { soon: "院内アプリの登録（管理画面から足せるようにします）" }],
   },
   {
     id: "growth",

@@ -56,8 +56,8 @@ export function AdminPurposeHub({ cards }: { cards: PurposeCard[] }) {
               className={`rounded-xl border border-[#E3DED6] bg-white border-l-4 ${s.border} p-3 space-y-2`}
               data-purpose-card
             >
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-sm font-bold text-[#2F3A34]">
+              <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+                <p className="min-w-[8em] text-sm font-bold text-[#2F3A34]">
                   {c.icon} {c.title}
                 </p>
                 <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] ${s.tagCls}`}>{s.tag}</span>

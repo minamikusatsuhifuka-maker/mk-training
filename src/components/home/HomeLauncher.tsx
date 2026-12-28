@@ -42,7 +42,8 @@ function splitIcon(label: string): { icon: string; name: string } {
 
 let roleCache = "";
 
-export function HomeLauncher() {
+// 第123便: only="search" は部屋の右の欄（探すだけ）、only="favorites" はスマホ・タブレット縦のお気に入りだけ
+export function HomeLauncher({ only }: { only?: "search" | "favorites" } = {}) {
   const router = useRouter();
   const [look] = useUiLook();
   const gatedAccess = useGatedAccess();
@@ -109,9 +110,9 @@ export function HomeLauncher() {
   };
 
   return (
-    <section className="px-4 pt-4 space-y-4" data-home-launcher>
+    <section className={only === "search" ? "mb-2" : "px-4 pt-4 space-y-4"} data-home-launcher>
       {/* 🔎 何をしますか？ */}
-      <div className="relative">
+      {only !== "favorites" && <div className="relative">
         <label htmlFor="home-search" className="sr-only">
           何をしますか？
         </label>
@@ -163,10 +164,11 @@ export function HomeLauncher() {
             )}
           </div>
         )}
-      </div>
+      </div>}
 
-      {/* ⭐ よく使う（第74便: PC・タブレットは左のメニューの「よく使う」に一本化。スマホだけここに出す） */}
-      <div className="md:hidden">
+      {/* ⭐ よく使う（第74便: PC・タブレットは左のメニューの「よく使う」に一本化。スマホだけここに出す）
+          第123便: 左のメニューが出ない幅（スマホ・タブレット縦）で出す。ボタンは小さめの2〜3列 */}
+      {only !== "search" && <div className="lg:hidden">
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-xs font-semibold tracking-wider text-teal-800">
             {look === "simple" ? "お気に入り" : "⭐ お気に入り"}
@@ -194,19 +196,19 @@ export function HomeLauncher() {
         ) : favs.length === 0 ? (
           <p className="text-xs text-gray-500">「✏️ 自分用に選ぶ」から、お気に入りの画面を選べます。</p>
         ) : (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {favs.map((f) => {
               const { icon, name } = splitIcon(f.label);
               const cls =
-                "flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-xl border border-gray-100 bg-white p-2 text-center hover:border-teal-200 hover:bg-teal-50 active:bg-teal-100 transition-colors";
+                "flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#E3DED6] bg-white px-2 py-1.5 text-center hover:border-teal-200 hover:bg-teal-50 active:bg-teal-100 transition-colors";
               const inner = (
                 <>
                   {icon && (
-                    <span className="text-2xl leading-none" aria-hidden="true">
+                    <span className="text-lg leading-none" aria-hidden="true">
                       {icon}
                     </span>
                   )}
-                  <span className={`${icon ? "text-xs" : "text-sm"} font-medium text-gray-800 leading-tight`}>{name}</span>
+                  <span className="text-sm font-medium text-gray-800 leading-tight">{name}</span>
                 </>
               );
               return f.external ? (
@@ -221,7 +223,7 @@ export function HomeLauncher() {
             })}
           </div>
         )}
-      </div>
+      </div>}
     </section>
   );
 }
