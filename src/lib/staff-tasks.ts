@@ -216,8 +216,17 @@ export const STATUS_LABELS: Record<TaskStatus, string> = {
 export const STATUS_ORDER: TaskStatus[] = ["todo", "doing", "done"];
 
 // ─── 読み書き ───
+// 第116便: 名前の表記をそろえる（スペースの有無などに関わらず同じ形。日本語はスペースなし）。
+// 名簿とタスクの担当名を、読み込むときに同じ規則で整える＝比べるときもずれない。保存するときもこの形で残る
+export function tidyTaskNames(t: StaffTask): StaffTask {
+  const f = (n: string) => formatPersonName(n ?? "");
+  const raw = t as StaffTask & { roles?: Record<string, "leader" | "sub"> };
+  const roles = raw.roles ? Object.fromEntries(Object.entries(raw.roles).map(([k, v]) => [f(k), v])) : undefined;
+  return { ...t, assignee: f(t.assignee ?? ""), ...(Array.isArray(t.assignees) ? { assignees: t.assignees.map(f) } : {}), ...(roles ? { roles } : {}) } as StaffTask;
+}
+
 export async function loadTasks(): Promise<StaffTask[]> {
-  return getContent<StaffTask>(STAFF_TASKS_KEY, []);
+  return (await getContent<StaffTask>(STAFF_TASKS_KEY, [])).map(tidyTaskNames);
 }
 
 export async function saveTasks(tasks: StaffTask[]): Promise<boolean> {
@@ -225,7 +234,9 @@ export async function saveTasks(tasks: StaffTask[]): Promise<boolean> {
 }
 
 export async function loadStaffMembers(): Promise<string[]> {
-  return getContent<string>(STAFF_MEMBERS_KEY, []);
+  // 第116便: 名簿の名前も同じ表記に（重なったら1つに）
+  const list = (await getContent<string>(STAFF_MEMBERS_KEY, [])).map((n) => formatPersonName(n)).filter(Boolean);
+  return Array.from(new Set(list));
 }
 
 export async function saveStaffMembers(members: string[]): Promise<boolean> {
@@ -446,7 +457,8 @@ export type ArchivedTask = StaffTask & { archivedAt: string };
 export const ARCHIVE_AFTER_DAYS = 7;
 
 export async function loadTaskArchive(): Promise<ArchivedTask[]> {
-  return getContent<ArchivedTask>(STAFF_TASKS_ARCHIVE_KEY, []);
+  // 第116便: 名前の表記をそろえる
+  return (await getContent<ArchivedTask>(STAFF_TASKS_ARCHIVE_KEY, [])).map((t) => tidyTaskNames(t) as ArchivedTask);
 }
 
 export async function saveTaskArchive(items: ArchivedTask[]): Promise<boolean> {
@@ -816,6 +828,7 @@ import {
   renameTaskAssignees,
   canonicalRosterName,
   normalizePersonName,
+  formatPersonName,
 } from "./staff-sheet";
 
 export type RenameStaffResult =

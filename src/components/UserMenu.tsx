@@ -3,6 +3,7 @@
 // ログイン状態メニュー（サイドバー下部・モバイルドロワー用）
 // 未ログイン: 「ログイン」リンク ／ ログイン中: 表示名＋マイプロフィール＋ログアウト
 
+import { formatPersonName } from "@/lib/staff-sheet";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { FontSwitcher } from "@/components/FontSwitcher";
@@ -15,7 +16,7 @@ import { clearDraftsIfTerminal } from "@/lib/terminal-client";
 
 function displayNameOf(user: User): string {
   const meta = user.user_metadata as Record<string, unknown> | null;
-  const name = typeof meta?.display_name === "string" ? meta.display_name : "";
+  const name = typeof meta?.display_name === "string" ? formatPersonName(meta.display_name) : ""; // 第116便: 名前の表記をそろえる
   return name || user.email || "";
 }
 

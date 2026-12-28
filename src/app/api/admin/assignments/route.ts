@@ -3,6 +3,7 @@
 //   POST → 任せる／外す（1件ずつ）。保存先は menu_access に1つ（担当業務は みんなの担当・役割、その他の任せごとは assignment_notes）
 // 各機能の判定はこれまでどおり（同じ保存場所を読む）。確かめ（🔒の項目は任せない・人材育成研修は院長だけ・
 // 育成の担当に自分は入れない・検証用と実在を混ぜない・連絡先は操作した管理者を残す）は、ここでも同じに行う。
+import { formatPersonName } from "@/lib/staff-sheet";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { loadMenuAccess, saveMenuAllowedUserIds } from "@/lib/menu-access-server";
@@ -35,7 +36,7 @@ async function loadRoster(): Promise<RosterRow[]> {
       const until = (u as { banned_until?: string | null }).banned_until;
       out.set(u.id, {
         userId: u.id,
-        name: (typeof meta?.display_name === "string" && meta.display_name.trim()) || "名前未設定",
+        name: (typeof meta?.display_name === "string" && formatPersonName(meta.display_name)) || "名前未設定",
         isAdmin: app?.role === "admin",
         retired: !!until && new Date(until).getTime() > Date.now(),
         testSeed: app?.test_seed === true,

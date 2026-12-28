@@ -11,6 +11,7 @@
 // 委任できない項目（delegable: false）は、送られてきても保存しない。
 // 担当スタッフに幹部自身は入れない（自分のカルテは見られない・A-2）。
 
+import { formatPersonName } from "@/lib/staff-sheet";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import {
@@ -47,7 +48,7 @@ async function loadRoster(): Promise<Roster> {
       const until = (u as { banned_until?: string | null }).banned_until;
       out.set(u.id, {
         userId: u.id,
-        name: (typeof meta?.display_name === "string" && meta.display_name.trim()) || u.email || "名前未設定",
+        name: (typeof meta?.display_name === "string" && formatPersonName(meta.display_name)) || u.email || "名前未設定",
         isAdmin: app?.role === "admin",
         retired: !!until && new Date(until).getTime() > Date.now(),
         // 191 B: 検証用（担当指定の候補から外す。検証用どうしの指定は除く）

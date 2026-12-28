@@ -5,6 +5,7 @@
 // 書き込みはサーバーAPI（/api/profile）経由のみ（本人一致をサーバーで担保）。
 // 写真は Supabase Storage バケット staff-photos（public read）。
 
+import { formatPersonName } from "./staff-sheet";
 import { loadPortalObject } from "./portal-store";
 import type { NeedsSurvey } from "./needs-survey";
 
@@ -130,11 +131,14 @@ async function fetchMembers(withProfiles: boolean): Promise<{
       profiles?: Record<string, StaffProfile>;
       disabledNames?: string[];
     };
+    // 第116便: 名前はスペースの有無などの入れ方に関わらず、同じ表記で出す（日本語はスペースなし）
+    const profiles = json.profiles ?? {};
+    for (const k of Object.keys(profiles)) if (profiles[k]?.name) profiles[k] = { ...profiles[k], name: formatPersonName(profiles[k].name) };
     return {
-      items: Array.isArray(json.items) ? json.items : [],
-      profiles: json.profiles ?? {},
+      items: Array.isArray(json.items) ? json.items.map((i) => ({ ...i, name: formatPersonName(i.name ?? "") })) : [],
+      profiles,
       disabledNames: Array.isArray(json.disabledNames)
-        ? json.disabledNames
+        ? json.disabledNames.map((n) => formatPersonName(n))
         : [],
     };
   } catch {

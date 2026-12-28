@@ -4,6 +4,7 @@
 // 立場: 管理者／任された機能あり／スタッフ（判定は /api/admin/my-items＝自分の情報だけ）。
 // あわせて「管理画面へ」「スタッフ画面へ」の切り替えをここに1つだけ置く（どちらにいるかも表示）。
 
+import { formatPersonName } from "@/lib/staff-sheet";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { User } from "@supabase/supabase-js";
@@ -13,7 +14,7 @@ type Role = "admin" | "delegate" | "staff" | null;
 
 function nameOf(user: User): string {
   const meta = user.user_metadata as Record<string, unknown> | null;
-  const n = typeof meta?.display_name === "string" ? meta.display_name.trim() : "";
+  const n = typeof meta?.display_name === "string" ? formatPersonName(meta.display_name) : ""; // 第116便
   return n || user.email || "";
 }
 

@@ -4,6 +4,7 @@
 // - 同じ機能を二度出さない（任された機能と、任された人だけの画面を一つにまとめる）
 // - 担当業務（みんなの担当・役割で決めたもの）と、機能の操作権限（任せる設定）は別に管理し、ここではいっしょに見せる
 // - 任された仕事は管理画面に移らず、この画面から通常の画面の中で開く。見られるかどうかはサーバー側の判定
+import { formatPersonName } from "@/lib/staff-sheet";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useGatedAccess } from "@/components/GatedNavLinks";
@@ -85,7 +86,7 @@ export default function MyRolesPage() {
       .auth.getUser()
       .then(({ data }) => {
         const meta = (data.user?.user_metadata ?? {}) as { display_name?: string };
-        setMyName(meta.display_name ?? "");
+        setMyName(formatPersonName(meta.display_name ?? ""));
       })
       .catch(() => {});
   }, []);
