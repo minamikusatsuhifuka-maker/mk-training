@@ -65,6 +65,8 @@ export type CourseInput = Pick<Course, "name" | "organizer" | "category"> & {
   status?: Course["status"];
   hidden?: boolean;
   defaultDays?: number;
+  /** 第119便: 道しるべの学びのステップ（承認されたら①学ぶに印） */
+  michiLearnIds?: string[];
 };
 
 export async function createCourseApi(

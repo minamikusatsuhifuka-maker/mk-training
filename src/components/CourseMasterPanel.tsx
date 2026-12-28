@@ -41,7 +41,35 @@ type CourseEditInput = {
   organizer: string;
   category: CourseCategory;
   defaultDays: number;
+  /** 第119便: 成長の道しるべのどの学びか */
+  michiLearnIds: string[];
 };
+
+/** 第119便: 道しるべの学びのステップ（段ごと）。講座につなぐ候補 */
+type MichiLearnOption = { level: string; items: { id: string; label: string }[] };
+function useMichiLearnOptions(): MichiLearnOption[] {
+  const [opts, setOpts] = useState<MichiLearnOption[]>([]);
+  useEffect(() => {
+    let alive = true;
+    // 管理画面の口（中身を直す人）→ だめならスタッフの口
+    fetch("/api/admin/michishirube", { cache: "no-store", credentials: "same-origin" })
+      .then((r) => (r.ok ? r : fetch("/api/michishirube", { cache: "no-store", credentials: "same-origin" })))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { content?: { levels?: { name: string; learnings?: { id: string; learn: string }[] }[] } } | null) => {
+        if (!alive || !j?.content?.levels) return;
+        setOpts(
+          j.content.levels
+            .map((lv) => ({ level: lv.name, items: (lv.learnings ?? []).map((l) => ({ id: l.id, label: l.learn })) }))
+            .filter((o) => o.items.length > 0)
+        );
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return opts;
+}
 
 export function CourseMasterPanel() {
   const [courses, setCourses] = useState<Course[]>([]);
@@ -391,7 +419,7 @@ export function CourseMasterPanel() {
             <p className="text-[10px] text-gray-500">⠿ をつかんで並び替えられます（スタッフの一覧もこの順になります）。</p>
             {editing === "new" && (
               <CourseEditor
-                initial={{ name: "", organizer: "", category: "external", defaultDays: 0 }}
+                initial={{ name: "", organizer: "", category: "external", defaultDays: 0, michiLearnIds: [] }}
                 busy={busy}
                 onCancel={() => setEditing("")}
                 onSave={create}
@@ -409,7 +437,7 @@ export function CourseMasterPanel() {
                   editing === c.id ? (
                     <div className="rounded-xl border border-gray-200 bg-white p-3">
                       <CourseEditor
-                        initial={{ name: c.name, organizer: c.organizer, category: c.category, defaultDays: c.defaultDays }}
+                        initial={{ name: c.name, organizer: c.organizer, category: c.category, defaultDays: c.defaultDays, michiLearnIds: c.michiLearnIds }}
                         busy={busy}
                         onCancel={() => setEditing("")}
                         onSave={(input) => saveEdit(c.id, input)}
@@ -436,6 +464,11 @@ export function CourseMasterPanel() {
                           {c.defaultDays > 0 && (
                             <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-sky-50 text-sky-800">
                               標準 {c.defaultDays}日間
+                            </span>
+                          )}
+                          {c.michiLearnIds.length > 0 && (
+                            <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800">
+                              🧭 道しるべ {c.michiLearnIds.length}
                             </span>
                           )}
                           {c.hidden && (
@@ -668,6 +701,9 @@ function CourseEditor({
   onSave: (input: CourseEditInput) => void;
 }) {
   const [form, setForm] = useState<CourseEditInput>(initial);
+  const michiOpts = useMichiLearnOptions();
+  const toggleMichi = (id: string) =>
+    setForm((f) => ({ ...f, michiLearnIds: f.michiLearnIds.includes(id) ? f.michiLearnIds.filter((x) => x !== id) : [...f.michiLearnIds, id].slice(0, 10) }));
   return (
     <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-3 space-y-2">
       <label className="block">
@@ -717,6 +753,26 @@ function CourseEditor({
           />
         </label>
       </div>
+      {michiOpts.length > 0 && (
+        <details className="rounded-lg border border-gray-200 bg-white p-2" open={form.michiLearnIds.length > 0}>
+          <summary className="cursor-pointer text-[12px] text-gray-800 min-h-[36px] flex items-center">
+            🧭 成長の道しるべの学びにつなぐ（{form.michiLearnIds.length}件）— 承認されると「①学ぶ」に印が付きます
+          </summary>
+          <div className="mt-2 space-y-2 max-h-72 overflow-y-auto">
+            {michiOpts.map((o) => (
+              <div key={o.level}>
+                <p className="text-[11px] font-semibold text-gray-600">{o.level}</p>
+                {o.items.map((it) => (
+                  <label key={it.id} className="flex items-start gap-2 py-1 text-[12px] min-h-[36px]">
+                    <input type="checkbox" checked={form.michiLearnIds.includes(it.id)} onChange={() => toggleMichi(it.id)} className="mt-0.5 h-4 w-4" />
+                    <span>{it.label}</span>
+                  </label>
+                ))}
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
       <div className="flex flex-wrap gap-2">
         <button
           type="button"

@@ -51,6 +51,8 @@ export type MichiLearnProgress = {
   /** ひとこと（実践した場面・分かち合った場所） */
   note: string;
   confirmed?: MichiMark;
+  /** 第119便: 講座の記録が管理者に承認されて付いた「①学ぶ」（recordId＝学びの記録）。本人は外せない */
+  courseApproved?: MichiMark & { recordId: string };
   updatedAt: string;
 };
 
@@ -121,12 +123,16 @@ export function normalizeProgress(raw: unknown, userId: string): MichiProgress {
     if (!KEY_RE.test(k) || !v || typeof v !== "object") continue;
     const x = v as Record<string, unknown>;
     const confirmed = mark(x.confirmed);
+    const ca = mark(x.courseApproved);
+    const recordId = x.courseApproved && typeof x.courseApproved === "object" ? str((x.courseApproved as Record<string, unknown>).recordId, 100) : "";
+    const courseApproved = ca && recordId ? { ...ca, recordId } : undefined;
     learns[k] = {
-      learn: x.learn === true,
+      learn: x.learn === true || !!courseApproved,
       practice: x.practice === true,
       share: x.share === true,
       note: str(x.note, MICHI_NOTE_MAX),
       ...(confirmed ? { confirmed } : {}),
+      ...(courseApproved ? { courseApproved } : {}),
       updatedAt: str(x.updatedAt, 40),
     };
   }
@@ -293,14 +299,17 @@ export function applyMichiOp(p: MichiProgress, op: MichiOp, actor: MichiActor, c
       const note = op.note.trim();
       if (note.length > MICHI_NOTE_MAX) return bad(`ひとことは${MICHI_NOTE_MAX}字までです`);
       const prev = p.learns[op.learnId];
-      const all = op.learn && op.practice && op.share;
+      // 講座の承認で付いた「①学ぶ」は本人が外せない
+      const learnOn = op.learn || !!prev?.courseApproved;
+      const all = learnOn && op.practice && op.share;
       const next: MichiLearnProgress = {
-        learn: op.learn,
+        learn: learnOn,
         practice: op.practice,
         share: op.share,
         note,
         // 3つそろっていなくなったら、確認済みの印も外す
         ...(all && prev?.confirmed ? { confirmed: prev.confirmed } : {}),
+        ...(prev?.courseApproved ? { courseApproved: prev.courseApproved } : {}),
         updatedAt: now,
       };
       return { ok: true, progress: { ...p, learns: { ...p.learns, [op.learnId]: next }, updatedAt: now } };
@@ -364,4 +373,41 @@ export function skillLineIdsFor(careerLine: string): string[] {
   if (careerLine === "看護師") return ["nurse"];
   if (careerLine === "マルチタスク医療事務") return ["clerk"];
   return ["nurse", "clerk"];
+}
+
+/** 第119便: 講座の記録の承認を道しるべに反映する（承認＝①学ぶに印／取り消し＝その記録で付いた印だけ外す） */
+export function applyCourseApproval(
+  p: MichiProgress,
+  learnIds: readonly string[],
+  recordId: string,
+  mark: MichiMark | null,
+  now: string
+): MichiProgress {
+  const learns = { ...p.learns };
+  let changed = false;
+  for (const id of learnIds) {
+    if (!KEY_RE.test(id)) continue;
+    const prev = learns[id];
+    if (mark) {
+      if (prev?.courseApproved) continue; // すでに別の記録で承認済み
+      learns[id] = {
+        learn: true,
+        practice: prev?.practice ?? false,
+        share: prev?.share ?? false,
+        note: prev?.note ?? "",
+        ...(prev?.confirmed ? { confirmed: prev.confirmed } : {}),
+        courseApproved: { ...mark, recordId },
+        updatedAt: now,
+      };
+      changed = true;
+    } else if (prev?.courseApproved?.recordId === recordId) {
+      const { courseApproved: _ca, confirmed: _c, ...rest } = prev;
+      void _ca;
+      void _c;
+      // 本人が付けていた印かは分からないので①学ぶも外す（本人がもう一度付けられる）。確認済みも外す
+      learns[id] = { ...rest, learn: false, updatedAt: now };
+      changed = true;
+    }
+  }
+  return changed ? { ...p, learns, updatedAt: now } : p;
 }

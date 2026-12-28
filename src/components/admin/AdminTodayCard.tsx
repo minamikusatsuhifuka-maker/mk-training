@@ -65,7 +65,11 @@ export function AdminTodayCard() {
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null) as Promise<{ pendingByUser?: Record<string, number> } | null>,
       loadTasks().catch(() => []),
-    ]).then(([roster, hr, tasks]) => {
+      // 第119便: 講座の承認待ち（管理者だけ読める。ほかの人は404で空）
+      fetch("/api/growth/learning/approval", { cache: "no-store", credentials: "same-origin" })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null) as Promise<{ items?: { id: string; userName: string; courseName: string; approval: { status: string } }[] } | null>,
+    ]).then(([roster, hr, tasks, appr]) => {
       if (!alive) return;
       const members = (roster?.members ?? []).filter((m) => m.employment !== "left");
       // 第94便: その人のページ（スタッフ管理の中）の「ポートフォリオ › 面談」を直接開く
@@ -111,6 +115,16 @@ export function AdminTodayCard() {
         label: "サーベイの修正待ち",
         href: "/admin/staff-members",
         rows: members.filter((m) => m.survey?.state === "partial").map((m) => ({ name: `${m.name}さん`, note: "本人の画面に知らせが出ています", href: sheet(m) })),
+      });
+      push({
+        key: "course-approval",
+        level: "wait",
+        icon: "🎓",
+        label: "講座の承認待ち",
+        href: "/admin/learning-approvals",
+        rows: (appr?.items ?? [])
+          .filter((i) => i.approval.status === "pending")
+          .map((i) => ({ name: `${i.userName}さん`, note: i.courseName, href: "/admin/learning-approvals" })),
       });
       push({
         key: "hr",

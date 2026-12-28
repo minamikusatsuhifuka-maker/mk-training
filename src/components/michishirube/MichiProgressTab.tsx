@@ -419,7 +419,13 @@ function LearnCell({ row, view, busy, run }: { row: MichiLearn; view: MichiProgr
           ] as [string, boolean, (v: boolean) => void][]
         ).map(([label, v, set]) => (
           <label key={label} className="flex items-center gap-1">
-            <input type="checkbox" checked={v} disabled={!view.isSelf || busy} onChange={(e) => set(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={v}
+              // 第119便: 講座の承認で付いた①は外せない
+              disabled={!view.isSelf || busy || (label === "① 学ぶ" && !!lp?.courseApproved)}
+              onChange={(e) => set(e.target.checked)}
+            />
             {label}
           </label>
         ))}
@@ -450,6 +456,17 @@ function LearnCell({ row, view, busy, run }: { row: MichiLearn; view: MichiProgr
         lp?.note && <p className="text-[11px] text-gray-700">{lp.note}</p>
       )}
       <div className="flex flex-wrap items-center gap-1.5">
+        {lp?.courseApproved ? (
+          <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] text-emerald-800" data-learn-course-approved>
+            🎓 講座の記録を承認済み（{lp.courseApproved.byName}）
+          </span>
+        ) : (
+          view.isSelf && (view.courseLearnIds ?? []).includes(row.id) && (
+            <a href="/my-growth#learning-new" className="text-[11px] text-teal-800 underline underline-offset-2">
+              🎓 講座を受けたら学びの記録へ（承認されると①に印）
+            </a>
+          )
+        )}
         {complete && <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[11px] text-white" data-learn-complete>完了</span>}
         {lp?.confirmed && (
           <span className="rounded-full bg-teal-600 px-2 py-0.5 text-[11px] text-white" data-learn-confirmed>

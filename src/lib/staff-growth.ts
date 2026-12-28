@@ -57,6 +57,8 @@ export type Course = {
   order: number;
   /** 180: 標準の日数（例: 3日間）。0=未設定 */
   defaultDays: number;
+  /** 第119便: この講座が「成長の道しるべ」のどの学びのステップか（承認されたら①学ぶに印が付く） */
+  michiLearnIds: string[];
   createdBy: string;
   createdAt: string;
   updatedAt: string;
@@ -145,10 +147,27 @@ export type LearningRecord = {
   nextAction: string;
   tags: string[];
   evidence: EvidenceFile[];
+  /** 第119便: 管理者の承認（承認されてから道しるべ・必須の学びに反映） */
+  approval: LearningApproval;
   createdBy: string;
   createdAt: string;
   updatedAt: string;
 };
+
+/** 第119便: 学びの記録の承認（確認待ち → 承認済み／差し戻し）。承認できるのは管理者だけ */
+export type ApprovalStatus = "pending" | "approved" | "returned";
+export type LearningApproval = { status: ApprovalStatus; by: string; byName: string; at: string; note: string };
+export const APPROVAL_NOTE_MAX = 200;
+export const APPROVAL_LABEL: Record<ApprovalStatus, string> = { pending: "確認待ち", approved: "承認済み", returned: "差し戻し" };
+export const PENDING_APPROVAL: LearningApproval = { status: "pending", by: "", byName: "", at: "", note: "" };
+export function normalizeApproval(v: unknown): LearningApproval {
+  if (!v || typeof v !== "object") return { ...PENDING_APPROVAL };
+  const a = v as Record<string, unknown>;
+  const status: ApprovalStatus = a.status === "approved" || a.status === "returned" ? a.status : "pending";
+  return { status, by: text(a.by, 200), byName: text(a.byName, 100), at: text(a.at, 40), note: text(a.note, APPROVAL_NOTE_MAX) };
+}
+/** 道しるべ・必須の学びに数えてよい記録か（承認済みだけ） */
+export const isApproved = (r: { approval?: LearningApproval }) => r.approval?.status === "approved";
 
 /** 参加日の上限（1回の受講） */
 export const DATES_MAX = 62;
@@ -517,6 +536,9 @@ export function normalizeCourse(id: string, raw: unknown): Course | null {
     order: typeof g.order === "number" && Number.isFinite(g.order) && g.order > 0 ? Math.floor(g.order) : 0,
     defaultDays:
       typeof days === "number" && Number.isInteger(days) && days >= 1 && days <= DEFAULT_DAYS_MAX ? days : 0,
+    michiLearnIds: Array.isArray(g.michiLearnIds)
+      ? [...new Set(g.michiLearnIds.filter((x): x is string => typeof x === "string" && /^[A-Za-z0-9+_.-]{1,40}$/.test(x)))].slice(0, 10)
+      : [],
     createdBy: text(g.createdBy, 200),
     createdAt: text(g.createdAt, 40),
     updatedAt: text(g.updatedAt, 40),
@@ -561,6 +583,7 @@ export function normalizeLearning(id: string, raw: unknown): LearningRecord | nu
     nextAction: text(g.nextAction, NEXT_ACTION_MAX),
     tags: normalizeTags(g.tags),
     evidence: normalizeEvidence(g.evidence),
+    approval: normalizeApproval(g.approval),
     createdBy: text(g.createdBy, 200),
     createdAt: text(g.createdAt, 40),
     updatedAt: text(g.updatedAt, 40),

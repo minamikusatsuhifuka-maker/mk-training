@@ -81,6 +81,7 @@ import {
   learningFormFrom,
 } from "@/components/LearningRecordForm";
 import { LearningRecordList } from "@/components/LearningRecordList";
+import { postApproval } from "@/lib/learning-approval-client";
 // ウェルネスの視点（院長・担当の幹部だけ。読めないとき＝null で欄ごと出さない）
 import { WellnessHistory, WellnessRecordBlock } from "@/components/WellnessPerspective";
 import { WeeklyReflections } from "@/components/gantt/GanttRhythm";
@@ -290,6 +291,26 @@ export function StaffGrowthDetail({ userId, embedTab }: { userId: string; embedT
       return null;
     } catch (e) {
       return e instanceof Error ? e.message : "保存に失敗しました";
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // 第119便: 講座の承認（管理者だけ）。承認すると道しるべ・必須の学びに反映
+  const approveLearning = async (r: LearningRecord, action: "approve" | "return" | "revoke") => {
+    let note = "";
+    if (action === "return") {
+      note = (prompt("差し戻す理由をひとこと（本人に届きます）") ?? "").trim();
+      if (!note) return;
+    }
+    if (action === "revoke" && !confirm("承認を取り消します。道しるべに付いた印も外れます。よろしいですか？")) return;
+    setBusy(true);
+    try {
+      await postApproval([r.id], action, note);
+      await load();
+      flash(action === "approve" ? "✓ 承認しました" : action === "return" ? "差し戻しました" : "承認を取り消しました");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "保存できませんでした");
     } finally {
       setBusy(false);
     }
@@ -793,6 +814,7 @@ export function StaffGrowthDetail({ userId, embedTab }: { userId: string; embedT
           records={records}
           courses={courses}
           canEdit={isAdmin}
+          onApproval={isAdmin ? approveLearning : undefined}
           busy={busy}
           bucketMissing={bucketMissing}
           editingId={editing}

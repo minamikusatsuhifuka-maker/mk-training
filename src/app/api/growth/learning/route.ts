@@ -24,7 +24,9 @@ import {
   saveLearning,
 } from "@/lib/staff-growth-server";
 import { badRequest, growthErrorResponse, hidden, readJson } from "@/lib/staff-growth-route";
-import { buildLearningChanges, normalizeLearning } from "@/lib/staff-growth";
+import { PENDING_APPROVAL, buildLearningChanges, normalizeLearning } from "@/lib/staff-growth";
+import { syncMichiForRecord } from "@/lib/learning-approval-server";
+import { formatPersonName } from "@/lib/staff-sheet";
 
 export const runtime = "nodejs";
 
@@ -77,6 +79,11 @@ export async function POST(req: Request) {
     ...body,
     userId: targetUserId,
     evidence: [], // 証跡は専用APIでだけ増える
+    // 第119便: 本人が入れた記録は「確認待ち」。管理者がほかの人へ入れた記録は、その場で承認済み
+    approval:
+      auth.isAdmin && targetUserId !== auth.userId
+        ? { status: "approved", by, byName: formatPersonName(auth.userName || ""), at: now, note: "" }
+        : { ...PENDING_APPROVAL },
     createdBy: by,
     createdAt: now,
     updatedAt: now,
@@ -92,6 +99,9 @@ export async function POST(req: Request) {
       return badRequest("この講座は選べません（一覧に無い講座は「追加を依頼」してください）");
     }
     await saveLearning(auth.admin, rec, by);
+    if (rec.approval.status === "approved") {
+      await syncMichiForRecord(auth.admin, rec, true, { id: auth.userId, name: rec.approval.byName, email: auth.userEmail });
+    }
     await recordGrowthLog(auth.admin, {
       by,
       action: "登録",
@@ -124,11 +134,18 @@ export async function PATCH(req: Request) {
       // 持ち主・証跡・作成情報はこのAPIでは変えない
       userId: prev.userId,
       evidence: prev.evidence,
+      // 承認はこのAPIでは変えない（承認APIだけ）。下で本人の直しに合わせて「確認待ち」に戻す
+      approval: prev.approval,
       createdBy: prev.createdBy,
       createdAt: prev.createdAt,
       updatedAt: new Date().toISOString(),
     });
     if (!next) return badRequest("講座は必須です");
+    // 第119便: 本人が講座・参加日を直した／差し戻しを直した → 確認待ちに戻す（管理者の直しは承認のまま）
+    const keyChanged = next.courseId !== prev.courseId || next.dates.join() !== prev.dates.join();
+    if (!auth.isAdmin && (prev.approval.status === "returned" || (prev.approval.status === "approved" && keyChanged))) {
+      next.approval = { ...PENDING_APPROVAL };
+    }
     if (next.dates.length === 0) return badRequest("参加日を1日以上入れてください");
 
     if (next.courseId !== prev.courseId) {
@@ -143,6 +160,12 @@ export async function PATCH(req: Request) {
 
     const by = auth.userEmail || auth.userId;
     await saveLearning(auth.admin, next, by);
+    // 道しるべの印を合わせる（承認が外れた・講座が変わった）
+    const actor = { id: auth.userId, name: formatPersonName(auth.userName || ""), email: auth.userEmail };
+    if (prev.approval.status === "approved" && (next.approval.status !== "approved" || next.courseId !== prev.courseId)) {
+      await syncMichiForRecord(auth.admin, prev, false, actor);
+    }
+    if (next.approval.status === "approved" && next.courseId !== prev.courseId) await syncMichiForRecord(auth.admin, next, true, actor);
     const changes = buildLearningChanges(prev, next, nameOf);
     if (changes.length > 0) {
       await recordGrowthLog(auth.admin, {
@@ -172,6 +195,9 @@ export async function DELETE(req: Request) {
     const { courses } = await fetchCourses(auth.admin);
     const nameOf = (cid: string) => courses.find((c) => c.id === cid)?.name ?? "（講座不明）";
     await deleteLearning(auth.admin, prev);
+    if (prev.approval.status === "approved") {
+      await syncMichiForRecord(auth.admin, prev, false, { id: auth.userId, name: formatPersonName(auth.userName || ""), email: auth.userEmail });
+    }
     await recordGrowthLog(auth.admin, {
       by: auth.userEmail || auth.userId,
       action: "削除",

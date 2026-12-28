@@ -4,6 +4,7 @@
 //   本人の自己評価（位置・根拠）は 111 の private_store（content_type self_review）の data.matrix に入る。
 //   閲覧は**本人と院長のみ**（183の担当幹部には出さない）。呼び出し側（route）で強制する。
 
+import { isApproved } from "./staff-growth";
 import { GROWTH_TABLE, isMissingTable, newGrowthId, type GrowthAdminClient, fetchCourses, fetchLearning } from "./staff-growth-server";
 import {
   attainmentItemsOf,
@@ -171,9 +172,10 @@ export async function buildPosition(admin: GrowthAdminClient, userId: string, to
     fetchLearning(admin, userId),
     fetchCourses(admin),
   ]);
+  // 第119便: 必須の学びは、管理者が承認した学びの記録だけで判定する
   const transition = self?.matrix.transition || nextTransitionOf(grade.grade) || null;
   const courseNameOf = (id: string) => courses.find((c) => c.id === id)?.name ?? "";
-  const gateResults = transition ? gates.filter((g) => g.transition === transition).map((g) => judgeGate(g, records, checks, courseNameOf, today)) : [];
+  const gateResults = transition ? gates.filter((g) => g.transition === transition).map((g) => judgeGate(g, records.filter(isApproved), checks, courseNameOf, today)) : [];
   const items = transition && transitionSpec(transition) ? attainmentItemsOf(transition) : [];
   return { userId, grade, self, review, transition, items, gates: gateResults, gatesTableMissing: tableMissing, today };
 }

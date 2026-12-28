@@ -7,6 +7,7 @@
 
 import { useMemo, useState } from "react";
 import {
+  APPROVAL_LABEL,
   attendanceCounts,
   attendanceLabel,
   courseCategoryLabel,
@@ -33,6 +34,7 @@ export function LearningRecordList({
   onDeleteEvidence,
   onMoveToGoal,
   onShare,
+  onApproval,
 }: {
   records: LearningRecord[];
   courses: Course[];
@@ -49,6 +51,8 @@ export function LearningRecordList({
   onMoveToGoal?: (record: LearningRecord) => void;
   /** 第30便: 「みんなに分かち合う」（本人ページでだけ渡す） */
   onShare?: (record: LearningRecord, courseName: string) => void;
+  /** 第119便: 承認・差し戻し・取り消し（管理者の画面でだけ渡す） */
+  onApproval?: (record: LearningRecord, action: "approve" | "return" | "revoke") => void;
 }) {
   const counts = useMemo(() => attendanceCounts(records), [records]);
   const courseMap = useMemo(() => new Map(courses.map((c) => [c.id, c])), [courses]);
@@ -88,6 +92,7 @@ export function LearningRecordList({
                       {nth}
                     </span>
                   )}
+                  <ApprovalBadge status={r.approval.status} />
                   {course?.status === "unconfirmed" && (
                     <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
                       未確認の講座
@@ -105,6 +110,37 @@ export function LearningRecordList({
 
             {open && (
               <div className="px-3 pb-3 border-t border-gray-100 pt-2 space-y-2 text-[12px] leading-relaxed">
+                {r.approval.status === "returned" && (
+                  <p className="rounded-lg bg-rose-50 border border-rose-200 px-2.5 py-2 text-rose-900">
+                    差し戻し：{r.approval.note || "理由は書かれていません"}
+                    {canEdit && <span className="block text-[11px] text-rose-700">直して保存すると、もう一度「確認待ち」になります。</span>}
+                  </p>
+                )}
+                {r.approval.status === "pending" && canEdit && !onApproval && (
+                  <p className="text-[11px] text-gray-600">管理者が確かめると「承認済み」になり、成長の道しるべ・必須の学びに反映されます。</p>
+                )}
+                {r.approval.status === "approved" && r.approval.byName && (
+                  <p className="text-[11px] text-emerald-800">✓ {r.approval.byName}さんが承認（{r.approval.at.slice(0, 10)}）</p>
+                )}
+                {onApproval && (
+                  <div className="flex flex-wrap gap-2">
+                    {r.approval.status !== "approved" && (
+                      <button type="button" disabled={busy} onClick={() => onApproval(r, "approve")} className="px-4 py-2 rounded-full bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 disabled:opacity-40 min-h-[44px]">
+                        ✓ 承認する
+                      </button>
+                    )}
+                    {r.approval.status === "pending" && (
+                      <button type="button" disabled={busy} onClick={() => onApproval(r, "return")} className="px-4 py-2 rounded-full border border-rose-300 text-rose-800 text-xs hover:bg-rose-50 disabled:opacity-40 min-h-[44px]">
+                        差し戻す
+                      </button>
+                    )}
+                    {r.approval.status === "approved" && (
+                      <button type="button" disabled={busy} onClick={() => onApproval(r, "revoke")} className="px-4 py-2 rounded-full border border-gray-300 text-gray-700 text-xs hover:bg-gray-50 disabled:opacity-40 min-h-[44px]">
+                        承認を取り消す
+                      </button>
+                    )}
+                  </div>
+                )}
                 {course?.organizer && <Row label="主催" value={course.organizer} />}
                 <Row label="学んだこと" value={r.learned} />
                 <Row label="次にやること" value={r.nextAction} />
@@ -180,6 +216,15 @@ export function LearningRecordList({
       })}
     </ul>
   );
+}
+
+const BADGE: Record<string, string> = {
+  pending: "bg-amber-50 text-amber-800 border-amber-200",
+  approved: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  returned: "bg-rose-50 text-rose-800 border-rose-200",
+};
+export function ApprovalBadge({ status }: { status: LearningRecord["approval"]["status"] }) {
+  return <span className={`ml-1 text-[10px] px-1.5 py-0.5 rounded-full border ${BADGE[status]}`}>{APPROVAL_LABEL[status]}</span>;
 }
 
 function Row({ label, value }: { label: string; value: string }) {

@@ -12,6 +12,7 @@ import {
   authorizeGrowth,
   canViewStaff,
   isMissingTable,
+  fetchCourses,
   serverFeatureEnabled,
   type GrowthAdminClient,
   type GrowthAuth,
@@ -125,6 +126,8 @@ export type MichiProgressView = {
   confirmed: number;
   total: number;
   pending: number;
+  /** 第119便: 講座につないである学びのステップ（その行に「講座を記録する」を出す） */
+  courseLearnIds: string[];
 };
 
 export async function buildMichiView(a: MichiProgressAuth, progress?: MichiProgress): Promise<MichiProgressView> {
@@ -134,6 +137,9 @@ export async function buildMichiView(a: MichiProgressAuth, progress?: MichiProgr
     progress ? Promise.resolve(progress) : loadProgress(admin, a.userId),
     fetchStaffGrade(admin, a.userId).catch(() => ({ careerLine: "" })),
   ]);
+  const courseLearnIds = await fetchCourses(admin)
+    .then(({ courses }) => [...new Set(courses.filter((c) => !c.hidden).flatMap((c) => c.michiLearnIds))])
+    .catch(() => [] as string[]);
   const content = stripFixMarks(contentRaw);
   const current = content.levels.find((l) => l.id === p.level) ?? null;
   const nextId = p.level ? nextLevelOf(MICHI_LEVEL_IDS, p.level) : "";
@@ -157,5 +163,6 @@ export async function buildMichiView(a: MichiProgressAuth, progress?: MichiProgr
     confirmed,
     total,
     pending: pendingCount(p, ids),
+    courseLearnIds,
   };
 }
