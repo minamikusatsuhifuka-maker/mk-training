@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AdminHubTabs } from "@/components/admin/StaffAdminTabs";
 import { ApprovalBadge } from "@/components/LearningRecordList";
-import { fetchApprovalQueue, postApproval, type ApprovalItem, type ExpiringQual, type QualApprovalItem } from "@/lib/learning-approval-client";
+import { fetchApprovalQueue, postApproval, type ApprovalItem, type ExpiringQual, type LeaveApprovalItem, type QualApprovalItem } from "@/lib/learning-approval-client";
 import { formatDates } from "@/lib/staff-growth";
 
 export default function LearningApprovalsPage() {
@@ -15,6 +15,8 @@ export default function LearningApprovalsPage() {
   const [approvedCount, setApprovedCount] = useState(0);
   const [quals, setQuals] = useState<QualApprovalItem[]>([]);
   const [expiring, setExpiring] = useState<ExpiringQual[]>([]);
+  const [leaves, setLeaves] = useState<LeaveApprovalItem[]>([]);
+  const [upcomingLeaves, setUpcomingLeaves] = useState<LeaveApprovalItem[]>([]);
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [returning, setReturning] = useState("");
   const [note, setNote] = useState("");
@@ -29,6 +31,8 @@ export default function LearningApprovalsPage() {
       setApprovedCount(j.approvedCount);
       setQuals(j.quals ?? []);
       setExpiring(j.expiring ?? []);
+      setLeaves(j.leaves ?? []);
+      setUpcomingLeaves(j.upcomingLeaves ?? []);
       setSel(new Set());
     } catch (e) {
       setErr(e instanceof Error ? e.message : "読み込めませんでした");
@@ -38,7 +42,7 @@ export default function LearningApprovalsPage() {
     void load();
   }, [load]);
 
-  const run = async (ids: string[], action: "approve" | "return", n = "", kind: "learning" | "qualification" = "learning") => {
+  const run = async (ids: string[], action: "approve" | "return", n = "", kind: "learning" | "qualification" | "leave" = "learning") => {
     setBusy(true);
     setErr("");
     try {
@@ -68,9 +72,9 @@ export default function LearningApprovalsPage() {
     <div className="max-w-4xl space-y-4">
       <AdminHubTabs hub="growth" />
       <div>
-        <h1 className="text-2xl font-bold text-[#2F3A34]">✅ 承認（講座・資格）</h1>
+        <h1 className="text-2xl font-bold text-[#2F3A34]">✅ 承認（休暇・講座・資格）</h1>
         <p className="mt-1 text-sm text-[#5F6B64]">
-          スタッフが入れた講座と、資格・免許・賞状を確かめます。承認すると確定します。講座は成長の道しるべの「①学ぶ」と必須の学びに反映されます。
+          スタッフが出した休暇の申請、入れた講座と資格・免許・賞状を確かめます。承認すると確定します。講座は成長の道しるべの「①学ぶ」と必須の学びに反映されます。
           道しるべのどの学びにつなぐかは
           <Link href="/staff-growth/courses" className="mx-1 underline">
             🗂 講座
@@ -84,6 +88,57 @@ export default function LearningApprovalsPage() {
         <p className="text-sm text-gray-500">読み込み中…</p>
       ) : (
         <>
+          <section className="space-y-2" data-leave-approvals>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-semibold text-[#2F3A34]">📝 休暇の申請 確認待ち {leaves.filter((l) => l.status === "pending").length}件</h2>
+              {leaves.filter((l) => l.status === "pending").length > 1 && (
+                <button type="button" disabled={busy} onClick={() => void run(leaves.filter((l) => l.status === "pending").map((l) => l.id), "approve", "", "leave")} className="min-h-[44px] rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white disabled:opacity-40">
+                  ✓ すべて承認
+                </button>
+              )}
+            </div>
+            {leaves.length === 0 && <p className="text-sm text-gray-600">確認待ちはありません。</p>}
+            <ul className="space-y-2">
+              {leaves.map((l) => (
+                <li key={l.id} className="rounded-xl border border-[#E3DED6] bg-white p-3 space-y-1">
+                  <p className="text-sm font-semibold text-[#2F3A34]">
+                    <Link href={`/admin/staff-members/${l.userId}`} className="hover:underline">{l.userName || "（名前なし）"}</Link>
+                    さん ・ {l.when} ・ {l.kindLabel}
+                    <ApprovalBadge status={l.status === "returned" ? "returned" : "pending"} />
+                  </p>
+                  {l.reason && <p className="text-xs text-gray-700">ひとこと：{l.reason}</p>}
+                  {l.status === "returned" && <p className="text-xs text-rose-800">差し戻し中：{l.note}</p>}
+                  {l.status === "pending" &&
+                    (returning === l.id ? (
+                      <div className="space-y-2 pt-1">
+                        <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} rows={2} placeholder="差し戻す理由（本人に届きます）" className="w-full rounded-lg border border-[#D8D2C8] p-2 text-sm" />
+                        <div className="flex justify-end gap-2">
+                          <button type="button" onClick={() => setReturning("")} className="min-h-[44px] rounded-full border border-[#D8D2C8] px-4 text-sm">キャンセル</button>
+                          <button type="button" disabled={busy || !note.trim()} onClick={() => void run([l.id], "return", note, "leave")} className="min-h-[44px] rounded-full bg-rose-600 px-4 text-sm font-semibold text-white disabled:opacity-40">差し戻す</button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex justify-end gap-2 pt-1">
+                        <button type="button" disabled={busy} onClick={() => { setReturning(l.id); setNote(""); }} className="min-h-[44px] rounded-full border border-rose-300 px-4 text-sm text-rose-800">差し戻す</button>
+                        <button type="button" disabled={busy} onClick={() => void run([l.id], "approve", "", "leave")} className="min-h-[44px] rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white disabled:opacity-40">✓ 承認する</button>
+                      </div>
+                    ))}
+                </li>
+              ))}
+            </ul>
+            {upcomingLeaves.length > 0 && (
+              <details className="rounded-xl border border-[#E3DED6] bg-white p-3">
+                <summary className="cursor-pointer text-sm text-[#2F3A34] min-h-[36px] flex items-center">これからの休み（承認済み {upcomingLeaves.length}件）</summary>
+                <ul className="mt-2 space-y-1 text-sm">
+                  {upcomingLeaves.map((l) => (
+                    <li key={l.id}>
+                      {l.when} ・ {l.userName}さん（{l.kindLabel}）
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </section>
           <section className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-semibold text-[#2F3A34]">🎓 講座 確認待ち {pending.length}件</h2>

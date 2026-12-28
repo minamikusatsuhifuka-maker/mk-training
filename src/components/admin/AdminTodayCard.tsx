@@ -72,6 +72,7 @@ export function AdminTodayCard() {
           items?: { id: string; userName: string; courseName: string; approval: { status: string } }[];
           quals?: { id: string; userName: string; name: string; approval: { status: string } }[];
           expiring?: { id: string; userName: string; name: string; expiresOn: string; expired: boolean }[];
+          leaves?: { id: string; userName: string; when: string; kindLabel: string; status: string }[];
         } | null>,
     ]).then(([roster, hr, tasks, appr]) => {
       if (!alive) return;
@@ -119,6 +120,16 @@ export function AdminTodayCard() {
         label: "サーベイの修正待ち",
         href: "/admin/staff-members",
         rows: members.filter((m) => m.survey?.state === "partial").map((m) => ({ name: `${m.name}さん`, note: "本人の画面に知らせが出ています", href: sheet(m) })),
+      });
+      push({
+        key: "leave-approval",
+        level: "wait",
+        icon: "📝",
+        label: "休暇の申請の承認待ち",
+        href: "/admin/learning-approvals",
+        rows: (appr?.leaves ?? [])
+          .filter((l) => l.status === "pending")
+          .map((l) => ({ name: `${l.userName}さん`, note: `${l.when}・${l.kindLabel}`, href: "/admin/learning-approvals" })),
       });
       push({
         key: "course-approval",

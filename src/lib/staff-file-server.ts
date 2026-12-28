@@ -15,6 +15,7 @@ import { MENU_STAFF_DEPUTY } from "./menu-access";
 import { signBucketPaths } from "./storage-signed";
 import { HIRING_BUCKET, HIRING_TABLE, newHiringId } from "./hiring-docs-server";
 import { HIRING_SIGNED_URL_TTL } from "./hiring-docs";
+import { LEAVE_TYPE, normalizeLeave, sortLeaves, type LeaveRequest } from "./leave-requests";
 import {
   HR_EVENT_TYPE,
   fillMaternityDates,
@@ -267,3 +268,30 @@ export async function loadLeaveStatusMap(admin: StaffFileClient, today = new Dat
   }
   return out;
 }
+
+// ─── 第122便: 休暇の申請（本人＋管理者。保存は採用資料と同じ非公開の表） ───
+
+export async function fetchLeaves(admin: StaffFileClient, userId?: string): Promise<LeaveRequest[]> {
+  let q = admin.from(HIRING_TABLE).select("id, data").eq("record_type", LEAVE_TYPE);
+  if (userId) q = q.eq("data->>userId", userId);
+  const { data, error } = await q;
+  if (error) {
+    if (missingTable(error.message)) return [];
+    throw new Error(error.message);
+  }
+  return sortLeaves((data ?? []).map((r) => normalizeLeave(String(r.id), r.data)).filter((x): x is LeaveRequest => !!x));
+}
+
+export async function fetchLeave(admin: StaffFileClient, id: string): Promise<LeaveRequest | null> {
+  const { data, error } = await admin.from(HIRING_TABLE).select("id, data").eq("id", id).eq("record_type", LEAVE_TYPE).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? normalizeLeave(String(data.id), data.data) : null;
+}
+
+export async function saveLeave(admin: StaffFileClient, r: LeaveRequest, by: string): Promise<void> {
+  const { id, ...data } = r;
+  const { error } = await admin.from(HIRING_TABLE).upsert({ id, record_type: LEAVE_TYPE, data, updated_by: by, updated_at: new Date().toISOString() });
+  if (error) throw new Error(error.message);
+}
+
+export const newLeaveId = () => newHiringId("leave");
