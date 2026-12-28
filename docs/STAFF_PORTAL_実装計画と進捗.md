@@ -1,5 +1,7 @@
 # 南草津皮フ科 STAFF PORTAL 実装計画と進捗（一覧）
 
+> 2026-12-28 から、最新の管理は Google スプレッドシート「STAFF PORTAL 管理表」で行います（https://docs.google.com/spreadsheets/d/1AAJkzg4mirF1Fg8wym3ioESKbB5-58z_NDkk1w3Bexc/edit）。このファイルは第122便までの記録として残します。
+
 最終更新：2026-12-27（第90便）。全体の設計は「STAFF_PORTAL_全体設計_情報設計とAI.md」。改修のたびにこの一覧を更新します。
 
 状態の見方：

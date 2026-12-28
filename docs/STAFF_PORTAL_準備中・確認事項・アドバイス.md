@@ -1,5 +1,7 @@
 # STAFF PORTAL 検討・確認・アドバイス一覧（2026-12-28 第122便時点）
 
+> 2026-12-28 から、最新の管理は Google スプレッドシート「STAFF PORTAL 管理表」で行います（https://docs.google.com/spreadsheets/d/1AAJkzg4mirF1Fg8wym3ioESKbB5-58z_NDkk1w3Bexc/edit）。このファイルは第122便までの記録として残します。
+
 これまでの検討事項とアドバイスを、ここ1つにまとめています。新しく出たものも、ここに足していきます。
 
 ## 1. 院長・管理者の判断が必要なこと
