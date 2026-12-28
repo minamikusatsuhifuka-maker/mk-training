@@ -184,7 +184,8 @@ const addDays = (d: string, n: number) => {
 export function fillMaternityDates(p: Record<string, string>): Record<string, string> {
   const n = { ...p };
   if (n.dueDate && !n.prenatalStart) n.prenatalStart = addDays(n.dueDate, -41);
-  const base = n.birthDate || "";
+  // 第115便: 出産日がまだのときは予定日で仮に計算（出産日を入れたら計算し直す）
+  const base = n.birthDate || n.dueDate || "";
   if (base && !n.postnatalEnd) n.postnatalEnd = addDays(base, 56);
   if (n.postnatalEnd && !n.childcareStart) n.childcareStart = addDays(n.postnatalEnd, 1);
   if (base && !n.childcareEnd) {
@@ -203,11 +204,13 @@ export function autoMaternityDates(prev: Record<string, string>, next: Record<st
   const derive = (p: Record<string, string>) => {
     const o: Record<string, string> = {};
     if (p.dueDate) o.prenatalStart = addDays(p.dueDate, -41);
-    if (p.birthDate) {
-      o.postnatalEnd = addDays(p.birthDate, 56);
+    // 第115便: 予定日を入れた時点で、出産日以外の日を仮に全部入れる（予定日で計算）。出産日を入れたら出産日で計算し直す
+    const base = p.birthDate || p.dueDate;
+    if (base) {
+      o.postnatalEnd = addDays(base, 56);
       o.childcareStart = addDays(o.postnatalEnd, 1);
-      const y = Number(p.birthDate.slice(0, 4)) + 1;
-      o.childcareEnd = addDays(`${y}${p.birthDate.slice(4)}`, -1);
+      const y = Number(base.slice(0, 4)) + 1;
+      o.childcareEnd = addDays(`${y}${base.slice(4)}`, -1);
       o.returnDate = addDays(o.childcareEnd, 1);
     }
     return o;
@@ -228,7 +231,8 @@ export function hrPeriodNow(e: HrEvent, today: string): string {
   const inR = (a?: string, b?: string) => !!a && a <= today && (!b || today <= b);
   if (e.kind === "maternity") {
     if (inR(p.prenatalStart, p.birthDate || p.dueDate)) return "産前休業中";
-    if (inR(p.birthDate ? addDays(p.birthDate, 1) : "", p.postnatalEnd)) return "産後休業中";
+    const b = p.birthDate || p.dueDate;
+    if (inR(b ? addDays(b, 1) : "", p.postnatalEnd)) return "産後休業中";
     if (inR(p.childcareStart, p.childcareEnd)) return "育休中";
     if (p.returnDate && today < p.returnDate && p.prenatalStart && today < p.prenatalStart) return "産休の前";
     if (p.returnDate && today >= p.returnDate) return "復職ずみ";

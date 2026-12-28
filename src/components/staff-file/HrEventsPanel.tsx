@@ -134,6 +134,8 @@ function HrEventItem({
     <li className="rounded-lg border border-gray-200 p-3 space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-medium text-gray-900">{hrEventLabel(d.kind)}</span>
+        {/* 第115便: この日付が何かを書く。産休・育休は「休業の始まり」（産前休業の開始と自動でそろう）、休職は「休職の始まり」 */}
+        <span className="text-[11px] text-gray-600">{d.kind === "maternity" ? "休業の始まり" : d.kind === "leave" ? "休職の始まり" : "日付"}</span>
         <input
           type="date"
           value={d.date}
@@ -176,7 +178,10 @@ function HrEventItem({
                   onChange={(x) => {
                     const next = { ...d.periods, [f.key]: x.target.value };
                     // 第114便: 予定日・出産日を入れる／変えると、産前・産後・育休・復職の日が自動で入る（手で直した日はそのまま）
-                    setD({ ...d, periods: d.kind === "maternity" && (f.key === "dueDate" || f.key === "birthDate") ? autoMaternityDates(d.periods, next) : next });
+                    const periods = d.kind === "maternity" && (f.key === "dueDate" || f.key === "birthDate") ? autoMaternityDates(d.periods, next) : next;
+                    // 第115便: 上の「休業の始まり」も、産前休業の開始（休職は休職の開始）に自動でそろえる
+                    const start = d.kind === "maternity" ? periods.prenatalStart : d.kind === "leave" ? periods.start : "";
+                    setD({ ...d, periods, date: start || d.date });
                   }}
                   className="rounded-md border border-gray-300 bg-white px-2 text-sm min-h-[36px]"
                 />
@@ -184,7 +189,7 @@ function HrEventItem({
             ))}
           </div>
           {d.kind === "maternity" && (
-            <p className="text-[10px] text-gray-500">出産予定日・出産日を入れると、産前休業の開始・産後休業の終わり・育休・復職の日が自動で入ります（手で直した日はそのまま）。産前休業の開始日になると、スタッフ一覧などの在籍が自動で「産休・育休中」に変わります。計算は法律の目安です（産前6週・産後8週・子が1歳になる前日まで）。実際の日付は、本人の申出と書類で確かめてください。</p>
+            <p className="text-[10px] text-gray-500">出産予定日を入れると、出産日以外の日（産前休業の開始・産後休業の終わり・育休・復職）が予定日で仮に入ります。出産日を入れると、出産日で計算し直します（手で直した日はそのまま）。産前休業の開始日になると、スタッフ一覧などの在籍が自動で「産休・育休中」に変わります。計算は法律の目安です（産前6週・産後8週・子が1歳になる前日まで）。実際の日付は、本人の申出と書類で確かめてください。</p>
           )}
         </div>
       )}
