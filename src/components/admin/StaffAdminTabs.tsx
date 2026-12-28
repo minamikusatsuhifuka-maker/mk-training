@@ -31,7 +31,7 @@ export const ONE_ON_ONE_HUB_TABS = [
 export const GROWTH_HUB_TABS = [
   { href: "/admin/michishirube", label: "🧭 成長の道しるべ" },
   // 第119便: スタッフが入れた講座を承認すると、道しるべ・必須の学びに反映
-  { href: "/admin/learning-approvals", label: "✅ 講座の承認" },
+  { href: "/admin/learning-approvals", label: "✅ 承認（講座・資格）" },
   { href: "/admin/expert", label: "⭐ エキスパート要件" },
   { href: "/staff-growth/courses", label: "🗂 講座" },
   { href: "/admin/needs-overview", label: "💗 欲求の一覧" },

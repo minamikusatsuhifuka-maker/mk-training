@@ -68,7 +68,11 @@ export function AdminTodayCard() {
       // 第119便: 講座の承認待ち（管理者だけ読める。ほかの人は404で空）
       fetch("/api/growth/learning/approval", { cache: "no-store", credentials: "same-origin" })
         .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null) as Promise<{ items?: { id: string; userName: string; courseName: string; approval: { status: string } }[] } | null>,
+        .catch(() => null) as Promise<{
+          items?: { id: string; userName: string; courseName: string; approval: { status: string } }[];
+          quals?: { id: string; userName: string; name: string; approval: { status: string } }[];
+          expiring?: { id: string; userName: string; name: string; expiresOn: string; expired: boolean }[];
+        } | null>,
     ]).then(([roster, hr, tasks, appr]) => {
       if (!alive) return;
       const members = (roster?.members ?? []).filter((m) => m.employment !== "left");
@@ -125,6 +129,24 @@ export function AdminTodayCard() {
         rows: (appr?.items ?? [])
           .filter((i) => i.approval.status === "pending")
           .map((i) => ({ name: `${i.userName}さん`, note: i.courseName, href: "/admin/learning-approvals" })),
+      });
+      push({
+        key: "qual-approval",
+        level: "wait",
+        icon: "🪪",
+        label: "資格・免許・賞状の承認待ち",
+        href: "/admin/learning-approvals",
+        rows: (appr?.quals ?? [])
+          .filter((q) => q.approval.status === "pending")
+          .map((q) => ({ name: `${q.userName}さん`, note: q.name, href: "/admin/learning-approvals" })),
+      });
+      push({
+        key: "qual-expiry",
+        level: "soon",
+        icon: "⏳",
+        label: "資格の有効期限が近い",
+        href: "/admin/learning-approvals",
+        rows: (appr?.expiring ?? []).map((e) => ({ name: `${e.userName}さん`, note: `${e.name}・${md(e.expiresOn)}${e.expired ? "（過ぎています）" : ""}`, href: "/admin/learning-approvals" })),
       });
       push({
         key: "hr",

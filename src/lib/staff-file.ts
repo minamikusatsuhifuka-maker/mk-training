@@ -10,14 +10,39 @@ export const DEPUTY_TYPE = "deputy";
 export type Qualification = {
   id: string;
   userId: string;
+  /** 第120便: 種類（免許／資格・認定／賞状・表彰） */
+  kind: QualKind;
   name: string;
   /** 取得日 YYYY-MM-DD（空可） */
   acquiredOn: string;
+  /** 第120便: 有効期限（あるものだけ） */
+  expiresOn: string;
   /** 登録番号・メモ（空可） */
   note: string;
+  /** 第120便: 書類の名義（改姓前の書類は旧姓のまま残す） */
+  nameOnDoc: string;
+  /** 第120便: 写真（非公開の保存場所。古い写真は消さずに「書き換え前」） */
+  photos: QualPhoto[];
+  /** 第120便: 管理者の承認（承認すると確定） */
+  approval: QualApproval;
+  createdBy: string;
   createdAt: string;
   updatedAt: string;
 };
+
+export type QualKind = "license" | "cert" | "award";
+export const QUAL_KINDS: { value: QualKind; label: string; icon: string }[] = [
+  { value: "license", label: "免許", icon: "🪪" },
+  { value: "cert", label: "資格・認定", icon: "📜" },
+  { value: "award", label: "賞状・表彰", icon: "🏅" },
+];
+export const qualKindLabel = (k: QualKind) => QUAL_KINDS.find((x) => x.value === k)?.label ?? "";
+export type QualPhoto = { path: string; name: string; uploadedAt: string; old?: boolean; signedUrl?: string };
+export type QualApproval = { status: "pending" | "approved" | "returned"; by: string; byName: string; at: string; note: string };
+export const QUAL_PHOTO_MAX = 10;
+export const QUAL_PHOTO_MAX_BYTES = 8 * 1024 * 1024;
+/** 有効期限が近い（この日数以内）ものを管理者の「今日やること」に出す */
+export const QUAL_EXPIRY_NOTICE_DAYS = 60;
 
 export type DeputyKind = "intake_memo" | "material";
 
@@ -57,12 +82,36 @@ export function normalizeQualification(id: string, raw: unknown): Qualification 
   const userId = str(g.userId, 80);
   const name = str(g.name, 100);
   if (!userId || !name) return null;
+  const kind: QualKind = g.kind === "license" || g.kind === "award" ? g.kind : "cert";
+  const photos: QualPhoto[] = Array.isArray(g.photos)
+    ? (g.photos as unknown[])
+        .map((x) => {
+          if (!x || typeof x !== "object") return null;
+          const o = x as Record<string, unknown>;
+          const path = str(o.path, 400);
+          if (!path) return null;
+          return { path, name: str(o.name, 200), uploadedAt: str(o.uploadedAt, 40), ...(o.old === true ? { old: true } : {}) };
+        })
+        .filter((x): x is QualPhoto => !!x)
+        .slice(0, QUAL_PHOTO_MAX)
+    : [];
+  const a = g.approval && typeof g.approval === "object" ? (g.approval as Record<string, unknown>) : null;
+  // 第120便より前の記録は管理者が入れたものなので「承認済み」として読む
+  const approval: QualApproval = a
+    ? { status: a.status === "approved" || a.status === "returned" ? a.status : "pending", by: str(a.by, 200), byName: str(a.byName, 100), at: str(a.at, 40), note: str(a.note, 200) }
+    : { status: "approved", by: "", byName: "", at: "", note: "" };
   return {
     id,
     userId,
+    kind,
     name,
     acquiredOn: ymd(g.acquiredOn),
+    expiresOn: ymd(g.expiresOn),
     note: str(g.note, 300),
+    nameOnDoc: str(g.nameOnDoc, 60),
+    photos,
+    approval,
+    createdBy: str(g.createdBy, 200),
     createdAt: str(g.createdAt, 40),
     updatedAt: str(g.updatedAt, 40),
   };

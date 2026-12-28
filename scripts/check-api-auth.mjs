@@ -38,6 +38,7 @@ const GUARDS = [
   "authorizeAyumi", // 253: 当院の歩み（ログイン済み・スイッチOFFは院長と検証用だけ・書くのは院長と任された幹部・声は本人）
   "authorizeNeedsOverview", // 276: 欲求の一覧（院長＝DIRECTOR_USER_ID だけ・ほかの管理者も委任された幹部も404）
   "authorizeMessages", // 第40便: 連絡（ログイン済み＋有効なアカウント。会話ごとの読める人は accessOf・非許可は404）
+  "authorizeQualifications", // 第120便: 資格・免許・賞状（ログイン済み＋有効なアカウント。本人＝自分の分だけ・管理者＝全員・ほかは404）
   "CRON_SECRET", // 155: Vercel Cron 用の共有鍵
   "HR_CHAT_KNOWLEDGE_TOKEN", // ai-incho からのサーバー間呼び出し
 ];

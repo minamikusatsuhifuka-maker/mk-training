@@ -848,6 +848,8 @@ export function StaffGrowthDetail({ userId, embedTab }: { userId: string; embedT
           }}
         />
       </section>
+      {/* 第120便: 🪪 資格・免許・賞状（本人と同じ場所・同じ部品）。管理者だけ */}
+      {isAdmin && <div className="mt-3"><QualificationsPanel userId={userId} /></div>}
         </div>
       )}
 
@@ -879,7 +881,14 @@ export function StaffGrowthDetail({ userId, embedTab }: { userId: string; embedT
           {(isAdmin || detail.contactAccess) && !isProspect && (
             <BasicInfoCard userId={userId} name={entry.name} role={entry.roleLabel} canEditRole={isAdmin} />
           )}
-          {isAdmin && <QualificationsPanel userId={userId} />}
+          {/* 第120便: 資格・免許・賞状は「研修・学び」へ移した（本人の画面と同じ場所） */}
+          {isAdmin && (
+            <p className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs text-gray-600">
+              🪪 資格・免許・賞状は「
+              <a href={`/admin/staff-members/${encodeURIComponent(userId)}?view=learning`} className="underline">研修・学び</a>
+              」にあります（写真・承認もそこで）。
+            </p>
+          )}
           {/* 第12便: 引っ越し・結婚・産休などの手続きと書類の提出状況（管理者だけ） */}
           {isAdmin && !isProspect && <HrEventsPanel userId={userId} />}
         </div>

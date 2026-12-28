@@ -1,17 +1,20 @@
 "use client";
 
 // 第119便: ✅ 講座の承認 — スタッフが学びの記録に入れた講座を、管理者が承認・差し戻しする入口（1か所）
+// 第120便: 資格・免許・賞状の承認・有効期限の近いものも同じ画面に（承認の入口は1つ）
 //   承認すると、講座につないだ成長の道しるべの「①学ぶ」に印が付き、必須の学び（等級のゲート）にも数えられる
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AdminHubTabs } from "@/components/admin/StaffAdminTabs";
 import { ApprovalBadge } from "@/components/LearningRecordList";
-import { fetchApprovalQueue, postApproval, type ApprovalItem } from "@/lib/learning-approval-client";
+import { fetchApprovalQueue, postApproval, type ApprovalItem, type ExpiringQual, type QualApprovalItem } from "@/lib/learning-approval-client";
 import { formatDates } from "@/lib/staff-growth";
 
 export default function LearningApprovalsPage() {
   const [items, setItems] = useState<ApprovalItem[] | null>(null);
   const [approvedCount, setApprovedCount] = useState(0);
+  const [quals, setQuals] = useState<QualApprovalItem[]>([]);
+  const [expiring, setExpiring] = useState<ExpiringQual[]>([]);
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [returning, setReturning] = useState("");
   const [note, setNote] = useState("");
@@ -24,6 +27,8 @@ export default function LearningApprovalsPage() {
       const j = await fetchApprovalQueue();
       setItems(j.items);
       setApprovedCount(j.approvedCount);
+      setQuals(j.quals ?? []);
+      setExpiring(j.expiring ?? []);
       setSel(new Set());
     } catch (e) {
       setErr(e instanceof Error ? e.message : "読み込めませんでした");
@@ -33,11 +38,11 @@ export default function LearningApprovalsPage() {
     void load();
   }, [load]);
 
-  const run = async (ids: string[], action: "approve" | "return", n = "") => {
+  const run = async (ids: string[], action: "approve" | "return", n = "", kind: "learning" | "qualification" = "learning") => {
     setBusy(true);
     setErr("");
     try {
-      await postApproval(ids, action, n);
+      await postApproval(ids, action, n, kind);
       setMsg(action === "approve" ? `✓ ${ids.length}件を承認しました` : "差し戻しました（本人に届きます）");
       setReturning("");
       setNote("");
@@ -63,9 +68,9 @@ export default function LearningApprovalsPage() {
     <div className="max-w-4xl space-y-4">
       <AdminHubTabs hub="growth" />
       <div>
-        <h1 className="text-2xl font-bold text-[#2F3A34]">✅ 講座の承認</h1>
+        <h1 className="text-2xl font-bold text-[#2F3A34]">✅ 承認（講座・資格）</h1>
         <p className="mt-1 text-sm text-[#5F6B64]">
-          スタッフが「学びの記録」に入れた講座を確かめます。承認すると、成長の道しるべの「①学ぶ」と必須の学びに反映されます。
+          スタッフが入れた講座と、資格・免許・賞状を確かめます。承認すると確定します。講座は成長の道しるべの「①学ぶ」と必須の学びに反映されます。
           道しるべのどの学びにつなぐかは
           <Link href="/staff-growth/courses" className="mx-1 underline">
             🗂 講座
@@ -81,7 +86,7 @@ export default function LearningApprovalsPage() {
         <>
           <section className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-semibold text-[#2F3A34]">確認待ち {pending.length}件</h2>
+              <h2 className="text-base font-semibold text-[#2F3A34]">🎓 講座 確認待ち {pending.length}件</h2>
               {pending.length > 0 && (
                 <div className="flex gap-2">
                   <button type="button" onClick={() => setSel(sel.size === pending.length ? new Set() : new Set(pending.map((p) => p.id)))} className="min-h-[44px] rounded-full border border-[#D8D2C8] px-4 text-sm">
@@ -150,6 +155,64 @@ export default function LearningApprovalsPage() {
               ))}
             </ul>
           </section>
+          <section className="space-y-2" data-qual-approvals>
+            <h2 className="text-base font-semibold text-[#2F3A34]">🪪 資格・免許・賞状 確認待ち {quals.filter((q) => q.approval.status === "pending").length}件</h2>
+            {quals.length === 0 && <p className="text-sm text-gray-600">確認待ちはありません。</p>}
+            <ul className="space-y-2">
+              {quals.map((q) => (
+                <li key={q.id} className="rounded-xl border border-[#E3DED6] bg-white p-3 space-y-1">
+                  <p className="text-sm font-semibold text-[#2F3A34]">
+                    <Link href={`/admin/staff-members/${q.userId}?view=learning`} className="hover:underline">{q.userName || "（名前なし）"}</Link>
+                    さん ・ {q.kindLabel}「{q.name}」
+                    <ApprovalBadge status={q.approval.status} />
+                  </p>
+                  <p className="text-xs text-gray-600">
+                    {[q.acquiredOn && `取得 ${q.acquiredOn}`, q.expiresOn && `期限 ${q.expiresOn}`, q.nameOnDoc && `名義：${q.nameOnDoc}`, q.note].filter(Boolean).join(" ・ ")}
+                  </p>
+                  {q.approval.status === "returned" && <p className="text-xs text-rose-800">差し戻し中：{q.approval.note}</p>}
+                  <div className="flex flex-wrap gap-2">
+                    {q.photos.filter((p) => !p.old).map((p) =>
+                      p.signedUrl ? (
+                        <a key={p.path} href={p.signedUrl} target="_blank" rel="noreferrer">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={p.signedUrl} alt="資格・免許・賞状の写真" className="h-24 w-24 rounded-lg border object-cover" />
+                        </a>
+                      ) : null
+                    )}
+                    {q.photos.length === 0 && <span className="text-xs text-amber-800">写真がまだありません</span>}
+                  </div>
+                  {q.approval.status === "pending" &&
+                    (returning === q.id ? (
+                      <div className="space-y-2 pt-1">
+                        <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} rows={2} placeholder="差し戻す理由（本人に届きます）" className="w-full rounded-lg border border-[#D8D2C8] p-2 text-sm" />
+                        <div className="flex justify-end gap-2">
+                          <button type="button" onClick={() => setReturning("")} className="min-h-[44px] rounded-full border border-[#D8D2C8] px-4 text-sm">キャンセル</button>
+                          <button type="button" disabled={busy || !note.trim()} onClick={() => void run([q.id], "return", note, "qualification")} className="min-h-[44px] rounded-full bg-rose-600 px-4 text-sm font-semibold text-white disabled:opacity-40">差し戻す</button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex justify-end gap-2 pt-1">
+                        <button type="button" disabled={busy} onClick={() => { setReturning(q.id); setNote(""); }} className="min-h-[44px] rounded-full border border-rose-300 px-4 text-sm text-rose-800">差し戻す</button>
+                        <button type="button" disabled={busy} onClick={() => void run([q.id], "approve", "", "qualification")} className="min-h-[44px] rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white disabled:opacity-40">✓ 原本を確かめて承認</button>
+                      </div>
+                    ))}
+                </li>
+              ))}
+            </ul>
+          </section>
+          {expiring.length > 0 && (
+            <section className="space-y-2">
+              <h2 className="text-base font-semibold text-[#2F3A34]">⏳ 有効期限が近い・過ぎた資格 {expiring.length}件</h2>
+              <ul className="space-y-1">
+                {expiring.map((e) => (
+                  <li key={e.id} className="rounded-lg border border-[#E3DED6] bg-white px-3 py-2 text-sm">
+                    <Link href={`/admin/staff-members/${e.userId}?view=learning`} className="hover:underline">{e.userName}さん</Link> ・ {e.name}
+                    <span className={`ml-2 text-xs ${e.expired ? "text-rose-700" : "text-amber-800"}`}>期限 {e.expiresOn}{e.expired ? "（過ぎています）" : ""}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {returned.length > 0 && (
             <section className="space-y-2">
               <h2 className="text-base font-semibold text-[#2F3A34]">差し戻し中 {returned.length}件（本人が直すと確認待ちに戻ります）</h2>

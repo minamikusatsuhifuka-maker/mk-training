@@ -85,7 +85,7 @@ export async function fetchQualifications(admin: StaffFileClient, userId: string
 }
 
 export async function saveQualification(admin: StaffFileClient, q: Qualification, by: string): Promise<void> {
-  const { id, ...data } = q;
+  const { id, ...data } = stripQualUrls(q);
   const { error } = await admin
     .from(HIRING_TABLE)
     .upsert({ id, record_type: QUAL_TYPE, data, updated_by: by, updated_at: new Date().toISOString() });
@@ -98,6 +98,64 @@ export async function deleteQualification(admin: StaffFileClient, id: string): P
 }
 
 export const newQualId = () => newHiringId("qual");
+
+// ─── 第120便: 資格・免許・賞状（本人も入れられる・管理者の承認で確定） ───
+
+/** 本人または管理者（有効なアカウントだけ）。事務長代行は今までどおり authorizeStaffFile */
+export async function authorizeQualifications(): Promise<
+  { ok: false } | { ok: true; admin: StaffFileClient; userId: string; userName: string; email: string; isAdmin: boolean }
+> {
+  const { user } = await getSessionUser();
+  if (!user) return { ok: false };
+  let admin: StaffFileClient;
+  try {
+    admin = createSupabaseAdminClient();
+  } catch {
+    return { ok: false };
+  }
+  if (!(await isActiveAccountId(user.id))) return { ok: false };
+  const meta = user.user_metadata as Record<string, unknown> | null;
+  const userName = typeof meta?.display_name === "string" ? meta.display_name.trim() : "";
+  return { ok: true, admin, userId: user.id, userName, email: user.email ?? "", isAdmin: isAdminUser(user) };
+}
+
+export async function fetchQualification(admin: StaffFileClient, id: string): Promise<Qualification | null> {
+  const { data, error } = await admin.from(HIRING_TABLE).select("id, data").eq("id", id).eq("record_type", QUAL_TYPE).maybeSingle();
+  if (error) {
+    if (missingTable(error.message)) return null;
+    throw new Error(error.message);
+  }
+  return data ? normalizeQualification(String(data.id), data.data) : null;
+}
+
+/** 全員分（承認待ち・期限の近いものを管理者に出すため） */
+export async function fetchAllQualifications(admin: StaffFileClient): Promise<Qualification[]> {
+  const { data, error } = await admin.from(HIRING_TABLE).select("id, data").eq("record_type", QUAL_TYPE);
+  if (error) {
+    if (missingTable(error.message)) return [];
+    throw new Error(error.message);
+  }
+  return (data ?? []).map((r) => normalizeQualification(String(r.id), r.data)).filter((q): q is Qualification => !!q);
+}
+
+/** 写真に10分の署名URLを付ける（保存はしない） */
+export async function signQualPhotos(admin: StaffFileClient, list: Qualification[]): Promise<Qualification[]> {
+  const paths = list.flatMap((q) => q.photos.map((p) => p.path));
+  if (paths.length === 0) return list;
+  const { urls } = await signBucketPaths(admin, HIRING_BUCKET, paths, HIRING_SIGNED_URL_TTL);
+  return list.map((q) => ({ ...q, photos: q.photos.map((p) => ({ ...p, signedUrl: urls.get(p.path) ?? "" })) }));
+}
+
+/** 保存の前に署名URLを外す */
+export function stripQualUrls(q: Qualification): Qualification {
+  return { ...q, photos: q.photos.map(({ signedUrl: _s, ...p }) => (void _s, p)) };
+}
+
+export async function removeQualPhotoFiles(admin: StaffFileClient, paths: string[]): Promise<void> {
+  if (paths.length === 0) return;
+  const { error } = await admin.storage.from(HIRING_BUCKET).remove(paths);
+  if (error && !/not.?found/i.test(error.message)) throw new Error(`写真の削除に失敗しました: ${error.message}`);
+}
 
 // ─── 事務長代行の記録 ───
 

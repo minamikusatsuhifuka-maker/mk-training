@@ -65,6 +65,7 @@ import {
   learningFormFrom,
 } from "@/components/LearningRecordForm";
 import { LearningRecordList } from "@/components/LearningRecordList";
+import { QualificationsPanel } from "@/components/staff-file/QualificationsPanel";
 import { useHasDraft } from "@/lib/retro-drafts";
 import { GoalsStaged, weeklyLinksFromPromises, type WeeklyLink } from "@/components/GoalsStaged";
 import { FeedbackPanel } from "@/components/FeedbackPanel";
@@ -708,6 +709,8 @@ export function MyGrowthRecord() {
             onMoveToGoal={moveToGoal}
             onShare={(_, courseName) => shareToKizuki(courseName)}
           />
+          {/* 第120便: 持っている証明（免許証・認定証・賞状）は、学びの記録のすぐ下の1か所に */}
+          <QualificationsPanel self />
         </section>
       ) : tab === "goals" ? (
         <div className="space-y-2" data-tab-panel="goals">
