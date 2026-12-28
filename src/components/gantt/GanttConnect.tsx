@@ -103,7 +103,7 @@ export function ThanksButton({ to, message, small }: { to: string[]; message: st
         style={{ borderColor: BORDER, background: C.todayBtn, color: C.statusText }}
         data-gantt-thanks
       >
-        💌 ありがとうカードを送る
+        💌 紙飛行機を飛ばす
       </button>
       {/* 今ある「💌 ありがとうカード」を書く画面（見られる人・送り方の決まりは変えない）。重ね画面の中から開くので、詳細を閉じないよう印を付ける */}
       {open &&

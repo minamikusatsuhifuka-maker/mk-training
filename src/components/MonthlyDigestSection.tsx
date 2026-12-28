@@ -122,7 +122,7 @@ export function MonthlyDigestSection() {
         </div>
 
         <ExcerptList
-          title="♥ ありがとうカードから"
+          title="💌 みんなの紙飛行機から"
           accent="text-rose-700"
           items={digest.thankyou}
           whoPrefix="→ "

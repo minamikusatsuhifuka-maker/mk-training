@@ -141,7 +141,7 @@ function ThanksPageBody() {
         </p>
       ) : visible.length === 0 ? (
         <p className="text-sm text-gray-500 py-10 text-center">
-          まだカードがありません。最初のありがとうを贈ってみませんか?
+          まだ紙飛行機はありません。ホームの「紙飛行機」から、最初のありがとうを飛ばしてみませんか？
         </p>
       ) : (
         <div className="space-y-3">
@@ -200,8 +200,8 @@ export default function ThanksPage() {
   return (
     <div className="p-4 md:p-8 max-w-3xl mx-auto space-y-6">
       <NavPageHeader navKey="/thanks"
-        title="💌 ありがとうカード"
-        description="感謝を見える形で贈り合う"
+        title="💌 みんなの紙飛行機"
+        description="「みんなにも見せる」を選んで飛ばした紙飛行機"
       />
       <FeatureGate feature="thanks">
         <ThanksPageBody />

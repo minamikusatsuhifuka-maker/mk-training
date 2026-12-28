@@ -308,7 +308,7 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: "selfReview", label: "📝 自己評価" },
   { key: "oneOnOne", label: "🤝 1on1ノート" },
   { key: "onboarding", label: "✅ オンボーディング" },
-  { key: "thankyou", label: "♥ ありがとうカード" },
+  { key: "thankyou", label: "💌 みんなの紙飛行機" },
   { key: "policy", label: "🎯 経営方針" },
   { key: "word", label: "💬 今日の一言" },
   { key: "character", label: "🐾 キャラクター" },
@@ -5251,7 +5251,7 @@ export default function AdminPortalPage() {
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <p className="text-sm text-gray-600">
-              ありがとうカードの一覧です（投稿はスタッフ画面から行います）。
+              みんなに見せた紙飛行機の一覧です（飛ばすのはスタッフ画面の「紙飛行機」から）。
               削除は非表示化で、ここからいつでも復元できます（指示書105）。
             </p>
             <BulkSelectAllButton ids={thankyou.map((x) => x.id)} ctl={bulk} />

@@ -151,7 +151,7 @@ export function ThankyouFormModal({
       >
         <div className="flex items-center justify-between">
           <h3 className="text-base font-medium text-gray-900">
-            ありがとうカードを送る
+            紙飛行機を飛ばす（みんなに見せる）
           </h3>
           <button
             type="button"

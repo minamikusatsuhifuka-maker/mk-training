@@ -307,7 +307,7 @@ export const HOME_SECTION_LABELS: Record<HomeSectionKey, string> = {
   //   指示書104の機能ID kizuki（日々の気づき /kizuki）とは同名の別物（歴史的経緯）。
   //   portal_home_layout の保存データ互換のため改名しない（指示書106で確認済み）。
   kizuki: "💛 気づきシェア",
-  thanks: "♥ ありがとうカード",
+  thanks: "💌 みんなの紙飛行機",
   policy: "🎯 経営方針",
   library_news: "📚 資料庫の新着・更新",
   // 146-C: 前月の分かち愛ダイジェスト（機能フラグ monthly_digest がONのときだけ表示）

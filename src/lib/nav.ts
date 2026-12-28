@@ -121,7 +121,7 @@ export const MASTER_ITEMS: MasterItem[] = [
   // 日々の気づき投稿（指示書104）。フラグOFFの間はナビ非表示（featureId 連動・指示書103）
   { key: "/kizuki", href: "/kizuki", label: "💡 日々の気づき", categoryId: "work", featureId: "kizuki" },
   // サンクスカード全件一覧（指示書105・A案=既存 portal_thankyou を核に拡張）
-  { key: "/thanks", href: "/thanks", label: "💌 ありがとうカード", categoryId: "work", featureId: "thanks" },
+  { key: "/thanks", href: "/thanks", label: "💌 みんなの紙飛行機", categoryId: "work", featureId: "thanks" },
   // ヒヤリハット報告（指示書106。既存「気づきシェア」portal_hiyari とは別機能・別キー hiyari_reports）
   { key: "/hiyari-report", href: "/hiyari-report", label: "🚨 ヒヤリハット報告", categoryId: "work", featureId: "hiyari" },
   // 朝礼サポート（指示書108・投稿駆動の輪番つき）
@@ -497,6 +497,8 @@ const RENAMED_WORDS: Record<string, [RegExp, string][]> = {
   "/gantt": [[/目標・計画|ガントチャート/g, "年間計画"]],
   // 第114便: 職種は看護師とマルチタスク。「受付・事務」の響きを今の働き方に合わせて改めた
   "/reception": [[/受付/g, "フロント業務"]],
+  // 第118便: ありがとうカードは紙飛行機にまとめた（みんなに見せた紙飛行機の一覧）
+  "/thanks": [[/ありがとうカード|サンクスカード/g, "みんなの紙飛行機"]],
   "/clerk": [[/事務/g, "診療クラーク"]],
 };
 

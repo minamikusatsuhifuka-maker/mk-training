@@ -968,7 +968,7 @@ export default function PortalHome() {
       <section className="px-4 py-5 border-b border-gray-100">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-xs font-medium text-gray-800 uppercase tracking-wider">
-            ありがとうカード
+            みんなの紙飛行機
           </h2>
           <button
             type="button"

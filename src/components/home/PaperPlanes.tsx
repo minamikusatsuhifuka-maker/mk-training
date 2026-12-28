@@ -70,7 +70,7 @@ export function PaperPlanes() {
       await savePortalItems(PORTAL_KEYS.thankyou, [{ id: `ty_${Date.now()}`, fromName: fromName || "スタッフ", toName: [toName], message: text.trim(), createdAt: new Date().toISOString() }, ...cur]).catch(() => false);
     }
     flyPaperPlane();
-    setMsg(share ? "飛ばしました！ みんなの広場にも出ました" : "飛ばしました！ 感謝の花がまたひとつ育ちます");
+    setMsg(share ? "飛ばしました！ 「みんなの紙飛行機」にも出ました" : "飛ばしました！ 感謝の花がまたひとつ育ちます");
     setTotal((t) => t + 1);
     setText("");
     setTo("");
@@ -136,7 +136,7 @@ export function PaperPlanes() {
                 {Object.keys(history).length > 0 && (
                   <p className="mt-1">📔 みんなの押し花：{Object.entries(history).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 6).map(([ym, n]) => `${Number(ym.slice(5))}月 ${Math.floor(n / PLANES_PER_FLOWER)}輪`).join("・")}</p>
                 )}
-                <Link href="/thanks" className="mt-1 inline-block underline">💌 みんなの広場の「ありがとう」を見る</Link>
+                <Link href="/thanks" className="mt-1 inline-block underline">💌 みんなに見せた紙飛行機を見る</Link>
               </div>
             )}
             {open === "read" ? (
@@ -174,10 +174,10 @@ export function PaperPlanes() {
                 <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={PLANE_TEXT_MAX} rows={3} placeholder="ひとこと（140字まで）" aria-label="ひとこと" className="w-full rounded-lg border border-[#DDD6CB] px-3 py-2 text-sm" />
                 <label className="flex min-h-[40px] items-center gap-2 text-xs text-[#38443E]">
                   <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="h-4 w-4 accent-[#3F5442]" />
-                  みんなにも見せる（みんなの広場の「ありがとう」に出す）
+                  みんなにも見せる（「みんなの紙飛行機」に出す）
                 </label>
                 <div className="flex items-center gap-2">
-                  <p className="flex-1 text-xs text-[#5F6B64]">{msg || (share ? "相手に届き、みんなの広場にも出ます。" : "見られるのは、あなたと相手だけです。")}</p>
+                  <p className="flex-1 text-xs text-[#5F6B64]">{msg || (share ? "相手に届き、「みんなの紙飛行機」にも出ます。" : "見られるのは、あなたと相手だけです。")}</p>
                   <button type="button" disabled={!to || !text.trim()} onClick={() => void send()} className="min-h-[44px] rounded-lg bg-[#3F5442] px-5 text-sm font-semibold text-white disabled:opacity-50">
                     <span className="inline-flex items-center gap-1.5">
                       {/* 第117便: 飛ばすボタンも折り紙の紙飛行機の絵に（飛行機の絵文字はやめる） */}
