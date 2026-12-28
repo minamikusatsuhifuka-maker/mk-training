@@ -70,7 +70,7 @@ export function PaperPlanes() {
       await savePortalItems(PORTAL_KEYS.thankyou, [{ id: `ty_${Date.now()}`, fromName: fromName || "スタッフ", toName: [toName], message: text.trim(), createdAt: new Date().toISOString() }, ...cur]).catch(() => false);
     }
     flyPaperPlane();
-    setMsg(share ? "✈️ 飛ばしました！ みんなの広場にも出ました" : "✈️ 飛ばしました！ 感謝の花がまたひとつ育ちます");
+    setMsg(share ? "飛ばしました！ みんなの広場にも出ました" : "飛ばしました！ 感謝の花がまたひとつ育ちます");
     setTotal((t) => t + 1);
     setText("");
     setTo("");
@@ -179,7 +179,10 @@ export function PaperPlanes() {
                 <div className="flex items-center gap-2">
                   <p className="flex-1 text-xs text-[#5F6B64]">{msg || (share ? "相手に届き、みんなの広場にも出ます。" : "見られるのは、あなたと相手だけです。")}</p>
                   <button type="button" disabled={!to || !text.trim()} onClick={() => void send()} className="min-h-[44px] rounded-lg bg-[#3F5442] px-5 text-sm font-semibold text-white disabled:opacity-50">
-                    ✈️ 飛ばす
+                    <span className="inline-flex items-center gap-1.5">
+                      {/* 第117便: 飛ばすボタンも折り紙の紙飛行機の絵に（飛行機の絵文字はやめる） */}
+                      <OrigamiPlane size={18} /> 飛ばす
+                    </span>
                   </button>
                 </div>
               </div>

@@ -29,10 +29,14 @@ export function PaperPlaneLayer() {
     <div className="pointer-events-none fixed inset-0 z-[70] overflow-hidden" aria-hidden="true">
       {flights.map((id) => (
         <div key={id} className="paper-plane-flight absolute left-0 top-0">
-          <svg width="56" height="56" viewBox="0 0 64 64">
-            <path d="M4 30 L60 6 L40 58 L30 38 Z" fill="#FFFFFF" stroke="#5F735D" strokeWidth="2.5" strokeLinejoin="round" />
-            <path d="M30 38 L60 6 L22 33 Z" fill="#DCE6DA" stroke="#5F735D" strokeWidth="2" strokeLinejoin="round" />
-            <path d="M30 38 L28 50 L36 44" fill="#C8D6C5" stroke="#5F735D" strokeWidth="2" strokeLinejoin="round" />
+          {/* 第117便: 飛んでいく絵も、ボタンと同じ折り紙の紙飛行機に */}
+          <svg width="56" height="56" viewBox="0 0 48 48">
+            <path d="M4 22 L44 6 L22 28 Z" fill="#F7EDE6" stroke="#D9C2B3" strokeWidth="0.8" strokeLinejoin="round" />
+            <path d="M22 28 L44 6 L28 42 Z" fill="#EBD6CA" stroke="#D9C2B3" strokeWidth="0.8" strokeLinejoin="round" />
+            <path d="M22 28 L28 42 L24 30 Z" fill="#D9B8A8" />
+            <path d="M22 28 L44 6" stroke="#CDB09F" strokeWidth="0.7" />
+            <circle cx="30" cy="16" r="1.1" fill="#E4A9A2" opacity="0.7" />
+            <circle cx="34" cy="22" r="0.8" fill="#A9BFA6" opacity="0.7" />
           </svg>
           <span className="paper-plane-trail" />
         </div>
