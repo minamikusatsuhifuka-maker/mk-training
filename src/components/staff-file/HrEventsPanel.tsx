@@ -2,7 +2,7 @@
 
 // 第12便: 📑 人事手続き（引っ越し・結婚・産休など）と書類の提出状況 — ポートフォリオ👤基本情報。管理者だけ（404なら出さない）
 import { useCallback, useEffect, useState } from "react";
-import { HR_EVENT_KINDS, HR_PERIOD_FIELDS, fillMaternityDates, hrEventLabel, hrPeriodNow, pendingDocCount, type HrDoc, type HrEvent, type HrEventKind } from "@/lib/staff-file";
+import { HR_EVENT_KINDS, HR_PERIOD_FIELDS, autoMaternityDates, fillMaternityDates, hrEventLabel, hrPeriodNow, pendingDocCount, type HrDoc, type HrEvent, type HrEventKind } from "@/lib/staff-file";
 
 const today = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
 
@@ -173,14 +173,18 @@ function HrEventItem({
                 <input
                   type="date"
                   value={d.periods[f.key] ?? ""}
-                  onChange={(x) => setD({ ...d, periods: { ...d.periods, [f.key]: x.target.value } })}
+                  onChange={(x) => {
+                    const next = { ...d.periods, [f.key]: x.target.value };
+                    // 第114便: 予定日・出産日を入れる／変えると、産前・産後・育休・復職の日が自動で入る（手で直した日はそのまま）
+                    setD({ ...d, periods: d.kind === "maternity" && (f.key === "dueDate" || f.key === "birthDate") ? autoMaternityDates(d.periods, next) : next });
+                  }}
                   className="rounded-md border border-gray-300 bg-white px-2 text-sm min-h-[36px]"
                 />
               </label>
             ))}
           </div>
           {d.kind === "maternity" && (
-            <p className="text-[10px] text-gray-500">計算は法律の目安です（産前6週・産後8週・子が1歳になる前日まで）。実際の日付は、本人の申出と書類で確かめてください。</p>
+            <p className="text-[10px] text-gray-500">出産予定日・出産日を入れると、産前休業の開始・産後休業の終わり・育休・復職の日が自動で入ります（手で直した日はそのまま）。産前休業の開始日になると、スタッフ一覧などの在籍が自動で「産休・育休中」に変わります。計算は法律の目安です（産前6週・産後8週・子が1歳になる前日まで）。実際の日付は、本人の申出と書類で確かめてください。</p>
           )}
         </div>
       )}

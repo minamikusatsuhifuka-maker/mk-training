@@ -146,8 +146,8 @@ export const MASTER_ITEMS: MasterItem[] = [
   { key: "/expert", href: "/expert", label: "⭐ エキスパートの働き方", featureId: "page_expert", categoryId: "work" },
   { key: "/growth-builder", href: "/growth-builder", label: "🚀 成長ロードマップ", featureId: "page_growth_builder", categoryId: "work" },
   // 以前モバイルのみに存在した役割別ページ（消えないようマスターに保持）
-  { key: "/reception", href: "/reception", label: "🏢 受付", featureId: "group_roles", categoryId: "work" },
-  { key: "/clerk", href: "/clerk", label: "💻 事務", featureId: "group_roles", categoryId: "work" },
+  { key: "/reception", href: "/reception", label: "🤝 フロント業務", featureId: "group_roles", categoryId: "work" },
+  { key: "/clerk", href: "/clerk", label: "🖊️ 診療クラーク", featureId: "group_roles", categoryId: "work" },
   { key: "/counselor", href: "/counselor", label: "💬 カウンセラー", featureId: "group_roles", categoryId: "work" },
 
   { key: "/quiz", href: "/quiz", label: "クイズ", featureId: "group_learning", categoryId: "test" },
@@ -495,6 +495,9 @@ export function navLabelOverride(
 //   例：「🏁目標・計画」→「🏁年間計画」（絵文字は付けてあるまま）
 const RENAMED_WORDS: Record<string, [RegExp, string][]> = {
   "/gantt": [[/目標・計画|ガントチャート/g, "年間計画"]],
+  // 第114便: 職種は看護師とマルチタスク。「受付・事務」の響きを今の働き方に合わせて改めた
+  "/reception": [[/受付/g, "フロント業務"]],
+  "/clerk": [[/事務/g, "診療クラーク"]],
 };
 
 export function renameLegacyWords(key: string, label: string): string {

@@ -195,6 +195,33 @@ export function fillMaternityDates(p: Record<string, string>): Record<string, st
   return n;
 }
 
+/**
+ * 第114便: 予定日・出産日を変えたら、そこから決まる日付を自動で入れ直す。
+ * 手で別の日に直してある日付（前の自動計算と違う日）は、そのまま残す。予定日は予定日として残す。
+ */
+export function autoMaternityDates(prev: Record<string, string>, next: Record<string, string>): Record<string, string> {
+  const derive = (p: Record<string, string>) => {
+    const o: Record<string, string> = {};
+    if (p.dueDate) o.prenatalStart = addDays(p.dueDate, -41);
+    if (p.birthDate) {
+      o.postnatalEnd = addDays(p.birthDate, 56);
+      o.childcareStart = addDays(o.postnatalEnd, 1);
+      const y = Number(p.birthDate.slice(0, 4)) + 1;
+      o.childcareEnd = addDays(`${y}${p.birthDate.slice(4)}`, -1);
+      o.returnDate = addDays(o.childcareEnd, 1);
+    }
+    return o;
+  };
+  const before = derive(prev);
+  const after = derive(next);
+  const out = { ...next };
+  for (const k of Object.keys(after)) {
+    const untouched = !next[k] || next[k] === before[k];
+    if (untouched) out[k] = after[k];
+  }
+  return out;
+}
+
 /** いま、どの期間にいるか（産前休業中・産後休業中・育休中・休職中・復職予定 など） */
 export function hrPeriodNow(e: HrEvent, today: string): string {
   const p = e.periods;

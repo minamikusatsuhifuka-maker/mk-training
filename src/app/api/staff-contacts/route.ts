@@ -12,6 +12,7 @@
 //
 // 実体アクセスはすべて service-role（RLS全拒否テーブル）。
 
+import { loadLeaveStatusMap } from "@/lib/staff-file-server";
 import { NextResponse } from "next/server";
 import { loadTestSeedIds } from "@/lib/test-seed-server";
 import {
@@ -98,7 +99,10 @@ export async function GET(req: Request) {
       // 237: 院長でも検証用でもない閲覧者には、検証用アカウントの連絡先を「無い」ことにする
       const hideTest = !auth.isAdmin && !auth.testSeed;
       const testIds = hideTest ? await loadTestSeedIds() : new Set<string>();
-      const c = testIds.has(one) ? null : contacts.find((x) => x.userId === one) ?? null;
+      const raw = testIds.has(one) ? null : contacts.find((x) => x.userId === one) ?? null;
+      // 第114便: 在籍区分は人事手続きの期間を正本に
+      const st = raw ? (await loadLeaveStatusMap(auth.admin).catch(() => new Map())).get(one) : undefined;
+      const c = raw && st && raw.employment !== "left" ? { ...raw, employment: st.employment } : raw;
       return NextResponse.json({ contact: c ? (auth.isAdmin ? c : withoutFamily(c)) : null, tableMissing });
     } catch (e) {
       return errorResponse(e);
@@ -120,7 +124,13 @@ export async function GET(req: Request) {
     const linked = new Set(contacts.map((c) => c.userId).filter(Boolean));
     // 179 D: 家族構成（本人申告）は**管理者のみ**。169で指名された閲覧者には渡す前に落とす
     //（見せない判断は見せる場所ではなく渡す前に行う・164と同じ）
-    const visible = auth.isAdmin ? contacts : contacts.map(withoutFamily);
+    // 第114便: 在籍区分は人事手続き（産休・育休／休職の期間）を正本にそろえる（連絡先の画面でも同じ表示）
+    const leave = await loadLeaveStatusMap(auth.admin).catch(() => new Map());
+    const merged = contacts.map((c) => {
+      const st = c.userId ? leave.get(c.userId) : undefined;
+      return st && c.employment !== "left" ? { ...c, employment: st.employment } : c;
+    });
+    const visible = auth.isAdmin ? merged : merged.map(withoutFamily);
     return NextResponse.json({
       contacts: visible,
       retiredUserIds: retiredUserIds.filter((id) => linked.has(id)),

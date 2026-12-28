@@ -17,6 +17,8 @@ import { HIRING_BUCKET, HIRING_TABLE, newHiringId } from "./hiring-docs-server";
 import { HIRING_SIGNED_URL_TTL } from "./hiring-docs";
 import {
   HR_EVENT_TYPE,
+  fillMaternityDates,
+  hrPeriodNow,
   normalizeHrEvent,
   sortHrEvents,
   type HrEvent,
@@ -177,3 +179,33 @@ export async function deleteHrEvent(admin: StaffFileClient, id: string): Promise
 }
 
 export const newHrEventId = () => newHiringId("hr");
+
+/**
+ * 第114便: 在籍の「いま」は、人事手続きの「産休・育休」「休職」の期間から決める（ここが正本）。
+ * スタッフ一覧・連絡先・その人のページは、すべてこの結果を使う（何か所も手で直さない）。
+ * 期間が空いている日付は法律の目安で補って判定する（保存してある値は変えない）。
+ */
+export type LeaveStatus = { employment: "maternity" | "leave"; label: string };
+export async function loadLeaveStatusMap(admin: StaffFileClient, today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" })): Promise<Map<string, LeaveStatus>> {
+  const out = new Map<string, LeaveStatus>();
+  const md = (d?: string) => (d ? `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}` : "");
+  let events: HrEvent[] = [];
+  try {
+    events = await fetchHrEvents(admin);
+  } catch {
+    return out;
+  }
+  for (const e of events) {
+    if (e.kind !== "maternity" && e.kind !== "leave") continue;
+    const filled = e.kind === "maternity" ? { ...e, periods: fillMaternityDates(e.periods) } : e;
+    const now = hrPeriodNow(filled, today);
+    const p = filled.periods;
+    let st: LeaveStatus | null = null;
+    if (now === "産前休業中") st = { employment: "maternity", label: `産前休業中（出産予定日 ${md(p.dueDate)}）` };
+    else if (now === "産後休業中") st = { employment: "maternity", label: `産後休業中（${md(p.postnatalEnd)}まで）` };
+    else if (now === "育休中") st = { employment: "maternity", label: `育児休業中（${md(p.childcareEnd)}まで${p.returnDate ? `・復職 ${md(p.returnDate)}予定` : ""}）` };
+    else if (now === "休職中") st = { employment: "leave", label: `休職中${p.returnDate ? `（復職 ${md(p.returnDate)}予定）` : ""}` };
+    if (st && !out.has(e.userId)) out.set(e.userId, st);
+  }
+  return out;
+}

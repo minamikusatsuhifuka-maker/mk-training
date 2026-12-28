@@ -18,7 +18,7 @@ export default function ReceptionPage() {
   return (
     <div className="p-4 md:p-8 max-w-[1536px] mx-auto space-y-6">
       <NavPageHeader navKey="/reception"
-        title="受付対応"
+        title="フロント業務"
         description="来院から会計までの流れと注意点"
         badge={`${totalItems}項目`}
       />

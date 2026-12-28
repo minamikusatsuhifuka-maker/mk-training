@@ -24,6 +24,7 @@ import { authorizeGrowth, canViewStaff } from "@/lib/staff-growth-server";
 import { getSessionUser } from "@/lib/staff-profiles-server";
 import { loadDelegatedItems, isActiveAccountId } from "@/lib/admin-delegation-server";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
+import { loadLeaveStatusMap } from "@/lib/staff-file-server";
 import { growthErrorResponse, hidden } from "@/lib/staff-growth-route";
 import { serverGetContentRow, serverGetContentRowsByPrefix } from "@/lib/content-store-server";
 import { loadProfilesIndexServer } from "@/lib/staff-growth-roster-server";
@@ -291,6 +292,22 @@ export async function GET() {
         }
       } catch {
         // プロフィールが読めなくても名簿は出す
+      }
+    }
+
+    // 第114便: 在籍の「いま」は人事手続き（産休・育休／休職の期間）を正本にする。退職の人はそのまま
+    if (isAdmin) {
+      try {
+        const leave = await loadLeaveStatusMap(adminClient);
+        for (const m of members) {
+          const st = m.userId ? leave.get(m.userId) : undefined;
+          if (st && m.employment !== "left") {
+            m.employment = st.employment;
+            m.leaveLabel = st.label;
+          }
+        }
+      } catch {
+        // 読めなくても名簿は出す
       }
     }
 

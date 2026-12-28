@@ -4,6 +4,15 @@ export type StaffHub = { id: string; title: string; tabs: { href: string; label:
 
 export const STAFF_HUBS: StaffHub[] = [
   {
+    // 第114便: 「めざす姿（目標）」と「そのための取り組み（年間計画）」はつながった2段。上のタブで行き来する（どちらの入口も残す）
+    id: "goals",
+    title: "🎯 目標と年間計画",
+    tabs: [
+      { href: "/goals", label: "🎯 クリニックの目標（めざす姿）" },
+      { href: "/gantt", label: "🏁 年間計画（目標に向けた取り組み）" },
+    ],
+  },
+  {
     id: "oneonone",
     title: "🤝 1on1",
     tabs: [
@@ -32,8 +41,8 @@ export const LEARN_SHELVES: { id: string; title: string; desc: string; keys: str
   { id: "clinical", title: "🩺 診療", desc: "薬剤・禁忌・相互作用・妊娠授乳・疾患", keys: ["/drugs", "/contraindications", "/interactions", "/pregnancy", "/age-restrictions", "/biologics", "/bioscore", "/diseases"] },
   { id: "beauty", title: "✨ 美容・カウンセリング", desc: "美容メニュー・スキンケア・カウンセリング", keys: ["/cosmetic", "/skincare", "/counseling", "/counselor"] },
   { id: "practice", title: "🎯 練習", desc: "症例・ロールプレイ・クイズ・学習の進み具合", keys: ["/case-study", "/roleplay", "/quiz", "/progress"] },
-  // 第113便: 受付・事務・算定は「毎日の仕事の道具」（日常業務）であり「学ぶもの」でもある。同じ画面を両方から開く（コピーは作らない）
-  { id: "work", title: "🏢 業務の手引き", desc: "受付・事務の手順、算定・点数表、マニュアル・勉強会の資料（スライドもここから）", keys: ["/reception", "/clerk", "/medical-fees", "library-manual", "/benkyokai", "/manual-drafts"] },
+  // 第113便: フロント・バックオフィス・算定は「毎日の仕事の道具」（日常業務）であり「学ぶもの」でもある。同じ画面を両方から開く（コピーは作らない）
+  { id: "work", title: "🏢 業務の手引き", desc: "フロント業務・診療クラークの手順、算定・点数表、マニュアル・勉強会の資料（スライドもここから）", keys: ["/reception", "/clerk", "/medical-fees", "library-manual", "/benkyokai", "/manual-drafts"] },
   { id: "docs", title: "📖 資料・知識", desc: "資料庫・知識ベース・アチーブメント・格言", keys: ["/library", "/knowledge", "/achievement", "/quotes"] },
 ];
 /** 棚にも並べるが、左のメニュー（日常業務）にも残すもの（毎日使う道具） */
@@ -41,7 +50,7 @@ const KEEP_IN_NAV = new Set(["/reception", "/clerk", "/medical-fees"]);
 
 /** 左のメニューに出さない項目（タブ・棚から開く） */
 export const HIDDEN_IN_STAFF_NAV = new Set<string>([
-  ...STAFF_HUBS.flatMap((h) => h.tabs.slice(1).map((t) => t.href)).filter((h) => h !== "/one-on-one"),
+  ...STAFF_HUBS.filter((h) => h.id !== "goals").flatMap((h) => h.tabs.slice(1).map((t) => t.href)).filter((h) => h !== "/one-on-one"),
   "/one-on-one/booking",
   ...LEARN_SHELVES.flatMap((s) => s.keys).filter((k) => !KEEP_IN_NAV.has(k)),
   // 第109便: ありがとうカードは紙飛行機にまとめた（ホームの「✈️ 紙飛行機」から。みんなに見せるもの選べる）

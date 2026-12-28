@@ -10,7 +10,6 @@
 // 第6便: ?q=氏名 で来たとき検索欄を埋め、1人に決まればその人を開く。連絡先が
 // まだ無ければ（編集できる人には）氏名入りの登録フォームを開く＝スタッフ管理からの一本道。
 
-import { maternityPlan } from "@/lib/maternity";
 import { StaffAdminTabs } from "@/components/admin/StaffAdminTabs";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -909,65 +908,11 @@ function StaffContactForm({
         </Field>
       </div>
 
-      {/* 第108便: 出産予定日を入れるだけで、産前・産後休業と育休の期間、在籍区分がすべて自動で決まる（予定日を変えれば全部変わる） */}
-      <details className="rounded-lg border border-pink-200 bg-pink-50/40 px-3 py-2" open={!!form.dueDate || form.employment === "maternity"}>
-        <summary className="cursor-pointer text-xs font-medium text-pink-900">🤱 産休・育休（出産予定日を入れると自動で計算）</summary>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          <Field label="出産予定日">
-            <input type="date" value={form.dueDate ?? ""} onChange={(e) => set("dueDate", e.target.value)} className={inputClass} />
-          </Field>
-          <Field label="実際の出産日（生まれたら）">
-            <input type="date" value={form.birthDate ?? ""} onChange={(e) => set("birthDate", e.target.value)} className={inputClass} />
-          </Field>
-          <Field label="休みに入った日（6週間より早く休んだときだけ）">
-            <input type="date" value={form.leaveStart ?? ""} onChange={(e) => set("leaveStart", e.target.value)} className={inputClass} />
-          </Field>
-          <Field label="育休の終わり（延長したときだけ）">
-            <input type="date" value={form.childcareEnd ?? ""} onChange={(e) => set("childcareEnd", e.target.value)} className={inputClass} />
-          </Field>
-          <label className="flex min-h-[40px] items-center gap-2 text-xs text-gray-700">
-            <input type="checkbox" checked={!!form.multiple} onChange={(e) => set("multiple", e.target.checked)} />
-            双子など（多胎）…産前休業が14週間前からになります
-          </label>
-        </div>
-        {(() => {
-          const p = maternityPlan({ dueDate: form.dueDate, birthDate: form.birthDate, multiple: form.multiple, childcareEnd: form.childcareEnd, leaveStart: form.leaveStart });
-          if (!p) return <p className="mt-1 text-[11px] text-gray-600">出産予定日を入れると、下に期間が出ます。在籍区分も自動で「産前・産後休業／育休」⇄「在籍」に切り替わります。</p>;
-          const onLeave = p.phase === "prenatal" || p.phase === "postnatal" || p.phase === "childcare" || (p.phase === "before" && form.employment === "maternity");
-          return (
-            <ul className="mt-2 space-y-0.5 rounded-md bg-white p-2 text-xs text-gray-800" data-maternity-plan>
-              {/* 第111便: 保存するとスタッフ一覧にどう出るかを、その場で見せる（迷わない） */}
-              <li className={`mb-1 rounded px-2 py-1 font-semibold ${onLeave ? "bg-pink-100 text-pink-900" : "bg-[#E4ECE2] text-[#3F5442]"}`}>
-                保存すると、スタッフ一覧では：{onLeave ? `🤱 産休・育休中（${p.phase === "before" ? `産前休業中・出産予定日 ${p.birth.slice(5).replace("-", "/")}` : p.label}）` : `在職中（${p.label}）`}
-              </li>
-              {p.phase === "before" && form.employment !== "maternity" && (
-                <li className="py-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      set("leaveStart", form.leaveStart || new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" }));
-                      set("employment", "maternity");
-                    }}
-                    className="min-h-[40px] rounded-lg bg-pink-600 px-3 text-xs font-semibold text-white hover:bg-pink-700"
-                  >
-                    もう休みに入っている（今日から休業中にする）
-                  </button>
-                  <span className="ml-2 text-[11px] text-gray-500">予定日の6週間前より前に休みに入った人は、これを押してから保存</span>
-                </li>
-              )}
-              <li>今：<strong>{p.label}</strong></li>
-              {/* 第112便: 予定日は予定日として残す。出産日を入れると、産後休業・育休は出産日から自動で計算 */}
-              <li>出産予定日：{(form.dueDate ?? "").replaceAll("-", "/")}（そのまま残ります）</li>
-              <li>{p.birthIsActual ? `出産日：${p.birth.replaceAll("-", "/")} → 産後休業・育休は出産日から自動で計算しています` : "出産日を入れると、産後休業・育休を出産日から計算し直します"}</li>
-              <li className="text-[11px] text-gray-500">産前休業の始まりの日になると、自動で「産前・産後休業／育休」に切り替わります（保存し直す必要はありません）</li>
-              <li>産前休業：{p.prenatalStart.replaceAll("-", "/")} 〜 {p.birth.replaceAll("-", "/")}{p.birthIsActual ? "（出産日）" : "（予定日）"}</li>
-              <li>産後休業：〜 {p.postnatalEnd.replaceAll("-", "/")}</li>
-              <li>育児休業：〜 {p.childcareEnd.replaceAll("-", "/")}</li>
-              <li className="text-[11px] text-gray-500">産前休業は本人の申し出によります（ここでは予定として出します）</li>
-            </ul>
-          );
-        })()}
-      </details>
+      {/* 第114便: 産休・育休の日付は「人事手続き」の『産休・育休』1か所で入れる（ここでは入れない＝二重にしない）。
+          そこで入れた期間で、在籍区分は自動で切り替わる */}
+      <p className="rounded-lg border border-pink-200 bg-pink-50/50 px-3 py-2 text-xs text-pink-900">
+        🤱 産休・育休・休職の日付は、その人のページ「👤 基本情報・連絡先・書類」の下の「人事手続き」で入れます。期間に入ると、在籍区分は自動で切り替わります（ここで選ばなくてよい）。
+      </p>
 
       <Field label="備考">
         <textarea
