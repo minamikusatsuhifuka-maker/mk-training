@@ -56,6 +56,7 @@ const DATA_TYPE_CODES: Record<string, string[]> = {
   VPWW61: ["14", "17", "20", "21", "22", "23", "24", "25", "26"],
 };
 
+export type WeatherDay = { date: string; text: string; code: string; pop: string; high: string; low: string };
 export type WeatherWarning = { code: string; name: string; level: 1 | 2 | 3 | 4; since: string };
 export type WeatherQuake = { at: string; place: string; maxShiga: string; magnitude: string };
 export type WeatherInfo = {
@@ -64,7 +65,11 @@ export type WeatherInfo = {
   now: { ok: boolean; temp: string; at: string };
   warnings: { ok: boolean; list: WeatherWarning[]; reportedAt: string };
   quake: { ok: boolean; recent: WeatherQuake | null };
-  links: { jma: string; city: string };
+  /** 第121便: 今日・明日・あさっての3日分（台風などの見通しを立てやすく） */
+  days?: WeatherDay[];
+  /** 第121便: 発生中の台風（気象庁の台風情報。0件なら空） */
+  typhoon?: { ok: boolean; list: string[] };
+  links: { jma: string; city: string; typhoon?: string; week?: string };
   source: string;
 };
 
@@ -130,6 +135,95 @@ async function loadForecast(office = OFFICE, area = AREA, amedas = AMEDAS): Prom
     return { ok: !!text, text, code, high, low, pop, reportedAt: s(first.reportDatetime), point };
   } catch {
     return empty;
+  }
+}
+
+/** 第121便: 3日分。天気は府県予報（今日〜あさって）、降水確率・気温は府県予報→週間予報の順で埋める */
+async function loadDays(office = OFFICE, area = AREA, amedas = AMEDAS): Promise<WeatherDay[]> {
+  try {
+    const data = arr(await getJson(`https://www.jma.go.jp/bosai/forecast/data/forecast/${office}.json`));
+    const pick = (areas: Obj[], codes: string[]) => areas.find((a) => codes.includes(s((a.area as Obj)?.code))) ?? areas[0];
+    const days = new Map<string, WeatherDay>();
+    const day = (ymd: string) => {
+      if (!days.has(ymd)) days.set(ymd, { date: ymd, text: "", code: "", pop: "", high: "", low: "" });
+      return days.get(ymd)!;
+    };
+    // 府県予報
+    const short = arr(data[0]?.timeSeries);
+    for (const ts of short) {
+      const defs = (Array.isArray(ts.timeDefines) ? ts.timeDefines : []) as string[];
+      const mine = pick(arr(ts.areas), [area, amedas]);
+      if (!mine) continue;
+      if (Array.isArray(mine.weathers)) {
+        defs.forEach((d, i) => {
+          const x = day(d.slice(0, 10));
+          if (!x.text) {
+            x.text = s((mine.weathers as unknown[])[i]).replace(/\u3000/g, " ");
+            x.code = s((Array.isArray(mine.weatherCodes) ? mine.weatherCodes : [])[i]);
+          }
+        });
+      }
+      if (Array.isArray(mine.pops)) {
+        const byDay = new Map<string, number[]>();
+        defs.forEach((d, i) => {
+          const v = s((mine.pops as unknown[])[i]);
+          if (v === "") return;
+          const k = d.slice(0, 10);
+          byDay.set(k, [...(byDay.get(k) ?? []), Number(v)]);
+        });
+        for (const [k, v] of byDay) if (!day(k).pop) day(k).pop = String(Math.max(...v));
+      }
+      if (Array.isArray(mine.temps)) {
+        const byDay = new Map<string, number[]>();
+        defs.forEach((d, i) => {
+          const v = s((mine.temps as unknown[])[i]);
+          if (v === "") return;
+          const k = d.slice(0, 10);
+          byDay.set(k, [...(byDay.get(k) ?? []), Number(v)]);
+        });
+        for (const [k, v] of byDay) {
+          const x = day(k);
+          if (!x.high) x.high = String(Math.max(...v));
+          if (!x.low && Math.min(...v) !== Math.max(...v)) x.low = String(Math.min(...v));
+        }
+      }
+    }
+    // 週間予報（あさっての降水確率・気温など、府県予報に無いところを埋める）
+    const week = arr(data[1]?.timeSeries);
+    for (const ts of week) {
+      const defs = (Array.isArray(ts.timeDefines) ? ts.timeDefines : []) as string[];
+      const mine = pick(arr(ts.areas), [area, amedas]);
+      if (!mine) continue;
+      defs.forEach((d, i) => {
+        const k = d.slice(0, 10);
+        if (!days.has(k)) return; // 3日より先は使わない
+        const x = day(k);
+        const at = (key: string) => (Array.isArray(mine[key]) ? s((mine[key] as unknown[])[i]) : "");
+        if (!x.code && at("weatherCodes")) x.code = at("weatherCodes");
+        if (!x.pop && at("pops")) x.pop = at("pops");
+        if (!x.high && at("tempsMax")) x.high = at("tempsMax");
+        if (!x.low && at("tempsMin")) x.low = at("tempsMin");
+      });
+    }
+    const today = jstYmd();
+    return [...days.values()].filter((d) => d.date >= today).sort((a, b) => (a.date < b.date ? -1 : 1)).slice(0, 3);
+  } catch {
+    return [];
+  }
+}
+
+/** 第121便: 発生中の台風（気象庁の台風情報）。形が変わっても落ちないように、読めたものだけ出す */
+async function loadTyphoon(): Promise<NonNullable<WeatherInfo["typhoon"]>> {
+  try {
+    const list = arr(await getJson("https://www.jma.go.jp/bosai/typhoon/data/targetTc.json"));
+    const names = list.map((t) => {
+      const num = s(t.typhoonNumber) || s(t.tropicalCyclone).replace(/\D/g, "");
+      const n = num.length >= 2 ? Number(num.slice(-2)) : NaN;
+      return Number.isFinite(n) && n > 0 ? `台風第${n}号` : "熱帯低気圧・台風";
+    });
+    return { ok: true, list: names };
+  } catch {
+    return { ok: false, list: [] };
   }
 }
 
@@ -208,14 +302,18 @@ async function loadQuake(): Promise<WeatherInfo["quake"]> {
 }
 
 export async function loadWeather(): Promise<WeatherInfo> {
-  const [forecast, now, warnings, quake] = await Promise.all([loadForecast(), loadNow(), loadWarnings(), loadQuake()]);
+  const [forecast, now, warnings, quake, days, typhoon] = await Promise.all([loadForecast(), loadNow(), loadWarnings(), loadQuake(), loadDays(), loadTyphoon()]);
   return {
     fetchedAt: new Date().toISOString(),
     forecast,
     now,
     warnings,
     quake,
+    days,
+    typhoon,
     links: {
+      typhoon: "https://www.jma.go.jp/bosai/map.html#contents=typhoon",
+      week: `https://www.jma.go.jp/bosai/forecast/#area_type=offices&area_code=${OFFICE}`,
       jma: `https://www.jma.go.jp/bosai/warning/#area_type=class20s&area_code=${CITY}&lang=ja`,
       city: "https://www.city.kusatsu.shiga.jp/",
     },

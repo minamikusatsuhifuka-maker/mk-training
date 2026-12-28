@@ -15,6 +15,11 @@ const icon = (code: string, text: string) => {
   if (c === "1" || text.startsWith("晴")) return "☀️";
   return "🌤";
 };
+const WD = ["日", "月", "火", "水", "木", "金", "土"];
+const dayLabel = (ymd: string, i: number) => {
+  const d = new Date(`${ymd}T00:00:00+09:00`);
+  return `${["今日", "明日", "あさって"][i] ?? ""} ${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]})`;
+};
 const hm = (iso: string) => (iso ? new Date(iso).toLocaleTimeString("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" }) : "");
 
 export function WeatherStrip({ variant = "home", regions: showRegions = true }: { variant?: "home" | "cover"; regions?: boolean }) {
@@ -67,6 +72,15 @@ export function WeatherStrip({ variant = "home", regions: showRegions = true }: 
           </a>
         </div>
       )}
+      {/* 第121便: 台風が発生しているときは、見通しを立てられるよう気象庁の台風情報へ */}
+      {fresh && (w.typhoon?.list.length ?? 0) > 0 && (
+        <div role="status" className="rounded-xl bg-sky-100 px-3 py-2 text-sm text-sky-950" data-weather-typhoon>
+          🌀 {w.typhoon!.list.join("・")}が発生しています
+          <a href={w.links.typhoon ?? "https://www.jma.go.jp/bosai/map.html#contents=typhoon"} target="_blank" rel="noopener noreferrer" className="ml-2 underline underline-offset-2">
+            進路を気象庁で見る ↗
+          </a>
+        </div>
+      )}
       {w.quake.recent && (
         <div role="alert" className="rounded-xl bg-amber-100 px-3 py-2 text-sm text-amber-950" data-weather-quake>
           🌐 地震：{w.quake.recent.place}（滋賀県で最大震度{w.quake.recent.maxShiga}・{hm(w.quake.recent.at)}）
@@ -116,6 +130,25 @@ export function WeatherStrip({ variant = "home", regions: showRegions = true }: 
           )}
         </div>
         )}
+        {/* 第121便: 3日間の天気（草津市）。台風・大雨の見通しを立てやすく */}
+        {!(regionsOn && sel !== "kusatsu") && (w.days?.length ?? 0) > 0 && (
+          <div className={`mt-1.5 grid grid-cols-3 gap-1.5 ${cover ? "" : "border-t border-gray-100 pt-1.5"}`} data-weather-days>
+            {w.days!.map((d, i) => (
+              <div key={d.date} className={`rounded-lg px-2 py-1 text-center ${cover ? "bg-white/60" : "bg-gray-50"}`}>
+                <p className="text-[10px] text-gray-600">{dayLabel(d.date, i)}</p>
+                <p className="text-lg leading-tight" title={d.text} aria-label={d.text || "天気"}>
+                  {icon(d.code, d.text)}
+                </p>
+                <p className="text-[10px] text-gray-800">
+                  {d.high ? <span className="text-rose-700">{d.high}℃</span> : null}
+                  {d.high && d.low ? " / " : null}
+                  {d.low ? <span className="text-sky-700">{d.low}℃</span> : null}
+                </p>
+                {d.pop && <p className="text-[10px] text-sky-800">☂ {d.pop}%</p>}
+              </div>
+            ))}
+          </div>
+        )}
         {!cover && (
           <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="mt-0.5 text-[10px] text-gray-500 hover:underline">
             {open ? "詳細を閉じる ▴" : "情報源・更新時刻 ▾"}
@@ -133,6 +166,14 @@ export function WeatherStrip({ variant = "home", regions: showRegions = true }: 
             </a>
             <a href={w.links.city} target="_blank" rel="noopener noreferrer" className="ml-2 underline underline-offset-2">
               草津市の避難情報
+            </a>
+            {w.links.week && (
+              <a href={w.links.week} target="_blank" rel="noopener noreferrer" className="ml-2 underline underline-offset-2">
+                1週間の天気
+              </a>
+            )}
+            <a href={w.links.typhoon ?? "https://www.jma.go.jp/bosai/map.html#contents=typhoon"} target="_blank" rel="noopener noreferrer" className="ml-2 underline underline-offset-2">
+              台風情報
             </a>
           </p>
         )}
