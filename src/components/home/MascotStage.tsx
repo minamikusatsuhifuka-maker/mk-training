@@ -299,7 +299,7 @@ export function MascotStage({ side, below, todayWord }: { side?: React.ReactNode
       {/* 第80便: 部屋は全体が収まる縦横比のまま、業務の情報を圧迫しない幅（PCは左の4割ほど） */}
       {/* 第123便: PC・タブレット横は「左＝チワワの部屋」「右＝今日やること・予定・締切 → 探す → 9つのカテゴリー」。
           右の空白をなくし、カテゴリーまでスクロールせずに見えるように。スマホ・タブレット縦は 今日やること → カテゴリー → 部屋 の順 */}
-      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)]">
+      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1fr)]">
       <div className="order-3 mx-auto w-full min-w-0 max-w-[600px] lg:order-1 lg:row-span-2 lg:max-w-none">
       {/* マスコットの舞台 */}
       {/* 第77便: ひとことは景色の上の帯に出す（チワワ・家具・街への入口に重ならない） */}

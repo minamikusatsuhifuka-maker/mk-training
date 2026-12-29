@@ -80,7 +80,7 @@ export async function aiAllStopped(): Promise<boolean> {
   return b.stopAllAtLimit && m.total.yen >= b.monthlyBudgetYen;
 }
 
-/** 管理者（院長・事務長）にメールで知らせる。メールの設定が無ければ何もしない（管理画面には表示される） */
+/** 管理者（院長・河村）にメールで知らせる。メールの設定が無ければ何もしない（管理画面には表示される） */
 async function notifyAdmins(kind: "warn" | "limit", yen: number, b: AiBudgetSettings) {
   if (!isMailConfigured()) return;
   try {

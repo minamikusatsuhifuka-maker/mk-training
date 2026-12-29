@@ -36,7 +36,7 @@ export function HomeCategoryTiles({ extras = {}, embedded = false }: { extras?: 
             type="button"
             onClick={() => setOpen((v) => (v === c.id ? "" : c.id))}
             aria-expanded={open === c.id}
-            className={`group relative flex min-h-[92px] flex-col items-center justify-center gap-1 rounded-2xl border bg-white px-1.5 py-2 text-center shadow-sm transition active:scale-[0.98] ${
+            className={`group relative flex min-h-[92px] flex-col items-center justify-center gap-1 rounded-2xl border bg-white px-1.5 py-2 text-center shadow-sm lg:min-h-[68px] lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 lg:text-left transition active:scale-[0.98] ${
               open === c.id ? "border-[#789480] ring-2 ring-[#789480]" : "border-[#E3DED6] hover:border-[#789480] hover:shadow"
             }`}
           >
@@ -44,8 +44,11 @@ export function HomeCategoryTiles({ extras = {}, embedded = false }: { extras?: 
             <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-2xl ${c.tone}`} aria-hidden="true">
               {c.icon}
             </span>
-            <span className="block text-[14px] font-bold leading-tight text-[#2F3A34] sm:text-[15px]">{c.name}</span>
-            <span className="hidden max-w-full truncate text-[11px] leading-tight text-[#4A5650] sm:block">{c.desc}</span>
+            {/* 第125便: PCでは横並び（アイコン｜名前と説明）にして高さを抑え、スクロールせずに全体が見えるように */}
+            <span className="block min-w-0 max-w-full">
+              <span className="block text-[14px] font-bold leading-tight text-[#2F3A34] sm:text-[15px]">{c.name}</span>
+              <span className="hidden max-w-full truncate text-[11px] leading-tight text-[#4A5650] sm:block">{c.desc}</span>
+            </span>
             <span className={`absolute right-1.5 top-1 text-sm text-[#789480] transition-transform ${open === c.id ? "rotate-90" : ""}`} aria-hidden="true">
               ›
             </span>

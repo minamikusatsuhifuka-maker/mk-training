@@ -53,6 +53,7 @@ import { WeeklyQuestionSection } from "@/components/WeeklyQuestionSection";
 import { MonthlySloganSection } from "@/components/MonthlySloganSection";
 import { MonthOpeningShow } from "@/components/MonthOpeningShow";
 import { WeatherStrip } from "@/components/WeatherStrip";
+import { HomeIdentity } from "@/components/home/HomeIdentity";
 import { HomeHeader } from "@/components/home/HomeHeader";
 import { HomeCategoryTiles } from "@/components/home/HomeCategoryTiles";
 import { CollapsedSection, TodaySummary } from "@/components/home/TodaySummary";
@@ -1069,7 +1070,7 @@ export default function PortalHome() {
       <CharacterNotification news={news} onOpenNews={setSelectedNews} />
 
       {/* ① ヘッダーバー（並び替え対象外・常に先頭固定） */}
-      <header className="relative overflow-hidden flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-white">
+      <header className="relative overflow-hidden flex flex-col items-stretch gap-2 px-4 py-2.5 border-b border-gray-100 bg-white sm:flex-row sm:items-start sm:justify-between sm:gap-3">
         {/* 146-D: 季節の装飾。文字に重ならないようヘッダー帯の背面だけに置く */}
         {featureFlags.seasonal_skin && (
           <div
@@ -1094,8 +1095,13 @@ export default function PortalHome() {
         {/* 第72便: 名称・理念・キャッチコピー・日付と時間・あいさつ（ここに一本化） */}
         <HomeHeader />
         {/* 第78便: PCでは天気を見出しの右に（縦の余白を減らす） */}
-        <div className="relative hidden w-[26rem] max-w-[45%] shrink-0 lg:block">
+        {/* 第125便: 右上に「だれの画面か」（名前・役職・キャラクター）。PCでは、その下に天気 */}
+        <div className="relative hidden w-[24rem] max-w-[38%] shrink-0 lg:block">
           <WeatherStrip />
+        </div>
+        {/* スマホでは見出しの上の行・右寄せ（理念の文字を狭くしない） */}
+        <div className="relative z-10 order-first flex shrink-0 justify-end sm:order-none">
+          <HomeIdentity />
         </div>
       </header>
 

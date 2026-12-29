@@ -2,6 +2,7 @@
 
 // 第87便: ✨ AIアシスタント — STAFF PORTAL 全体の業務支援。どのカテゴリーからでも（左のメニューの上・ホーム）
 // 目的別の入口と質問例で「何に使えるか」が分かるように。院長の考え方は AI院長、薬・レセプトは 医療・研修AI へ案内（重ねて作らない）
+import { AiSecretary } from "@/components/AiSecretary";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AI_INCHO_URL } from "@/lib/external-links";
@@ -54,9 +55,13 @@ export default function AssistantPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 p-4 md:p-6">
-      <div>
-        <h1 className="text-lg font-bold text-[#2F3A34]">✨ AIアシスタント</h1>
-        <p className="mt-1 text-sm text-[#4F5A54]">日常の業務を手伝います。目的を選ぶと、質問の例が入ります。</p>
+      {/* 第125便: AI秘書のキャラクター（白いふくろう・名前は検討中）。シンボルのチワワ・スタッフのキャラとは役割を分ける */}
+      <div className="flex items-center gap-3">
+        <AiSecretary size={64} />
+        <div>
+          <h1 className="text-lg font-bold text-[#2F3A34]">✨ AIアシスタント</h1>
+          <p className="mt-1 text-sm text-[#4F5A54]">日常の業務を手伝います。目的を選ぶと、質問の例が入ります。</p>
+        </div>
       </div>
 
       <div className="grid gap-2 sm:grid-cols-2">

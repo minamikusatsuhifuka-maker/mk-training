@@ -1,4 +1,4 @@
-// 第87便→第88便: AIの管理（院長・事務長＝管理者のみ）
+// 第87便→第88便: AIの管理（院長・河村＝管理者のみ）
 //   GET → { settings(ひな形), budget(予算・機能ごとの開始/停止・対象者・上限・料金の単価), meter(今月・先月), provider, model }
 //   PUT { settings?, budget? }
 import { NextResponse } from "next/server";

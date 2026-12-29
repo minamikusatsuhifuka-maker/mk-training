@@ -233,7 +233,18 @@ export type CharacterSvgType =
   | "kogumaro"
   | "azaran"
   // 135: SVG版ラッコ（波乗りモーション用・全体像が見えるデザイン）
-  | "rakkon";
+  | "rakkon"
+  // 第124便: メンバー紹介の「好きな動物」から追加（スコティッシュ・ゴールデンレトリバー・コーギー）
+  | "scottish"
+  | "golden"
+  | "corgi"
+  // 第125便: スタッフ用のチワワ（クリーム）・カワウソ・人気の猫種
+  | "chihuahuaCream"
+  | "kawauso"
+  | "munchkin"
+  | "ragdoll"
+  | "americanShorthair"
+  | "russianBlue";
 
 export type CharacterSettings = {
   enabled: boolean;

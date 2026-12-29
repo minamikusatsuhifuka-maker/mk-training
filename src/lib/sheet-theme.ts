@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CHARACTER_CHOICES } from "@/lib/character-order";
 import type { CharacterSvgType } from "@/types/portal";
 import { getRecord, upsertRecord } from "@/lib/private-store-client";
+import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 
 // 第28便: キャラクターは院内にもともといる24体（もちうさ・らっこん など）から選ぶ。
 //   "" = 選んでいない → その月の当番キャラ（月替わりマスコット）が出る。
@@ -59,7 +60,19 @@ export type SheetTheme = { character: SheetCharacter; color: SheetColor };
 export const DEFAULT_SHEET_THEME: SheetTheme = { character: "", color: "sage" };
 
 const TYPE = "sheet_theme";
-const LS = "mk-sheet-theme";
+// 第125便: 共用端末で前の人のキャラが一瞬出ないよう、端末の写しは「アカウントごと」に分ける
+const LS_BASE = "mk-sheet-theme";
+let lsKey = LS_BASE;
+async function resolveLsKey(): Promise<string> {
+  try {
+    const { data } = await getSupabaseBrowserClient().auth.getSession();
+    const uid = data.session?.user?.id;
+    lsKey = uid ? `${LS_BASE}:${uid}` : LS_BASE;
+  } catch {
+    lsKey = LS_BASE;
+  }
+  return lsKey;
+}
 
 function normalize(v: unknown): SheetTheme {
   const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
@@ -74,22 +87,22 @@ export function useSheetTheme() {
   const [theme, setTheme] = useState<SheetTheme>(DEFAULT_SHEET_THEME);
   useEffect(() => {
     let alive = true;
-    try {
-      const local = localStorage.getItem(LS);
-      if (local) {
-        const t = normalize(JSON.parse(local));
-        void Promise.resolve().then(() => alive && setTheme(t));
+    void resolveLsKey().then((key) => {
+      try {
+        localStorage.removeItem(LS_BASE); // 以前の共通の写し（だれのものか分からない）は使わない
+        const local = key === LS_BASE ? null : localStorage.getItem(key);
+        if (local && alive) setTheme(normalize(JSON.parse(local)));
+      } catch {
+        /* ignore */
       }
-    } catch {
-      /* ignore */
-    }
+    });
     getRecord<SheetTheme>(TYPE, "me")
       .then((rec) => {
         if (!alive || !rec?.data) return;
         const t = normalize(rec.data);
         setTheme(t);
         try {
-          localStorage.setItem(LS, JSON.stringify(t));
+          if (lsKey !== LS_BASE) localStorage.setItem(lsKey, JSON.stringify(t));
         } catch {
           /* ignore */
         }
@@ -102,7 +115,7 @@ export function useSheetTheme() {
   const save = useCallback(async (t: SheetTheme) => {
     setTheme(t);
     try {
-      localStorage.setItem(LS, JSON.stringify(t));
+      if (lsKey !== LS_BASE) localStorage.setItem(lsKey, JSON.stringify(t));
     } catch {
       /* ignore */
     }
