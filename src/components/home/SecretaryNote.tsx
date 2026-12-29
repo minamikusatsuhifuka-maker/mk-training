@@ -150,13 +150,13 @@ export function SecretaryNote() {
           <p>
             <b className="font-semibold">✨ 聞きたいこと・相談：</b>
             <Link href="/assistant" className="text-[#3F5442] underline">AIアシスタント</Link>
-            <span className="text-[#5F6B64]">（使えるかどうかは院長・河村の設定によります）</span>
+            <span className="text-[#5F6B64]">（使えるかどうかは担当の設定によります）</span>
             <span className="mx-1 text-[#C9CFCB]">｜</span>
             <Link href="/guide" className="text-[#3F5442] underline">❓ 使い方</Link>
           </p>
           {admin && (admin.inbox > 0 || admin.ideas > 0) && (
             <p>
-              <b className="font-semibold">🔒 院長・河村へ：</b>
+              <b className="font-semibold">🔒 担当へ：</b>
               {admin.inbox > 0 && <Link href="/admin" className="mr-2 text-[#3F5442] underline">相談の返事待ち {admin.inbox}件</Link>}
               {admin.ideas > 0 && <Link href="/ideas" className="text-[#3F5442] underline">改善提案の新着 {admin.ideas}件</Link>}
             </p>
