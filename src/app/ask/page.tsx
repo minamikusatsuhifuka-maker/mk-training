@@ -5,7 +5,7 @@
 // - 薬・禁忌・算定 → くすり・算定（医療・研修AI）
 // - 文章づくり → 文章づくり（AIアシスタント）
 // 患者さん・スタッフの個人情報は入れない
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AI_INCHO_URL } from "@/lib/external-links";
 import { ROUTE_LABEL, routeOf, type AskRoute } from "@/lib/ask-route";
@@ -15,7 +15,27 @@ const EXAMPLES = ["患者さんにどう声をかけたらよいか迷う", "プ
 export default function AskPage() {
   const router = useRouter();
   const [q, setQ] = useState("");
-  const route: AskRoute | null = q.trim() ? routeOf(q) : null;
+  // 第151便: 打つ手が止まったら、AIが係を選ぶ（名前などは伏せて送る）。AIが使えないときは、いつもの言葉の判定
+  const [ai, setAi] = useState<{ q: string; route: AskRoute; reason: string } | null>(null);
+  useEffect(() => {
+    const text = q.trim();
+    if (text.length < 6) return;
+    const ctl = new AbortController();
+    const t = setTimeout(() => {
+      fetch("/api/ask/sort", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ q: text }), signal: ctl.signal })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j: { ai?: boolean; route?: AskRoute; reason?: string } | null) => {
+          if (j?.ai && j.route) setAi({ q: text, route: j.route, reason: j.reason ?? "" });
+        })
+        .catch(() => {});
+    }, 1200);
+    return () => {
+      clearTimeout(t);
+      ctl.abort();
+    };
+  }, [q]);
+  const aiNow = ai && ai.q === q.trim() ? ai : null;
+  const route: AskRoute | null = q.trim() ? (aiNow?.route ?? routeOf(q)) : null;
   const go = (r: AskRoute) => {
     const text = q.trim();
     const enc = encodeURIComponent(text);
@@ -43,6 +63,7 @@ export default function AskPage() {
           {route && (
             <span className="text-sm text-[#3F5442]" aria-live="polite">
               {ROUTE_LABEL[route].icon} <b>{ROUTE_LABEL[route].name}</b> が答えます
+              {aiNow?.reason && <span className="ml-1 text-xs text-[#5F6B64]">（🤖 {aiNow.reason}）</span>}
             </span>
           )}
           <button type="submit" disabled={!route} className="ml-auto min-h-[44px] rounded-lg bg-[#3F5442] px-5 text-sm font-semibold text-white disabled:opacity-40">

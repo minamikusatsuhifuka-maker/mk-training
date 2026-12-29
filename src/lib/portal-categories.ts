@@ -16,17 +16,19 @@ export const PORTAL_CATEGORIES: { id: string; icon: string; name: string; desc: 
     name: "日常業務",
     desc: "予定・タスク",
     tone: "bg-[#EFF3EE] border-[#CCD8CA]",
-    entries: ["/calendar", "/tasks", "/projects", "/doc-tasks", "/gantt", "/notices", "/news-history", "/messages", "/chorei", "/operations", "/reception", "/clerk", "/medical-fees", { soon: "休診時の段取り" }],
+    entries: ["/calendar", "/tasks", "/projects", "/doc-tasks", "/gantt", "/notices", "/news-history", "/messages", "/chorei", "/operations", "/reception", "/clerk", "/medical-fees"],
+    // 第151便: 「休診時の段取り」はアプリなので院内アプリへ移した
   },
   {
     id: "apps",
     icon: "🧩",
     name: "院内アプリ",
-    desc: "経費・申請など",
+    desc: "休診時の段取り・経費など",
     tone: "bg-[#F3EEEA] border-[#DCCFC6]",
     // 第123便: 休暇の申請（第122便）をここに。経費はLINE・物品は物品検索アプリ（アドレスがそろったらリンクに）
     // 第148便: 休暇の申請は freee人事労務（院内で使っているもの）へ
-    entries: [{ ext: "https://p.secure.freee.co.jp/", label: "📝 休暇の申請（freee人事労務）" }, { soon: "チームボード" }, { soon: "経費精算（今はLINEの経費申請）" }, { soon: "物品の発注（今は物品検索アプリ）" }, { soon: "ロッカー・下駄箱の抽選" }, { soon: "院内アプリの登録（管理画面から足せるようにします）" }],
+    // 第151便: freee人事労務は外の会社のサービスなので外部連携へ。休診時の段取りをここへ
+    entries: [{ soon: "休診時の段取り" }, { soon: "チームボード" }, { soon: "経費精算（今はLINEの経費申請）" }, { soon: "物品の発注（今は物品検索アプリ）" }, { soon: "ロッカー・下駄箱の抽選" }, { soon: "院内アプリの登録（管理画面から足せるようにします）" }],
   },
   {
     id: "growth",
@@ -119,11 +121,13 @@ export const PORTAL_CATEGORIES: { id: string; icon: string; name: string; desc: 
     id: "links",
     icon: "🔗",
     name: "外部連携",
-    desc: "Google・Chatwork・生成AI",
+    desc: "Chatwork・freee・生成AI",
     tone: "bg-[#ECF0F3] border-[#CBD5DC]",
     entries: [
       // 第108便: 院内カレンダーは「日常業務」と重複していたので外した（日常業務から開く）
       { ext: "https://www.chatwork.com/", label: "💬 Chatworkを開く" },
+      // 第151便: 院内アプリから移した（休暇の申請もここから）
+      { ext: "https://p.secure.freee.co.jp/", label: "📝 freee人事労務（休暇の申請）" },
       // 第141便: 院内で使っている外部のサービスを、ここにまとめる（生成AI・デザイン）。患者さん・スタッフの個人情報は入れない
       { ext: "https://www.canva.com/", label: "🎨 Canva（デザイン）" },
       { ext: "https://gemini.google.com/", label: "✨ Gemini（生成AI）" },

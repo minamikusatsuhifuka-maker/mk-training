@@ -11,7 +11,7 @@ import Link from "next/link";
 import { AI_INCHO_URL } from "@/lib/external-links";
 import { MEETING_DEADLINE_DAY, meetingMonthOf } from "@/lib/ideas";
 
-type Idea = { status: string; meeting: string; createdAt: string; kind: string; visibility: string };
+type Idea = { status: string; meeting: string; createdAt: string; kind: string; visibility: string; priority?: string; aiAgenda?: boolean };
 type MeterRow = { calls: number; errors: number; yen: number; helpful: number; minutesSaved: number };
 type AiView = { meter: { month: string; total: MeterRow }[]; budget: { monthlyBudgetYen: number } };
 
@@ -41,7 +41,9 @@ export default function PdcaPage() {
     const waiting = all.filter((i) => i.status === "new").length;
     const agenda = all.filter((i) => i.meeting === month).length;
     const done = all.filter((i) => i.status === "done").length;
-    return { total: all.length, thisMonth, waiting, agenda, done };
+    // 第151便: AIが「議題にするとよい」とした、優先度が高い声（早めに話し合う候補）
+    const urgent = all.filter((i) => i.aiAgenda && i.priority === "high" && !i.meeting && i.status !== "done" && i.status !== "declined").length;
+    return { total: all.length, thisMonth, waiting, agenda, done, urgent };
   }, [ideas, month, ym]);
   const daysToDeadline = (() => {
     const d = new Date(new Date(nowIso).toLocaleString("en-US", { timeZone: "Asia/Tokyo" }));
@@ -52,8 +54,9 @@ export default function PdcaPage() {
   const cur = ai?.meter?.[0]?.total;
   const budget = ai?.budget?.monthlyBudgetYen ?? 0;
 
-  // Act：次にすること（AIは使わない・ルールで）
+  // Act：次にすること（数字から決まりで出す。声のジャンル・議題の目安は第151便からAIが付ける）
   const acts: { text: string; href: string; label: string; ext?: boolean }[] = [];
+  if (v.urgent > 0) acts.push({ text: `AIが「優先度が高く、みんなで話し合うとよい」とした声が ${v.urgent}件。20日を待たず、早めに話し合う候補です。`, href: "/ideas", label: "⚡ 早めに話し合う" });
   if (v.waiting > 0) acts.push({ text: `まだ「受付」のままの声が ${v.waiting}件。返事を書くと、出した人の励みになります。`, href: "/ideas", label: "💡 みんなの声" });
   if (v.agenda === 0) acts.push({ text: `${Number(month.slice(5))}月の全体ミーティングの議題がまだありません（しめきりまで あと${daysToDeadline}日）。おすすめから選べます。`, href: "/ideas", label: "📅 議題を選ぶ" });
   acts.push({ text: "AI院長でよく聞かれていること・答えられなかった質問を確かめ、知識を足します。", href: `${AI_INCHO_URL}admin?tab=pdca`, label: "🤖 AI院長のPDCA ↗", ext: true });

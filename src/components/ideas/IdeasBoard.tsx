@@ -12,7 +12,7 @@ import { IDEA_CATEGORIES, IDEA_PRIORITIES, IDEA_STATUSES, MEETING_DEADLINE_DAY, 
 
 type View = {
   id: string; title: string; body: string; screen: string; screenLabel: string; authorName: string; status: IdeaStatus; assignee: string; priority: IdeaPriority;
-  due: string; reply: string; replyBy: string; shared: boolean; category: IdeaCategory; autoTagged: boolean; kind: string; meeting: string; meetingResult: string; visibility: "all" | "admins"; likeCount: number; liked: boolean; mine: boolean; createdAt: string;
+  due: string; reply: string; replyBy: string; shared: boolean; category: IdeaCategory; autoTagged: boolean; kind: string; meeting: string; meetingResult: string; aiAgenda?: boolean; aiReason?: string; visibility: "all" | "admins"; likeCount: number; liked: boolean; mine: boolean; createdAt: string;
 };
 type Tab = "shared" | "mine" | "all" | "meeting";
 const input = "min-h-[44px] w-full rounded-lg border border-[#DDD6CB] bg-white px-3 text-sm";
@@ -57,12 +57,12 @@ export function IdeasBoard() {
       tab === "shared" ? all.filter((i) => i.shared) : tab === "mine" ? all.filter((i) => i.mine) : tab === "meeting" ? all.filter((i) => i.meeting === meetingMonth) : all;
     return base.filter((i) => (!statusFilter || i.status === statusFilter) && (!catFilter || i.category === catFilter));
   }, [items, tab, statusFilter, catFilter, meetingMonth]);
-  // 議題のおすすめ（院長・河村だけ・AIは使わない）：まだ議題にしていない声を、優先度・いいね・種類で並べる
+  // 議題のおすすめ（院長・河村だけ）：まだ議題にしていない声を、優先度・いいね・種類・AIの目安（第151便）で並べる
   const suggestions = useMemo(
     () =>
       (items ?? [])
         .filter((i) => !i.meeting && i.visibility === "all")
-        .map((i) => ({ i, sc: agendaScore({ priority: i.priority, likes: i.likeCount, kind: i.kind, status: i.status }) }))
+        .map((i) => ({ i, sc: agendaScore({ priority: i.priority, likes: i.likeCount, kind: i.kind, status: i.status, aiAgenda: i.aiAgenda }) }))
         .filter((x) => x.sc >= 0)
         .sort((a, b) => b.sc - a.sc)
         .slice(0, 5),
@@ -117,11 +117,14 @@ export function IdeasBoard() {
           </p>
           {isAdmin && suggestions.length > 0 && (
             <div className="mt-2">
-              <p className="text-xs font-semibold text-[#4B445C]">🦉 議題のおすすめ（優先度・いいね・種類から自動で選びました。決めるのは院長・河村です）</p>
+              <p className="text-xs font-semibold text-[#4B445C]">🦉 議題のおすすめ（AIの目安・優先度・いいね・種類から選びました。決めるのは院長・河村です）</p>
               <ul className="mt-1 space-y-1">
                 {suggestions.map(({ i }) => (
                   <li key={i.id} className="flex items-center gap-2 rounded-lg bg-white px-2 py-1.5">
-                    <span className="min-w-0 flex-1 truncate">{kindLabel(i.kind)} {i.title}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">{kindLabel(i.kind)} {i.title}</span>
+                      {i.aiAgenda && i.aiReason && <span className="block truncate text-[11px] text-[#6B6480]">🤖 {i.aiReason}</span>}
+                    </span>
                     <span className="shrink-0 text-[11px] text-[#8A938D]">👍{i.likeCount}</span>
                     <button type="button" onClick={() => void post({ action: "manage", id: i.id, status: i.status, assignee: i.assignee, priority: i.priority, due: i.due, reply: i.reply, category: i.category, meeting: meetingMonth, meetingResult: i.meetingResult })} className="min-h-[36px] shrink-0 rounded-lg border border-[#4B445C] px-2 text-xs text-[#4B445C]">
                       議題にする

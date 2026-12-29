@@ -6,11 +6,13 @@
 //   like（共有された提案に「いいね」）
 //   manage（管理者＝院長・河村：対応状況・担当・優先度・期限・返事・共有）→ 本人にホームの通知。「院長・河村だけ」の提案は共有できない
 import { NextResponse } from "next/server";
+import type { User } from "@supabase/supabase-js";
 import { getSessionUser, displayNameOf } from "@/lib/staff-profiles-server";
 import { isAdminUser } from "@/lib/admin-role";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { serverGetContentRow, serverPutContentRow } from "@/lib/content-store-server";
 import { formatPersonName } from "@/lib/staff-sheet";
+import { aiTagIdea } from "@/lib/ai-sort-server";
 import { IDEAS_KEY, normalizeIdeas, statusLabel, suggestCategory, suggestPriority, type Idea } from "@/lib/ideas";
 
 export const runtime = "nodejs";
@@ -25,6 +27,13 @@ async function load(): Promise<Idea[]> {
 /** 本人以外に出すときは、いいねした人の一覧を数だけにする */
 function view(i: Idea, me: string, admin: boolean) {
   return { ...i, likes: [], likeCount: i.likes.length, liked: i.likes.includes(me), mine: i.authorId === me, ...(admin || i.authorId === me ? {} : { authorId: "" }) };
+}
+
+/** 第151便: AIの目安を付ける（8秒で待つのをやめ、いつもの言葉の判定のままにする） */
+async function applyAiTag(it: Idea, user: User) {
+  const tag = await Promise.race([aiTagIdea({ title: it.title, body: it.body, kind: it.kind }, user).catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 8000))]);
+  if (!tag) return;
+  Object.assign(it, { category: tag.category, priority: tag.priority, aiAgenda: tag.agenda, aiReason: tag.reason });
 }
 
 export async function GET() {
@@ -53,6 +62,7 @@ export async function POST(req: Request) {
     });
     if (!one) return NextResponse.json({ error: "提案の内容を入れてください" }, { status: 400 });
     if (!one.title) one.title = one.body.slice(0, 40);
+    await applyAiTag(one, user);
     items.push(one);
   } else {
     const it = items.find((x) => x.id === b?.id);
@@ -65,7 +75,10 @@ export async function POST(req: Request) {
         if (!n) return NextResponse.json({ error: "提案の内容を入れてください" }, { status: 400 });
         Object.assign(it, { title: n.title || n.body.slice(0, 40), body: n.body, updatedAt: now });
         // 自動で付けたままのジャンル・優先度は、直した内容で付け直す
-        if (it.autoTagged) Object.assign(it, { category: suggestCategory(`${it.title} ${it.body}`), priority: suggestPriority(`${it.title} ${it.body}`) });
+        if (it.autoTagged) {
+          Object.assign(it, { category: suggestCategory(`${it.title} ${it.body}`), priority: suggestPriority(`${it.title} ${it.body}`) });
+          await applyAiTag(it, user);
+        }
       }
     } else if (b?.action === "visibility") {
       if (it.authorId !== user.id) return NextResponse.json({ error: "変えられるのは出した人だけです" }, { status: 403 });

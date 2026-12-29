@@ -5,7 +5,7 @@
 export const AI_BUDGET_KEY = "ai_budget_settings";
 export const aiMeterKey = (ym: string) => `ai_meter_${ym}`;
 
-export type AiFeatureKey = "assistant" | "air-news";
+export type AiFeatureKey = "assistant" | "air-news" | "sort";
 export type AiFeatureSetting = { enabled: boolean; audience: "admins" | "all"; monthlyLimitYen: number };
 export type AiBudgetSettings = {
   monthlyBudgetYen: number; // AI全体の月の予算
@@ -24,6 +24,7 @@ export type AiBudgetSettings = {
 export const FEATURE_LABEL: Record<AiFeatureKey | "other", string> = {
   assistant: "✍️ 文章づくり（AIアシスタント）",
   "air-news": "📰 A.I.R.通信（毎朝8時）",
+  sort: "🗂️ 振り分け（AI院長の係・みんなの声のジャンルと議題）",
   other: "これまでのAI機能（くすり・算定AI・文章を整える・読み取りなど）",
 };
 
@@ -37,6 +38,8 @@ export const DEFAULT_BUDGET: AiBudgetSettings = {
   features: {
     assistant: { enabled: false, audience: "admins", monthlyLimitYen: 3000 },
     "air-news": { enabled: false, audience: "all", monthlyLimitYen: 1000 },
+    // 第151便: 院長の承認（2026-12-30）で既定は開始。名前・電話番号などは伏せて送る。止めればいつもの言葉の判定に戻る
+    sort: { enabled: true, audience: "all", monthlyLimitYen: 300 },
   },
   billed: {},
 };
@@ -47,7 +50,7 @@ export function normalizeBudget(raw: unknown): AiBudgetSettings {
   const r = (raw && typeof raw === "object" ? raw : {}) as Partial<AiBudgetSettings>;
   const f = (r.features ?? {}) as Partial<Record<AiFeatureKey, Partial<AiFeatureSetting>>>;
   const feat = (k: AiFeatureKey): AiFeatureSetting => ({
-    enabled: f[k]?.enabled === true,
+    enabled: typeof f[k]?.enabled === "boolean" ? f[k]?.enabled === true : DEFAULT_BUDGET.features[k].enabled,
     audience: f[k]?.audience === "all" ? "all" : f[k]?.audience === "admins" ? "admins" : DEFAULT_BUDGET.features[k].audience,
     monthlyLimitYen: num(f[k]?.monthlyLimitYen, DEFAULT_BUDGET.features[k].monthlyLimitYen, 0, 1_000_000),
   });
@@ -58,7 +61,7 @@ export function normalizeBudget(raw: unknown): AiBudgetSettings {
     usdInPerM: num(r.usdInPerM, DEFAULT_BUDGET.usdInPerM, 0, 1000),
     usdOutPerM: num(r.usdOutPerM, DEFAULT_BUDGET.usdOutPerM, 0, 1000),
     yenPerUsd: num(r.yenPerUsd, DEFAULT_BUDGET.yenPerUsd, 50, 500),
-    features: { assistant: feat("assistant"), "air-news": feat("air-news") },
+    features: { assistant: feat("assistant"), "air-news": feat("air-news"), sort: feat("sort") },
     billed: Object.fromEntries(
       Object.entries((r.billed ?? {}) as Record<string, unknown>).filter(([k, v]) => /^\d{4}-\d{2}$/.test(k) && typeof v === "number" && v >= 0).slice(-24)
     ) as Record<string, number>,

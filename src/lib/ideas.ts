@@ -80,9 +80,9 @@ export function meetingMonthOf(iso: string): string {
   return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`;
 }
 /** 議題のおすすめ度（AIは使わない）：優先度・いいね・種類・新しさ。院長・河村が最後に決める */
-export function agendaScore(i: { priority: string; likes: number; kind: string; status: string }): number {
+export function agendaScore(i: { priority: string; likes: number; kind: string; status: string; aiAgenda?: boolean }): number {
   if (i.status === "done" || i.status === "declined") return -1;
-  return (i.priority === "high" ? 30 : i.priority === "mid" ? 15 : 5) + i.likes * 6 + (i.kind === "try" || i.kind === "want" ? 6 : 0) + (i.status === "new" ? 4 : 0);
+  return (i.priority === "high" ? 30 : i.priority === "mid" ? 15 : 5) + i.likes * 6 + (i.kind === "try" || i.kind === "want" ? 6 : 0) + (i.status === "new" ? 4 : 0) + (i.aiAgenda ? 20 : 0);
 }
 
 export type Idea = {
@@ -104,6 +104,9 @@ export type Idea = {
   kind: IdeaKind;
   meeting: string;
   meetingResult: string;
+  /** 第151便: AIの目安（議題にするとよいか・理由）。院長・河村が最後に決める */
+  aiAgenda: boolean;
+  aiReason: string;
   due: string;
   reply: string;
   replyBy: string;
@@ -138,6 +141,8 @@ export function normalizeIdeas(v: unknown): Idea[] {
       kind: (IDEA_KINDS.some((k) => k.value === o.kind) ? o.kind : "improve") as IdeaKind,
       meeting: typeof o.meeting === "string" && /^\d{4}-\d{2}$/.test(o.meeting) ? o.meeting : "",
       meetingResult: str(o.meetingResult, 2000),
+      aiAgenda: o.aiAgenda === true,
+      aiReason: str(o.aiReason, 80),
       due: ymd(o.due),
       reply: str(o.reply, 2000),
       replyBy: str(o.replyBy, 60),
