@@ -56,6 +56,7 @@ import { WeatherStrip } from "@/components/WeatherStrip";
 import { HomeIdentity } from "@/components/home/HomeIdentity";
 import { SecretaryNote } from "@/components/home/SecretaryNote";
 import { HomeHeader } from "@/components/home/HomeHeader";
+import { HeaderNotices, markNewsSeen } from "@/components/home/HeaderNotices";
 import { HomeCategoryTiles } from "@/components/home/HomeCategoryTiles";
 import { CollapsedSection, TodaySummary } from "@/components/home/TodaySummary";
 import { MonthlyDigestSection } from "@/components/MonthlyDigestSection";
@@ -268,6 +269,10 @@ export default function PortalHome() {
 
   // モーダル状態
   const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
+  // 第140便: 開いたお知らせは「確認済み」（この端末に覚える）
+  useEffect(() => {
+    if (selectedNews) markNewsSeen(selectedNews.id);
+  }, [selectedNews]);
 
   // お知らせ投稿フォーム（トップから誰でも投稿・指示書36）
   const [showNewsForm, setShowNewsForm] = useState(false);
@@ -1094,7 +1099,15 @@ export default function PortalHome() {
           </div>
         )}
         {/* 第72便: 名称・理念・キャッチコピー・日付と時間・あいさつ（ここに一本化） */}
-        <HomeHeader />
+        {/* 第140便: 見出しの下の空いた所に お知らせ（PC・タブレット横）。スマホは下のいつもの場所 */}
+        <div className="relative flex min-w-0 flex-1 flex-col gap-2">
+          <HomeHeader />
+          {sectionOrder.includes("news") && (
+            <div className="hidden lg:block">
+              <HeaderNotices news={news} onOpen={setSelectedNews} />
+            </div>
+          )}
+        </div>
         {/* 第78便: PCでは天気を見出しの右に（縦の余白を減らす） */}
         {/* 第125便: 右上に「だれの画面か」（名前・役職・キャラクター）。PCでは、その下に天気 */}
         {/* 第139便: 名前・役職は天気とは別のまとまりに（見出しと天気のあいだ）。天気は右端 */}
@@ -1109,7 +1122,7 @@ export default function PortalHome() {
 
       {/* 第77便: お知らせはホームのいちばん上に一本化。緊急・準緊急はひと目で分かるように全部出し、通常は件数と一行の要約（押すと一覧） */}
       {sectionOrder.includes("news") && (
-        <div data-home-notices>
+        <div data-home-notices className="lg:hidden">
           {news.filter((n) => urgencyOf(n) !== "normal").length > 0 && (
             <div className="space-y-2 px-4 pt-3">
               {news

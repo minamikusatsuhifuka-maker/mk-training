@@ -32,7 +32,7 @@ export function IdeaForm({ onClose, onSent, screen, screenLabel }: { onClose: ()
         <h2 className="text-lg font-bold text-[#2F3A34]">💡 改善提案</h2>
         {done ? (
           <div className="mt-3 space-y-3">
-            <p className="rounded-lg bg-[#EEF3EC] px-3 py-3 text-sm text-[#2F3A34]">ありがとうございます。担当に届きました。{visibility === "all" ? "「🌟 みんなの共有」にも出ます。" : "担当だけが見られます。"}対応状況や返事は「💡 改善提案」の「🙋 私の提案」で見られ、変わるとホームの通知でもお知らせします。</p>
+            <p className="rounded-lg bg-[#EEF3EC] px-3 py-3 text-sm text-[#2F3A34]">ありがとうございます。担当に届きました。{visibility === "all" ? "「🌟 みんなの提案」に名前つきで出ます。" : "院長・河村だけが見られます。"}対応状況や返事は「💡 改善提案」の「🙋 私の提案」で見られ、変わるとホームの通知でもお知らせします。</p>
             <div className="flex justify-end gap-2">
               <Link href="/ideas" onClick={onClose} className="inline-flex min-h-[44px] items-center rounded-lg border border-[#DDD6CB] bg-white px-4 text-sm">私の提案を見る</Link>
               <button type="button" onClick={onClose} className="min-h-[44px] rounded-lg bg-[#3F5442] px-4 text-sm font-semibold text-white">閉じる</button>
@@ -51,8 +51,8 @@ export function IdeaForm({ onClose, onSent, screen, screenLabel }: { onClose: ()
               <div className="mt-1 grid gap-2 sm:grid-cols-2">
                 {(
                   [
-                    ["all", "🌟 みんなに見せてよい", "スタッフ全員が見られ、いいね👍できます"],
-                    ["admins", "🔒 担当だけ", "ほかのスタッフには見えません"],
+                    ["all", "🌟 みんなに見せる（おすすめ）", "名前と内容をスタッフ全員で分かち合い、いいね👍できます"],
+                    ["admins", "🔒 院長・河村だけ", "個人的な相談・機密のとき。ほかのスタッフには見えません"],
                   ] as const
                 ).map(([v, l, d]) => (
                   <button key={v} type="button" aria-pressed={visibility === v} onClick={() => setVisibility(v)} className={`min-h-[56px] rounded-lg border px-3 py-2 text-left ${visibility === v ? "border-[#3F5442] bg-[#E4ECE2]" : "border-[#DDD6CB] bg-white"}`}>

@@ -31,6 +31,8 @@ export function SecretaryNote() {
   const [isAdmin, setIsAdmin] = useState(false);
   // 第139便: これからの予定（明日〜7日後・院内＋院長のカレンダー）。読むだけ（登録・変更はしない）
   const [upcoming, setUpcoming] = useState<Ev[]>([]);
+  // 第140便: よくある質問ボタン（AIは使わない・外部に送らない。ポータルとカレンダーの情報だけで答える）
+  const [ask, setAsk] = useState("");
   const today = ymdJst(new Date());
 
   useEffect(() => {
@@ -132,6 +134,33 @@ export function SecretaryNote() {
   if (admin?.inbox) parts.push(`相談の返事待ち ${admin.inbox}件`);
   if (admin?.ideas) parts.push(`改善提案の新着 ${admin.ideas}件`);
   const busy = mine.now.length > 0 || (admin?.inbox ?? 0) > 0;
+  const tomorrow = ymdJst(new Date(Date.parse(`${today}T12:00:00+09:00`) + 86400000));
+  const evText = (e: Ev) => `${e.allDay ? "終日" : e.start.slice(11, 16)} ${e.title}`;
+  const answerOf = (q: string): string => {
+    if (q === "今日の予定とやること") {
+      const a = events.length ? `今日の予定は${events.length}件です。\n${events.map((e) => `・${evText(e)}`).join("\n")}` : "今日の予定はカレンダーにありません。";
+      const b = mine.now.length ? `\n今日までのタスクが${mine.now.length}件あります。\n${mine.now.map((x) => `・${x.title}`).join("\n")}` : "\n今日までのタスクはありません。";
+      return a + b;
+    }
+    if (q === "今週の締切") {
+      return mine.due.length ? `7日以内の締切は${mine.due.length}件です。\n${mine.due.map((x) => `・${x.title}（${x.left === 0 ? "今日" : `あと${x.left}日`}）`).join("\n")}` : "7日以内の締切はありません。";
+    }
+    if (q === "明日の準備") {
+      const tm = upcoming.filter((e) => e.start.slice(0, 10) === tomorrow);
+      if (!tm.length) return "明日の予定はカレンダーにありません。";
+      return `明日は${tm.length}件の予定があります。\n${tm.map((e) => `・${evText(e)}`).join("\n")}\n今日のうちに、①目的と話し合うこと ②資料・持ち物 ③参加する人への連絡 ④前回決めたことの進み具合 を確かめておきましょう。`;
+    }
+    if (q === "対応できていないこと") {
+      const lines = [
+        ...mine.now.filter((x) => x.left < 0).map((x) => `・期限切れのタスク：${x.title}`),
+        ...(admin?.inbox ? [`・院長への相談の返事待ち：${admin.inbox}件`] : []),
+        ...(admin?.ideas ? [`・改善提案の新着（受付のまま）：${admin.ideas}件`] : []),
+      ];
+      return lines.length ? `対応が必要なことです。\n${lines.join("\n")}` : "いま対応が遅れていることはありません。";
+    }
+    const w = [...(admin?.inbox ? [`・院長への相談：${admin.inbox}件（管理ダッシュボードで返事）`] : []), ...(admin?.ideas ? [`・改善提案の新着：${admin.ideas}件（💡 改善提案で対応）`] : [])];
+    return w.length ? `返事待ちの案件です。\n${w.join("\n")}` : "返事待ちの案件はありません。";
+  };
 
   return (
     <div className="mb-2 rounded-xl border border-[#E8E2D6] bg-[#FDFBF7]" data-secretary-note>
@@ -164,7 +193,6 @@ export function SecretaryNote() {
             <Link href="/calendar" className="ml-1 whitespace-nowrap text-[#3F5442] underline">院内カレンダー →</Link>
           </p>
           {(() => {
-            const tomorrow = ymdJst(new Date(Date.parse(`${today}T12:00:00+09:00`) + 86400000));
             const tm = upcoming.filter((e) => e.start.slice(0, 10) === tomorrow);
             return tm.length > 0 ? (
               <p>
@@ -194,6 +222,27 @@ export function SecretaryNote() {
             <span className="mx-1 text-[#C9CFCB]">｜</span>
             <Link href="/guide" className="text-[#3F5442] underline">❓ 使い方</Link>
           </p>
+          <div className="border-t border-[#EEE8DC] pt-2">
+            <p className="mb-1 font-semibold">💬 聞いてみる</p>
+            <div className="flex flex-wrap gap-1.5">
+              {(["今日の予定とやること", "今週の締切", "明日の準備", "対応できていないこと", "返事待ち"] as const).map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  aria-pressed={ask === q}
+                  onClick={() => setAsk(ask === q ? "" : q)}
+                  className={`min-h-[34px] rounded-full border px-3 text-[12.5px] pointer-coarse:min-h-[44px] ${ask === q ? "border-[#3F5442] bg-[#E4ECE2] font-semibold" : "border-[#DDD6CB] bg-white"}`}
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+            {ask && (
+              <p className="mt-2 whitespace-pre-line rounded-lg bg-white px-3 py-2 leading-relaxed" aria-live="polite" data-secretary-answer>
+                {answerOf(ask)}
+              </p>
+            )}
+          </div>
           {admin && (admin.inbox > 0 || admin.ideas > 0) && (
             <p>
               <b className="font-semibold">🔒 担当へ：</b>

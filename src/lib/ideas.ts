@@ -1,6 +1,7 @@
 // 第133便: 💡 改善提案 — スタッフ一人ひとりが、どの画面からでも気づき・アイデアを提案できる（型と純関数）
 //
 // - 見られる人：出した本人／院長・河村（管理者・11月の決定どおり同等）／「みんなに共有」になった提案はログインしたスタッフ全員
+// - 第140便: 原則、提案者の名前と内容をスタッフ全員が見られる。個人的な相談・機密は「院長・河村だけ」を選べる
 // - 第136便: 出す人が「みんなに見せてよい」か「院長・河村だけ」を選ぶ。「院長・河村だけ」の提案は、だれも共有できない（本人がいつでも切り替えられる）
 // - 院長・河村が：対応状況（受付・検討中・実施予定・実施済み・見送り）・担当・優先度・期限・返事・共有 を決める
 // - 本人には、対応状況や返事が変わるとホームの通知で知らせる。実施したら感謝も伝わる
@@ -24,6 +25,41 @@ export const IDEA_PRIORITIES: { value: IdeaPriority; label: string }[] = [
   { value: "low", label: "低" },
 ];
 
+// 第140便: ジャンル（提案の言葉から自動で付ける。院長・河村があとから変えられる）
+export const IDEA_CATEGORIES = [
+  { value: "work", label: "🗂 業務の流れ", words: ["手順", "流れ", "業務", "効率", "時間", "待ち", "予約", "受付", "会計", "電話", "カルテ", "書類", "二度手間", "マニュアル"] },
+  { value: "patient", label: "😊 患者さんへのサービス", words: ["患者", "接遇", "案内", "説明", "待合", "声かけ", "満足", "口コミ", "クレーム", "サービス"] },
+  { value: "safety", label: "🛡 安全・衛生", words: ["安全", "危険", "事故", "ミス", "間違", "感染", "消毒", "衛生", "転倒", "ヒヤリ", "確認漏れ"] },
+  { value: "equipment", label: "🧰 設備・備品", words: ["設備", "備品", "機器", "器具", "在庫", "物品", "壊れ", "修理", "エアコン", "照明", "椅子", "棚"] },
+  { value: "workplace", label: "🌱 働き方・職場の雰囲気", words: ["休憩", "シフト", "休み", "残業", "働き", "雰囲気", "人間関係", "コミュニケーション", "感謝", "チーム"] },
+  { value: "learning", label: "📚 学び・研修", words: ["研修", "勉強", "学び", "教育", "新人", "OJT", "資格", "セミナー", "知識"] },
+  { value: "system", label: "💻 ポータル・システム", words: ["ポータル", "画面", "アプリ", "システム", "パソコン", "スマホ", "ボタン", "表示", "ログイン", "通知"] },
+  { value: "pr", label: "📣 広報・発信", words: ["ホームページ", "SNS", "インスタ", "広告", "チラシ", "発信", "集患", "LINE"] },
+  { value: "other", label: "🍀 そのほか", words: [] as string[] },
+] as const;
+export type IdeaCategory = (typeof IDEA_CATEGORIES)[number]["value"];
+export const categoryLabel = (c: string) => IDEA_CATEGORIES.find((x) => x.value === c)?.label ?? "🍀 そのほか";
+
+/** 言葉から一番近いジャンル（AIは使わない・外部に送らない） */
+export function suggestCategory(text: string): IdeaCategory {
+  let best: IdeaCategory = "other";
+  let score = 0;
+  for (const c of IDEA_CATEGORIES) {
+    const n = c.words.filter((w) => text.includes(w)).length;
+    if (n > score) {
+      score = n;
+      best = c.value;
+    }
+  }
+  return best;
+}
+/** 優先度の目安（安全・苦情・急ぎは高、「できれば・いつか」は低、それ以外は中） */
+export function suggestPriority(text: string): Exclude<IdeaPriority, ""> {
+  if (/危険|安全|事故|ミス|間違|感染|クレーム|苦情|急ぎ|至急|すぐに|困って/.test(text)) return "high";
+  if (/できれば|いつか|余裕|あったら|たら嬉しい|ゆくゆく/.test(text)) return "low";
+  return "mid";
+}
+
 export type Idea = {
   id: string;
   title: string;
@@ -36,6 +72,9 @@ export type Idea = {
   status: IdeaStatus;
   assignee: string;
   priority: IdeaPriority;
+  /** 第140便: ジャンル・自動で付けたままか（院長・河村が変えたら false） */
+  category: IdeaCategory;
+  autoTagged: boolean;
   due: string;
   reply: string;
   replyBy: string;
@@ -65,11 +104,14 @@ export function normalizeIdeas(v: unknown): Idea[] {
       status: (IDEA_STATUSES.some((s) => s.value === o.status) ? o.status : "new") as IdeaStatus,
       assignee: str(o.assignee, 60),
       priority: (IDEA_PRIORITIES.some((p) => p.value === o.priority) ? o.priority : "") as IdeaPriority,
+      category: (IDEA_CATEGORIES.some((c) => c.value === o.category) ? o.category : suggestCategory(`${str(o.title, 100)} ${str(o.body, 2000)}`)) as IdeaCategory,
+      autoTagged: o.autoTagged !== false,
       due: ymd(o.due),
       reply: str(o.reply, 2000),
       replyBy: str(o.replyBy, 60),
       visibility: (o.visibility === "admins" ? "admins" : "all") as "all" | "admins",
-      shared: o.shared === true && o.visibility !== "admins",
+      // 第140便: 原則みんなに公開（名前と内容）。「院長・河村だけ」を選んだものだけ非公開
+      shared: o.visibility !== "admins",
       likes: Array.isArray(o.likes) ? Array.from(new Set(o.likes.filter((x): x is string => typeof x === "string"))).slice(0, 500) : [],
       createdAt: str(o.createdAt, 40),
       updatedAt: str(o.updatedAt, 40),

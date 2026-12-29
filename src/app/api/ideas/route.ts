@@ -11,7 +11,7 @@ import { isAdminUser } from "@/lib/admin-role";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { serverGetContentRow, serverPutContentRow } from "@/lib/content-store-server";
 import { formatPersonName } from "@/lib/staff-sheet";
-import { IDEAS_KEY, normalizeIdeas, statusLabel, type Idea } from "@/lib/ideas";
+import { IDEAS_KEY, normalizeIdeas, statusLabel, suggestCategory, suggestPriority, type Idea } from "@/lib/ideas";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -35,7 +35,7 @@ export async function GET() {
   return NextResponse.json({ items: items.reverse().map((i) => view(i, user.id, admin)), isAdmin: admin }, { headers: NO_STORE });
 }
 
-type Body = { action?: string; id?: string; title?: string; body?: string; screen?: string; screenLabel?: string; status?: string; assignee?: string; priority?: string; due?: string; reply?: string; shared?: boolean; visibility?: string };
+type Body = { category?: string; action?: string; id?: string; title?: string; body?: string; screen?: string; screenLabel?: string; status?: string; assignee?: string; priority?: string; due?: string; reply?: string; shared?: boolean; visibility?: string };
 
 export async function POST(req: Request) {
   const { user } = await getSessionUser();
@@ -49,7 +49,7 @@ export async function POST(req: Request) {
 
   if (b?.action === "add") {
     const [one] = normalizeIdeas({
-      items: [{ id: `id_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, title: b.title, body: b.body, screen: b.screen, screenLabel: b.screenLabel, authorId: user.id, authorName: name, status: "new", visibility: b.visibility === "admins" ? "admins" : "all", shared: b.visibility !== "admins", createdAt: now, updatedAt: now }],
+      items: [{ id: `id_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, title: b.title, body: b.body, screen: b.screen, screenLabel: b.screenLabel, authorId: user.id, authorName: name, status: "new", visibility: b.visibility === "admins" ? "admins" : "all", shared: b.visibility !== "admins", category: suggestCategory(`${b.title ?? ""} ${b.body ?? ""}`), priority: suggestPriority(`${b.title ?? ""} ${b.body ?? ""}`), autoTagged: true, createdAt: now, updatedAt: now }],
     });
     if (!one) return NextResponse.json({ error: "提案の内容を入れてください" }, { status: 400 });
     if (!one.title) one.title = one.body.slice(0, 40);
@@ -64,6 +64,8 @@ export async function POST(req: Request) {
         const [n] = normalizeIdeas({ items: [{ ...it, title: b.title, body: b.body }] });
         if (!n) return NextResponse.json({ error: "提案の内容を入れてください" }, { status: 400 });
         Object.assign(it, { title: n.title || n.body.slice(0, 40), body: n.body, updatedAt: now });
+        // 自動で付けたままのジャンル・優先度は、直した内容で付け直す
+        if (it.autoTagged) Object.assign(it, { category: suggestCategory(`${it.title} ${it.body}`), priority: suggestPriority(`${it.title} ${it.body}`) });
       }
     } else if (b?.action === "visibility") {
       if (it.authorId !== user.id) return NextResponse.json({ error: "変えられるのは出した人だけです" }, { status: 403 });
@@ -77,10 +79,10 @@ export async function POST(req: Request) {
     } else if (b?.action === "manage") {
       if (!admin) return NextResponse.json({ error: "院長・河村だけができます" }, { status: 403 });
       const before = { status: it.status, reply: it.reply, shared: it.shared };
-      const [n] = normalizeIdeas({ items: [{ ...it, status: b.status, assignee: b.assignee, priority: b.priority, due: b.due, reply: b.reply, shared: b.shared }] });
+      const [n] = normalizeIdeas({ items: [{ ...it, status: b.status, assignee: b.assignee, priority: b.priority, due: b.due, reply: b.reply, category: b.category ?? it.category }] });
       if (!n) return NextResponse.json({ error: "内容を確かめてください" }, { status: 400 });
-      if (n.shared && it.visibility === "admins") return NextResponse.json({ error: "出した人が「院長・河村だけ」を選んだ提案は、共有できません" }, { status: 400 });
-      Object.assign(it, { status: n.status, assignee: formatPersonName(n.assignee), priority: n.priority, due: n.due, reply: n.reply, shared: n.shared, updatedAt: now });
+      const tagChanged = n.category !== it.category || n.priority !== it.priority;
+      Object.assign(it, { status: n.status, assignee: formatPersonName(n.assignee), priority: n.priority, due: n.due, reply: n.reply, category: n.category, autoTagged: it.autoTagged && !tagChanged, shared: it.visibility !== "admins", updatedAt: now });
       if (n.reply !== before.reply) it.replyBy = name;
       const changes: string[] = [];
       if (n.status !== before.status) changes.push(`対応状況が「${statusLabel(n.status)}」になりました`);
