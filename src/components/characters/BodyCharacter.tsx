@@ -31,6 +31,8 @@ type Quad = {
   fluffy?: boolean;
   /** 毛が濃い色のとき、口・閉じた目の線の色 */
   ink?: string;
+  /** 第142便: まるまるとした体（ぱんだ） */
+  round?: boolean;
   /** 首輪（色）と鈴 */
   collar?: string;
 };
@@ -51,7 +53,7 @@ export const BODY_SPECS: Record<string, BodySpec> = {
   scottishBrown: { label: "スコティッシュフォールド（茶）", kind: "quad", base: "#C9A27A", line: "#A88158", belly: "#F1E2CF", ear: "fold", tail: "catFluffy", whiskers: true, pattern: "tabby", patternColor: "#9C7550" },
   blackCat: { label: "くろねこ", kind: "quad", base: "#3B3638", line: "#2A2628", belly: "#4A4447", inner: "#E9A8B6", ear: "pointy", tail: "cat", whiskers: true, eye: "#E9B949", ink: "#F3E7D9", collar: "#6E8F73" },
   rabbit: { label: "うさぎ", kind: "quad", base: "#FBEFF2", line: "#EDCAD4", belly: "#FFFFFF", inner: "#F6BFCE", ear: "long", tail: "puff" },
-  panda: { label: "ぱんだ", kind: "quad", base: "#FFFDF9", line: "#E3DBD0", belly: "#FFFFFF", ear: "round", tail: "puff", pattern: "panda", patternColor: "#5E5853", fluffy: true },
+  panda: { label: "ぱんだ", kind: "quad", base: "#FFFDF9", line: "#E3DBD0", belly: "#FFFFFF", ear: "round", tail: "puff", pattern: "panda", patternColor: "#5E5853", fluffy: true, round: true },
   bear: { label: "こぐまろ", kind: "quad", base: "#E2C29A", line: "#C9A57A", belly: "#F6E6CF", inner: "#F1D9B8", ear: "round", tail: "puff", pattern: "scarf", patternColor: "#5F735D" },
   bird: { label: "とり", kind: "bird" },
   penguin: { label: "ぺんぎん", kind: "penguin" },
@@ -230,17 +232,19 @@ function Quadruped({ s, mood }: { s: Quad; mood: BodyMood }) {
         {s.pattern === "hedgehog" && (
           <path d="M28 112 L24 100 L32 102 L32 90 L40 96 L44 84 L50 94 L56 84 L60 96 L68 90 L68 102 L76 100 L72 112 Z" fill={pc} stroke={pc} strokeWidth="4" strokeLinejoin="round" />
         )}
-        <ellipse cx="32.5" cy="115" rx="9.5" ry="10" fill={s.base} stroke={s.line} strokeWidth="1.5" />
-        <ellipse cx="67.5" cy="115" rx="9.5" ry="10" fill={s.base} stroke={s.line} strokeWidth="1.5" />
-        <path d="M32 108 Q32 90 50 90 Q68 90 68 108 Q68 124 50 124 Q32 124 32 108 Z" fill={s.base} stroke={s.line} strokeWidth="1.5" />
+        <ellipse cx={s.round ? 29 : 32.5} cy="115" rx={s.round ? 11 : 9.5} ry="10" fill={s.base} stroke={s.line} strokeWidth="1.5" />
+        <ellipse cx={s.round ? 71 : 67.5} cy="115" rx={s.round ? 11 : 9.5} ry="10" fill={s.base} stroke={s.line} strokeWidth="1.5" />
+        <path d={s.round ? "M26 106 Q26 86 50 86 Q74 86 74 106 Q74 125 50 125 Q26 125 26 106 Z" : "M32 108 Q32 90 50 90 Q68 90 68 108 Q68 124 50 124 Q32 124 32 108 Z"} fill={s.base} stroke={s.line} strokeWidth="1.5" />
         {/* 首（頭と体をなめらかにつなぐ・なで肩） */}
         <path d="M39 76 Q39 88 33.5 99 Q50 95 66.5 99 Q61 88 61 76 Z" fill={s.base} />
         <path d="M39 80 Q38.6 89 33.5 99 M61 80 Q61.4 89 66.5 99" stroke={s.line} strokeWidth="1.5" fill="none" strokeLinecap="round" />
         <path d={s.fluffy ? "M50 83 Q59 86 58 98 Q60 104 57 107 Q58 111 50 113 Q42 111 43 107 Q40 104 42 98 Q41 86 50 83 Z" : "M50 84 Q56 86 57 97 Q57 108 50 112 Q43 108 43 97 Q44 86 50 84 Z"} fill={s.belly} />
         {s.pattern === "panda" && (
           <>
-            <ellipse cx="32.5" cy="115" rx="9.5" ry="10" fill={pc} />
-            <ellipse cx="67.5" cy="115" rx="9.5" ry="10" fill={pc} />
+            <ellipse cx="29" cy="115" rx="11" ry="10" fill={pc} />
+            <ellipse cx="71" cy="115" rx="11" ry="10" fill={pc} />
+            {/* 肩から腕の黒い帯（パンダらしく） */}
+            <path d="M33 92 Q50 99 67 92 Q70 97 68 101 Q50 107 32 101 Q30 97 33 92 Z" fill={pc} />
           </>
         )}
         <ellipse cx="28" cy="124" rx="6.5" ry="3.4" fill={s.pattern === "panda" ? pc : s.belly} />
@@ -336,24 +340,25 @@ function SpecialBody({ k, mood }: { k: Special["kind"]; mood: BodyMood }) {
         </g>
       );
     case "penguin":
-      // 第4案: まんまるの体・落ち着いた紺とブルーグレー＋白・ひれは体に付ける
+      // 第142便: まるまる・やさしい紺と白・小さなくちばし・頭のはね・大きなほっぺ
       return (
         <g className="bc-waddle" style={{ transformOrigin: "50px 124px" }}>
-          <ellipse cx="41" cy="122.5" rx="7" ry="3.4" fill="#E9A955" />
-          <ellipse cx="59" cy="122.5" rx="7" ry="3.4" fill="#E9A955" />
-          <ellipse cx="50" cy="86" rx="33" ry="35" fill="#4A5E7E" stroke="#3E5170" strokeWidth="1.5" />
-          <path d="M50 66 Q38 56 31 64 Q26 72 32 80 Q30 92 32 102 Q38 118 50 119 Q62 118 68 102 Q70 92 68 80 Q74 72 69 64 Q62 56 50 66 Z" fill="#FDFBF7" />
+          <ellipse cx="41" cy="122.5" rx="7" ry="3.4" fill="#F0B45E" />
+          <ellipse cx="59" cy="122.5" rx="7" ry="3.4" fill="#F0B45E" />
+          <path d="M47 50 Q50 42 53 50" stroke="#55698A" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+          <ellipse cx="50" cy="86" rx="33" ry="35" fill="#5B6F90" stroke="#4C5F7E" strokeWidth="1.5" />
+          <path d="M50 67 Q38 57 31 65 Q26 73 32 81 Q30 93 32 102 Q38 118 50 119 Q62 118 68 102 Q70 93 68 81 Q74 73 69 65 Q62 57 50 67 Z" fill="#FFFDF9" />
           <g className="bc-wing bc-wing-l" style={{ transformOrigin: "20px 86px" }}>
-            <path d="M19 80 Q11 92 14 104 Q21 101 23 94 Z" fill="#6F83A0" />
+            <path d="M19 80 Q11 92 14 104 Q21 101 23 94 Z" fill="#788CAB" />
           </g>
           <g className="bc-wing bc-wing-r" style={{ transformOrigin: "80px 86px" }}>
-            <path d="M81 80 Q89 92 86 104 Q79 101 77 94 Z" fill="#6F83A0" />
+            <path d="M81 80 Q89 92 86 104 Q79 101 77 94 Z" fill="#788CAB" />
           </g>
           <g className="bc-head" style={{ transformOrigin: "50px 98px" }}>
-            <Eyes mood={mood} y={70} dx={9.5} />
-            <path d="M46 76 L54 76 L50 81.5 Z" fill="#E9A955" />
-            <circle cx="35.5" cy="78" r="4.2" fill="#F5A9BC" opacity="0.8" />
-            <circle cx="64.5" cy="78" r="4.2" fill="#F5A9BC" opacity="0.8" />
+            <Eyes mood={mood} y={72} dx={9} />
+            <path d="M47.5 77.5 Q50 76.5 52.5 77.5 Q51 81 50 81.2 Q49 81 47.5 77.5 Z" fill="#F0B45E" />
+            <circle cx="36" cy="80" r="4.8" fill="#F7A8BB" opacity="0.85" />
+            <circle cx="64" cy="80" r="4.8" fill="#F7A8BB" opacity="0.85" />
           </g>
         </g>
       );

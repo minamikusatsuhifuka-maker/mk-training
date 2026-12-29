@@ -238,8 +238,9 @@ export function MascotStage({ side, below, todayWord }: { side?: React.ReactNode
     const special = dogDayOf(today);
     if (special) out.push(special.line);
     // 第90便: 今日お誕生日のスタッフ（お祝いを選んだ人だけ）・今月の花束
-    if (bday?.todayNames.length) out.push(bday.message.replace("{names}", bday.todayNames.join("・")));
-    else if (bday?.bouquet && bday.names.length) out.push(`今月は${bday.names.join("・")}のお誕生月。みんなでお花を飾ったよ💐`);
+    // 第142便: 名前は出さない（大切な仲間）
+    if (bday?.todayCount) out.push(bday.message.replace(/\{names\}(さん)?/g, "大切な仲間"));
+    else if (bday?.bouquet) out.push("今月は大切な仲間のお誕生月。みんなでお花を飾ったよ💐");
     // 第74便: 本日のメッセージ（今日の一言）は、チワワが伝える（ホームで1か所だけ）
     const word = todayWord?.text ? `今日の一言：${todayWord.text}${todayWord.author ? `（${todayWord.author}）` : ""}` : "";
     if (word) out.push(word);

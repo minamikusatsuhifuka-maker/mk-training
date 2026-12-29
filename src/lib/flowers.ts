@@ -1,7 +1,7 @@
 // 第90便: チワワの部屋のお花 — 当院の「お誕生日にお花を贈る文化」（仲間を大切にする・感謝・承認・分かち愛の象徴）
 // - ふだんの月：おしゃれな花瓶に季節のお花（月ごとに種類と色が変わる）
 // - スタッフの誕生月：1か月間、少し華やかな花束（同じ月に何人いても、一つの花束でいっしょにお祝い）
-// - 誕生月の花束と当日のお祝いのひとことは、本人が「みんなにお祝いしてもらう」を選んだ人だけ・ログイン後だけ
+// - 第142便: 誕生月の花束と当日のお祝いのひとことに名前は出さない（「大切な仲間」）。誕生日を入れている全員・ログイン後だけ
 // - 表紙（ログイン前）は季節のお花だけ（個人の情報は出さない）
 export const FLOWER_SETTINGS_KEY = "flower_settings";
 
@@ -23,7 +23,7 @@ export const MONTH_FLOWERS: Flower[] = [
 ];
 
 export type FlowerSettings = { birthdayBouquet: boolean; message: string; updatedAt?: string; updatedBy?: string };
-export const DEFAULT_FLOWER_SETTINGS: FlowerSettings = { birthdayBouquet: true, message: "{names}、お誕生日おめでとう！いつもありがとう🌷" };
+export const DEFAULT_FLOWER_SETTINGS: FlowerSettings = { birthdayBouquet: true, message: "今日は大切な仲間のお誕生日。おめでとう！いつもありがとう🌷" };
 export function normalizeFlowerSettings(raw: unknown): FlowerSettings {
   const r = (raw && typeof raw === "object" ? raw : {}) as Partial<FlowerSettings>;
   return {
@@ -33,4 +33,4 @@ export function normalizeFlowerSettings(raw: unknown): FlowerSettings {
     updatedBy: r.updatedBy,
   };
 }
-export type BirthdayView = { month: number; bouquet: boolean; count: number; names: string[]; todayNames: string[]; message: string };
+export type BirthdayView = { month: number; bouquet: boolean; count: number; names: string[]; todayNames: string[]; todayCount?: number; message: string };

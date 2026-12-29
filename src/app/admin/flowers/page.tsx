@@ -33,10 +33,10 @@ export default function AdminFlowersPage() {
           誕生月は、1か月間、花束を飾る（同じ月の人はひとつの花束でいっしょに）
         </label>
         <label className="mt-3 block">
-          お誕生日当日のチワワのひとこと（{"{names}"} に名前が入ります）
+          お誕生日当日のチワワのひとこと（名前は出しません）
           <input value={s.message} maxLength={80} onChange={(e) => setS({ ...s, message: e.target.value })} className="mt-1 w-full rounded-lg border border-[#DDD6CB] px-3 py-2" />
         </label>
-        <p className="mt-2 text-xs text-[#5F6B64]">名前が出るのは、本人がマイプロフィールで「誕生月に、みんなにお祝いしてもらう」を選び、誕生日を入れている人だけです（日付・年齢は出ません）。</p>
+        <p className="mt-2 text-xs text-[#5F6B64]">名前は出さず「大切な仲間」としてお祝いします。誕生日を入れている人の誕生月に、1か月お花を飾ります（日付・年齢も出ません）。</p>
       </section>
       <section className="rounded-2xl border border-[#E3DED6] bg-white p-4">
         <h2 className="text-sm font-semibold">月ごとの季節のお花</h2>

@@ -10,7 +10,7 @@
 import { useEffect, useState } from "react";
 import { SHEET_COLORS, sheetColorStyle, type SheetColor, type SheetTheme } from "@/lib/sheet-theme";
 import { CharacterSVG, MotionCharacter } from "@/components/CharacterNotification";
-import { CHARACTER_CHOICES, RETIRED_CHARACTER_LABELS, loadCharacterOrderedChoices, type CharacterChoice } from "@/lib/character-order";
+import { CHARACTER_CHOICES, PORTFOLIO_CHOICES, RETIRED_CHARACTER_LABELS } from "@/lib/character-order";
 import { autoMascotForYm, currentYm, loadMascotDuty } from "@/lib/mascot-duty";
 import { PortalDog } from "@/components/portal-dog/PortalDog";
 import type { CharacterSvgType } from "@/types/portal";
@@ -43,16 +43,14 @@ export function SheetHero({
   onAddLearning: () => void;
 }) {
   const [picking, setPicking] = useState(false);
-  const [choices, setChoices] = useState<CharacterChoice[]>(CHARACTER_CHOICES);
+  // 第142便: 選べるのは決まった9種（＋ちわわ）。並び替えの設定は使わない
+  const choices = PORTFOLIO_CHOICES;
   const [duty, setDuty] = useState<CharacterSvgType>(() => autoMascotForYm(currentYm()));
   const [tap, setTap] = useState(-1);
   const [bounce, setBounce] = useState(0);
 
   useEffect(() => {
     let alive = true;
-    loadCharacterOrderedChoices()
-      .then((cs) => alive && setChoices(cs))
-      .catch(() => {});
     loadMascotDuty()
       .then((d) => {
         const ym = currentYm();
@@ -65,7 +63,7 @@ export function SheetHero({
   }, []);
 
   const type: CharacterSvgType = theme.character || duty;
-  const label = theme.character ? (choices.find((x) => x.type === type)?.label ?? RETIRED_CHARACTER_LABELS[type as CharacterSvgType] ?? "") : "";
+  const label = theme.character ? (choices.find((x) => x.type === type)?.label ?? CHARACTER_CHOICES.find((x) => x.type === type)?.label ?? RETIRED_CHARACTER_LABELS[type as CharacterSvgType] ?? "") : "";
   const said = tap < 0 ? message : TAP_LINES[tap % TAP_LINES.length];
   const onTap = () => {
     setTap((t) => t + 1);
@@ -136,10 +134,11 @@ export function SheetHero({
                 onClick={() => onTheme({ ...theme, character: "" })}
                 className={`flex flex-col items-center rounded-xl border p-1.5 ${theme.character === "" ? "border-2 border-[var(--sheet-btn)] bg-[var(--sheet-band)]" : "border-gray-100 hover:bg-gray-50"}`}
               >
-                <PortalDog size={40} label="当院のチワワ" />
-                <span className="text-[11px] leading-tight text-gray-700">当院のチワワ</span>
+                <PortalDog size={40} label="ちわわ" />
+                <span className="text-[11px] leading-tight text-gray-700">ちわわ</span>
               </button>
-              {choices.map((ch) => {
+              {/* いま選んでいるキャラが一覧にないときも、そのまま残して表示する */}
+              {[...(theme.character && !choices.some((c) => c.type === theme.character) ? [{ type: theme.character as CharacterSvgType, label }] : []), ...choices].map((ch) => {
                 const on = ch.type === theme.character;
                 return (
                   <button

@@ -1055,11 +1055,8 @@ export default function ProfilePage() {
           <p className="text-[11px] text-muted-foreground mt-1">
             月日だけを保存します（年齢が分かる情報は保存しません）。年の欄は無視されます。
           </p>
-          {/* 第90便: 誕生月のお祝い（花束・当日のチワワのひとこと）に名前を出すか。既定OFF */}
-          <label className="mt-2 flex items-center gap-2 text-xs">
-            <input type="checkbox" checked={profile.birthdayShare === true} onChange={(e) => set("birthdayShare", e.target.checked)} />
-            誕生月に、みんなにお祝いしてもらう（チワワの部屋の花束と、当日のお祝いのひとことに名前が出ます。日付や年齢は出ません）
-          </label>
+          {/* 第142便: 誕生月は名前を出さずに、チワワの部屋にお花を飾る（本人への確認は不要） */}
+          <p className="mt-2 text-xs text-muted-foreground">誕生月には、チワワの部屋にお花が飾られます（名前・日付・年齢は出ません）。</p>
         </div>
       </div>
 

@@ -51,6 +51,20 @@ export const CHARACTER_CHOICES: CharacterChoice[] = [
   { type: "butterfly", label: "ちょうちょ" },
 ];
 
+/** 第142便: マイポートフォリオ（自分のキャラ）で選べるもの。説明は付けず短い呼び名だけ。
+ *  ほかを選んでいる人は、そのまま表示される（ここから外れても設定は消さない） */
+export const PORTFOLIO_CHOICES: CharacterChoice[] = [
+  { type: "dog", label: "いぬ" },
+  { type: "cat", label: "ねこ" },
+  { type: "rabbit", label: "うさぎ" },
+  { type: "panda", label: "ぱんだ" },
+  { type: "kogumaro", label: "くま" },
+  { type: "bird", label: "とり" },
+  { type: "penguin", label: "ぺんぎん" },
+  { type: "kawauso", label: "かわうそ" },
+  { type: "rakkon", label: "らっこ" },
+];
+
 /** 第141便: 選択肢から外したキャラクターの呼び名（選んでいる人・過去のお知らせの表示用） */
 export const RETIRED_CHARACTER_LABELS: Partial<Record<CharacterSvgType, string>> = {
   munchkin: "マンチカン",

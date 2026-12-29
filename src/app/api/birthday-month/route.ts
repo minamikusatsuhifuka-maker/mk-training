@@ -1,5 +1,5 @@
 // 第90便: 今月お誕生日のスタッフ（チワワの部屋の花束・当日のお祝いのひとこと）。ログイン必須
-// 出すのは「みんなにお祝いしてもらう」を選んだ人の名前だけ。日付・年齢は返さない（今日かどうかだけ）
+// 第142便: 名前は出さない（「大切な仲間」）。誕生日を入れている全員が対象（本人への聞き取りは不要）。人数と今日かどうかだけ返す
 import { NextResponse } from "next/server";
 import { requireLogin } from "@/lib/require-login";
 import { serverGetContentRow, serverGetContentRowsByPrefix } from "@/lib/content-store-server";
@@ -19,14 +19,14 @@ export async function GET() {
   const rows = await serverGetContentRowsByPrefix("staff_profile:").catch(() => []);
   const people = rows
     .map((r) => r.data as StaffProfile | null)
-    .filter((p): p is StaffProfile => !!p && p.birthdayShare === true && typeof p.birthday === "string" && p.birthday.slice(0, 2) === mm);
-  const name = (p: StaffProfile) => `${(p.name || "").split(/\s+/)[0] || p.name}さん`;
+    .filter((p): p is StaffProfile => !!p && typeof p.birthday === "string" && p.birthday.slice(0, 2) === mm);
   const view: BirthdayView = {
     month: Number(mm),
     bouquet: settings.birthdayBouquet && people.length > 0,
     count: people.length,
-    names: settings.birthdayBouquet ? people.map(name) : [],
-    todayNames: settings.birthdayBouquet ? people.filter((p) => p.birthday === md).map(name) : [],
+    names: [],
+    todayNames: [],
+    todayCount: settings.birthdayBouquet ? people.filter((p) => p.birthday === md).length : 0,
     message: settings.message,
   };
   return NextResponse.json(view, { headers: { "Cache-Control": "no-store" } });
