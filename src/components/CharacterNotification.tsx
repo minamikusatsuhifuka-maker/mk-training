@@ -486,7 +486,7 @@ const BODY_OF: Partial<Record<CharacterSvgType, string>> = {
   golden: "golden",
   shiba: "shiba",
   corgi: "corgi",
-  dog: "dog",
+  dog: "corgi", // 第144便: いぬはコーギーに
   cat: "scottishCream",
   scottish: "scottishWhite",
   scottishGray: "scottishGray",

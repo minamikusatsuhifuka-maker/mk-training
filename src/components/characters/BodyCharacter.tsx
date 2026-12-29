@@ -12,7 +12,7 @@ import type React from "react";
 export type BodyMood = "idle" | "happy" | "sleep";
 
 type Ear = "pointyBig" | "pointy" | "corgi" | "shiba" | "tiny" | "flop" | "goldenFlop" | "fold" | "round" | "long";
-type Tail = "otter" | "thinCurl" | "plume" | "curlBack" | "stub" | "cat" | "catFluffy" | "puff" | "spikes";
+type Tail = "corgiFluffy" | "otter" | "thinCurl" | "plume" | "curlBack" | "stub" | "cat" | "catFluffy" | "puff" | "spikes";
 type Pattern = "" | "tabby" | "blaze" | "urajiro" | "point" | "panda" | "hedgehog" | "scarf";
 
 type Quad = {
@@ -31,6 +31,8 @@ type Quad = {
   fluffy?: boolean;
   /** 毛が濃い色のとき、口・閉じた目の線の色 */
   ink?: string;
+  /** 第144便: ぬいぐるみのような、ふっくらした口元 */
+  snout?: boolean;
   /** 第142便: まるまるとした体（ぱんだ） */
   round?: boolean;
   /** 首輪（色）と鈴 */
@@ -45,7 +47,7 @@ export const BODY_SPECS: Record<string, BodySpec> = {
   chihuahuaCream: { label: "チワワ（クリーム）", kind: "quad", base: "#F2D6AE", line: "#D9B98C", belly: "#FDF4E6", inner: "#F7C6CC", ear: "pointyBig", tail: "thinCurl" },
   golden: { label: "ゴールデンレトリバー", kind: "quad", base: "#F0C98A", line: "#D8A862", belly: "#FBEBCF", ear: "goldenFlop", tail: "plume", fluffy: true },
   shiba: { label: "しばいぬ", kind: "quad", base: "#EDB173", line: "#D29455", belly: "#FFF6EA", inner: "#F8D9C4", ear: "shiba", tail: "curlBack", pattern: "urajiro" },
-  corgi: { label: "コーギー", kind: "quad", base: "#F0B070", line: "#D99556", belly: "#FFF7EE", inner: "#F8D3C6", ear: "corgi", tail: "stub", pattern: "blaze", shortLegs: true },
+  corgi: { label: "コーギー", kind: "quad", base: "#F0B070", line: "#D99556", belly: "#FFF7EE", inner: "#F8D3C6", ear: "corgi", tail: "corgiFluffy", pattern: "blaze", shortLegs: true, snout: true },
   dog: { label: "いぬ", kind: "quad", base: "#EFD3AC", line: "#DBB782", belly: "#FBF1DF", ear: "flop", tail: "thinCurl" },
   scottishWhite: { label: "スコティッシュフォールド（白）", kind: "quad", base: "#FBF8F3", line: "#DCD4C8", belly: "#FFFFFF", ear: "fold", tail: "catFluffy", whiskers: true },
   scottishGray: { label: "スコティッシュフォールド（グレー）", kind: "quad", base: "#C9CDD2", line: "#A8AEB5", belly: "#ECEEF0", ear: "fold", tail: "catFluffy", whiskers: true, pattern: "tabby", patternColor: "#A8AEB5" },
@@ -53,8 +55,8 @@ export const BODY_SPECS: Record<string, BodySpec> = {
   scottishBrown: { label: "スコティッシュフォールド（茶）", kind: "quad", base: "#C9A27A", line: "#A88158", belly: "#F1E2CF", ear: "fold", tail: "catFluffy", whiskers: true, pattern: "tabby", patternColor: "#9C7550" },
   blackCat: { label: "くろねこ", kind: "quad", base: "#3B3638", line: "#2A2628", belly: "#4A4447", inner: "#E9A8B6", ear: "pointy", tail: "cat", whiskers: true, eye: "#E9B949", ink: "#F3E7D9", collar: "#6E8F73" },
   rabbit: { label: "うさぎ", kind: "quad", base: "#FBEFF2", line: "#EDCAD4", belly: "#FFFFFF", inner: "#F6BFCE", ear: "long", tail: "puff" },
-  panda: { label: "ぱんだ", kind: "quad", base: "#FFFDF9", line: "#E3DBD0", belly: "#FFFFFF", ear: "round", tail: "puff", pattern: "panda", patternColor: "#5E5853", fluffy: true, round: true },
-  bear: { label: "こぐまろ", kind: "quad", base: "#E2C29A", line: "#C9A57A", belly: "#F6E6CF", inner: "#F1D9B8", ear: "round", tail: "puff", pattern: "scarf", patternColor: "#5F735D" },
+  panda: { label: "ぱんだ", kind: "quad", base: "#FFFDF9", line: "#E3DBD0", belly: "#FFFFFF", ear: "round", tail: "puff", pattern: "panda", patternColor: "#5E5853", fluffy: true, round: true, snout: true },
+  bear: { label: "くま", kind: "quad", base: "#C99B70", line: "#A97C53", belly: "#F4E4CC", inner: "#F4E4CC", ear: "round", tail: "puff", pattern: "scarf", patternColor: "#5F735D", snout: true, round: true },
   bird: { label: "とり", kind: "bird" },
   penguin: { label: "ぺんぎん", kind: "penguin" },
   dolphin: { label: "イルカ", kind: "dolphin" },
@@ -215,6 +217,15 @@ function Tail({ s }: { s: Quad }) {
       return <g className="bc-tail" style={{ transformOrigin: "70px 118px" }}><circle cx="71" cy="117" r="5.5" fill={s.belly} stroke={s.line} strokeWidth="1.2" /></g>;
     case "spikes":
       return null;
+    case "corgiFluffy":
+      // 第144便: ふさふさで、先が白いしっぽ（上に向かってふわっと）
+      return (
+        <g className="bc-tail" style={{ transformOrigin: "64px 114px" }}>
+          <path d="M62 115 Q82 116 86 100 Q88 90 81 89" stroke={s.base} strokeWidth="13" fill="none" strokeLinecap="round" />
+          <path d="M85.5 98 Q87.5 91 81.5 89.5" stroke="#FFF7EE" strokeWidth="10" fill="none" strokeLinecap="round" />
+          <path d="M66 111 Q78 110 82 102" stroke={s.line} strokeWidth="1" fill="none" strokeLinecap="round" opacity="0.5" />
+        </g>
+      );
     case "otter":
       return <g className="bc-tail" style={{ transformOrigin: "62px 118px" }}><path d="M60 119 Q80 122 88 110 Q90 106 86 106 Q80 114 62 113 Z" fill={s.line} /></g>;
   }
@@ -292,9 +303,10 @@ function Quadruped({ s, mood }: { s: Quad; mood: BodyMood }) {
             <ellipse cx="60.5" cy="61" rx="6.2" ry="7.6" fill={pc} transform="rotate(-32 60.5 61)" />
           </>
         )}
-        <ellipse cx="50" cy="69" rx={s.ear === "goldenFlop" ? 11 : 8.5} ry={s.ear === "goldenFlop" ? 8.5 : 6.5} fill={s.belly} />
+        {/* 第144便: ぬいぐるみのような口元（ふっくら・少し前に出た形） */}
+        <ellipse cx="50" cy={s.snout ? 70 : 69} rx={s.snout ? 12 : s.ear === "goldenFlop" ? 11 : 8.5} ry={s.snout ? 9 : s.ear === "goldenFlop" ? 8.5 : 6.5} fill={s.belly} stroke={s.snout ? s.line : "none"} strokeWidth={s.snout ? 0.8 : 0} strokeOpacity="0.5" />
         <Eyes mood={mood} color={s.pattern === "panda" ? INK : s.eye} ink={s.ink} />
-        <ellipse cx="50" cy="66.3" rx={s.whiskers ? 2.4 : 3} ry={s.whiskers ? 1.8 : 2.2} fill={s.whiskers ? "#E58FA3" : INK} />
+        <ellipse cx="50" cy="66.3" rx={s.whiskers ? 2.4 : s.snout ? 3.6 : 3} ry={s.whiskers ? 1.8 : s.snout ? 2.6 : 2.2} fill={s.whiskers ? "#E58FA3" : INK} />
         <Mouth mood={mood} ink={s.ink} />
         {s.whiskers && <path d="M20 62 L28 63 M20 68 L28 67 M80 62 L72 63 M80 68 L72 67" stroke={s.line} strokeWidth="1.2" strokeLinecap="round" />}
         <Cheeks />
