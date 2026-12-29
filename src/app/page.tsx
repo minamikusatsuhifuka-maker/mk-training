@@ -54,6 +54,7 @@ import { MonthlySloganSection } from "@/components/MonthlySloganSection";
 import { MonthOpeningShow } from "@/components/MonthOpeningShow";
 import { WeatherStrip } from "@/components/WeatherStrip";
 import { HomeIdentity } from "@/components/home/HomeIdentity";
+import { SecretaryNote } from "@/components/home/SecretaryNote";
 import { HomeHeader } from "@/components/home/HomeHeader";
 import { HomeCategoryTiles } from "@/components/home/HomeCategoryTiles";
 import { CollapsedSection, TodaySummary } from "@/components/home/TodaySummary";
@@ -1151,7 +1152,7 @@ export default function PortalHome() {
       </div>
       {/* 第123便: 部屋の右に「今日やること・予定・締切 → 🔎 探す → 9つのカテゴリー」（押すと、そのカテゴリーの既存の機能が開く） */}
       <MascotStage
-        side={<TodaySummary>{todayNode}</TodaySummary>}
+        side={<><SecretaryNote /><TodaySummary>{todayNode}</TodaySummary></>}
         below={
           <>
             <HomeLauncher only="search" />

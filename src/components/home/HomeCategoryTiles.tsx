@@ -36,7 +36,7 @@ export function HomeCategoryTiles({ extras = {}, embedded = false }: { extras?: 
             type="button"
             onClick={() => setOpen((v) => (v === c.id ? "" : c.id))}
             aria-expanded={open === c.id}
-            className={`group relative flex min-h-[92px] flex-col items-center justify-center gap-1 rounded-2xl border bg-white px-1.5 py-2 text-center shadow-sm lg:min-h-[68px] lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 lg:text-left transition active:scale-[0.98] ${
+            className={`group relative flex min-h-[92px] flex-col items-center justify-center gap-1 rounded-2xl border bg-white px-1.5 py-2 text-center shadow-sm lg:min-h-[60px] lg:py-1.5 lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 lg:text-left transition active:scale-[0.98] ${
               open === c.id ? "border-[#789480] ring-2 ring-[#789480]" : "border-[#E3DED6] hover:border-[#789480] hover:shadow"
             }`}
           >

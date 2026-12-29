@@ -13,6 +13,8 @@
 
 // 完全一致で管理者のみ書き込み可
 const ADMIN_ONLY_KEYS = new Set<string>([
+  // 第130便: 💬 院長への相談・確認（院長・河村だけ）
+  "director_inbox",
   // 第127便: 🤝 プロジェクト（読み書きは /api/projects だけ。参加者ごとの権限はサーバーで判定）
   "partner_projects",
   // 第126便: メンバーの区分（職種・勤務形態・拠点・アカウントのない人の在籍）。院長・河村だけ
@@ -117,6 +119,8 @@ const ADMIN_ONLY_CONTENT_KEYS = new Set<string>([
 // ログイン済みなら誰でも読める既定の扱い（読み取りは全キー一律）に置くと秘匿が崩れるため。
 // 読み書きは lib/menu-access-server.ts（service-role）と、それを使う管理者専用APIだけ。
 const SERVER_ONLY_KEYS = new Set<string>([
+  // 第130便: 読み書きは /api/admin/director-inbox だけ
+  "director_inbox",
   // 第127便: 🤝 プロジェクト（外部メンバーも参加するため、スタッフ用の読み取り口からは読ませない）
   "partner_projects",
   // 第126便: 読み書きは /api/admin/staff-registry と名簿API（サーバー）だけ（在籍・育休などを含むため）
