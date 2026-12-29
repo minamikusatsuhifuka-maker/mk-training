@@ -292,7 +292,7 @@ type TabKey =
   | "features";
 
 // 「💛 気づきシェア」(hiyari=既存のヒヤリハット/良いこと複合) と
-// 「💡 日々の気づき」(kizuki=指示書104・記名投稿) は別機能。混同注意。
+// 「🍀 日々の気づき」(kizuki=指示書104・記名投稿) は別機能。混同注意。
 const TABS: { key: TabKey; label: string }[] = [
   { key: "news", label: "📢 お知らせ" },
   { key: "archive", label: "🗄️ アーカイブ" },
@@ -300,7 +300,7 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: "contrib", label: "📊 共有ログ・貢献" },
   { key: "hiyari", label: "💛 気づきシェア" },
   { key: "hiyariReport", label: "🚨 ヒヤリハット報告" },
-  { key: "kizuki", label: "💡 日々の気づき" },
+  { key: "kizuki", label: "🍀 日々の気づき" },
   { key: "manualDraft", label: "✍️ マニュアル下書き" },
   { key: "chorei", label: "🌅 朝礼サポート" },
   { key: "benkyokai", label: "📖 勉強会アーカイブ" },
@@ -3790,7 +3790,7 @@ export default function AdminPortalPage() {
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <p className="text-sm text-gray-600">
-              「💡 日々の気づき」（/kizuki）の投稿一覧です（投稿・編集はスタッフ画面から）。
+              「🍀 日々の気づき」（/kizuki）の投稿一覧です（投稿・編集はスタッフ画面から）。
               削除は非表示化で、ここからいつでも復元できます。
             </p>
             <BulkSelectAllButton

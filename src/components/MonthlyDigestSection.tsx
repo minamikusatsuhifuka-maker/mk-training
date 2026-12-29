@@ -116,7 +116,7 @@ export function MonthlyDigestSection() {
           {/* 全体の件数のみ。誰が何件かは出さない */}
           <div className="flex items-center gap-3 mt-2 flex-wrap text-xs text-gray-700">
             {counts.thankyou > 0 && <span>♥ ありがとう {counts.thankyou}件</span>}
-            {counts.kizuki > 0 && <span>💡 気づき {counts.kizuki}件</span>}
+            {counts.kizuki > 0 && <span>🍀 気づき {counts.kizuki}件</span>}
             {counts.good > 0 && <span>💛 良いこと {counts.good}件</span>}
           </div>
         </div>
@@ -128,7 +128,7 @@ export function MonthlyDigestSection() {
           whoPrefix="→ "
         />
         <ExcerptList
-          title="💡 日々の気づきから"
+          title="🍀 日々の気づきから"
           accent="text-teal-700"
           items={digest.kizuki}
           whoPrefix="— "

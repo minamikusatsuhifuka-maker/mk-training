@@ -89,7 +89,7 @@ const outputTabs: { id: OutputType; label: string; icon: string }[] = [
   { id: "beginner", label: "初心者脱却", icon: "📚" },
   { id: "expert", label: "エキスパート", icon: "⭐" },
   { id: "manual", label: "マニュアル", icon: "📖" },
-  { id: "mindset", label: "マインド", icon: "💡" },
+  { id: "mindset", label: "マインド", icon: "🌟" },
 ];
 
 function getRoleName(role: Role | null, customRole: string): string {
@@ -613,7 +613,7 @@ export default function GrowthBuilderPage() {
               done: generateProgress >= 4,
             },
             { label: "📖 マニュアル（手順書）", done: generateProgress >= 5 },
-            { label: "💡 マインドセット", done: generateProgress >= 6 },
+            { label: "🌟 マインドセット", done: generateProgress >= 6 },
           ].map((item, i) => (
             <div
               key={i}

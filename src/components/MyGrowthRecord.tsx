@@ -651,7 +651,7 @@ export function MyGrowthRecord() {
               onClick={() => shareToKizuki("")}
               className="mt-2 w-full rounded-lg border border-teal-300 bg-white px-3 py-2 text-xs font-medium text-teal-800 hover:bg-teal-50 min-h-[40px]"
             >
-              💡 「3. 分かち合う」— 日々の気づきに書く
+              🍀 「3. 分かち合う」— 日々の気づきに書く
             </button>
           </div>
           {editing === "new" ? (

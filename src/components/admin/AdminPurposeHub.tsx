@@ -87,7 +87,7 @@ export function AdminPurposeHub({ cards }: { cards: PurposeCard[] }) {
 export const ADMIN_PURPOSE_CARDS: PurposeCard[] = [
   { icon: "👥", title: "スタッフ管理", desc: "名簿・ポートフォリオ・アカウント・招待", share: "admin", links: [
     { label: "👥 スタッフ管理", href: "/admin/staff-members" },
-    { label: "👤 アカウント招待", href: "/admin/staff-accounts" },
+    { label: "🔐 アカウント招待", href: "/admin/staff-accounts" },
     { label: "📇 連絡先の一覧", href: "/staff-contacts" },
   ] },
   { icon: "🔑", title: "担当・役割管理", desc: "誰が何を担当するか（スタッフの「みんなの担当・役割」に出る）と、見る・直す権限", share: "staff", links: [
@@ -113,7 +113,7 @@ export const ADMIN_PURPOSE_CARDS: PurposeCard[] = [
   { icon: "📚", title: "知識・資料管理", desc: "院内知識・理念の背景・研修の中身", share: "staff", links: [
     { label: "🏛️ 組織知識ベース", href: "/admin/knowledge-system" },
     { label: "📚 疾患・薬剤・クイズ", href: "/admin/diseases" },
-    { label: "✨ 美容・カウンセリング", href: "/admin/counseling" },
+    { label: "💬 美容・カウンセリング", href: "/admin/counseling" },
   ] },
   { icon: "🏥", title: "経営・運営", desc: "関係先の名簿・四象限マトリクス・振り返り", share: "admin", links: [
     { label: "📇 関係先の名簿", href: "/admin/gifts" },

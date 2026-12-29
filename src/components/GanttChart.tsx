@@ -134,7 +134,7 @@ const DETAIL_FIELDS: {
 }[] = [
   { key: "purpose", label: "🎯 目的", placeholder: "この目標で何を目指すか" },
   { key: "background", label: "📖 背景", placeholder: "なぜ今この目標なのか" },
-  { key: "significance", label: "💡 意義", placeholder: "達成でクリニック・患者様にどんな価値があるか" },
+  { key: "significance", label: "✨ 意義", placeholder: "達成でクリニック・患者様にどんな価値があるか" },
   {
     key: "achievedState",
     label: "🌟 達成イメージ",

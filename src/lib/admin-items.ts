@@ -204,7 +204,7 @@ export const ADMIN_ITEMS: readonly AdminItem[] = [
     delegable: true,
     reason: "画面の見た目（フォントの種類と文字の大きさ）の既定。一人ひとりの選択は含まない（本人だけが変えられる）",
   },
-  { key: "staff-accounts", label: "👤 アカウント招待", href: "/admin/staff-accounts", delegable: false, reason: "アカウント・招待コード・仮パスワード（権限・アカウント）" },
+  { key: "staff-accounts", label: "🔐 アカウント招待", href: "/admin/staff-accounts", delegable: false, reason: "アカウント・招待コード・仮パスワード（権限・アカウント）" },
   {
     key: "profile-fields",
     label: "🪪 プロフィール項目管理",

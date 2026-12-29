@@ -5,7 +5,7 @@
 // ここが「スタッフ情報の入口」。名簿（タスクの担当者候補と、ポートフォリオへの入口）に加えて、
 // それぞれの情報を**どこで直すか**をこの画面から1タップでたどれるようにする。
 // - 氏名（名簿）     : この画面で追加・変更（変更はタスクの担当名も付け替えて、記録との関連を保つ）
-// - 在籍（退職）     : 👤 アカウント招待の「無効化」（既存の仕組み。この画面は状態を表示して誘導する）
+// - 在籍（退職）     : 🔐 アカウント招待の「無効化」（既存の仕組み。この画面は状態を表示して誘導する）
 // - 入職日・連絡先   : 📇 スタッフ連絡先（既存の管理画面）
 // - 職種             : 本人のプロフィール（本人が決める情報なので、管理者は書き換えない）
 // 実在スタッフの情報をこの画面が推測して作ることはない（出すのは登録済みの情報だけ）。
@@ -232,9 +232,9 @@ function StaffMembersAdminPage() {
   }, [realAdmin]);
   const accountsLink = (cls: string) =>
     realAdmin ? (
-      <Link href="/admin/staff-accounts" className={cls}>👤 アカウント招待</Link>
+      <Link href="/admin/staff-accounts" className={cls}>🔐 アカウント招待</Link>
     ) : (
-      <span className="text-slate-600">👤 アカウント招待（院長が行います）</span>
+      <span className="text-slate-600">🔐 アカウント招待（院長が行います）</span>
     );
   const unregistered = extra.unregisteredAccounts ?? [];
 
@@ -295,7 +295,7 @@ function StaffMembersAdminPage() {
           </ol>
           <p className="text-[11px] text-slate-600">
             アカウントより先に名前だけ載せたいときは、下の入力欄に氏名を入れて「追加」。
-            氏名の直しは行の「✏️ 変更」（過去のタスク担当名も自動で付け替え）。ログイン停止（退職）は 👤 アカウント招待で。
+            氏名の直しは行の「✏️ 変更」（過去のタスク担当名も自動で付け替え）。ログイン停止（退職）は 🔐 アカウント招待で。
           </p>
         </div>
       )}
@@ -567,7 +567,7 @@ function RosterName({
         </span>
       )}
       {isAdmin && view?.account === "disabled" && (
-        <span className="rounded bg-slate-100 border border-slate-300 px-1.5 py-0.5 text-[10px] text-slate-600" title="ログインできない状態です（在籍区分とは別）。戻すときは 👤 アカウント招待から">
+        <span className="rounded bg-slate-100 border border-slate-300 px-1.5 py-0.5 text-[10px] text-slate-600" title="ログインできない状態です（在籍区分とは別）。戻すときは 🔐 アカウント招待から">
           🔒 ログイン停止中
         </span>
       )}

@@ -22,7 +22,7 @@ const LEVEL_OPTIONS: { value: ExpertLevel; label: string }[] = [
 const CATEGORY_OPTIONS: { value: ExpertCategory; label: string }[] = [
   { value: "knowledge", label: "📖 知識" },
   { value: "skill", label: "⚡ スキル" },
-  { value: "mindset", label: "💡 マインド" },
+  { value: "mindset", label: "🌟 マインド" },
   { value: "action", label: "✅ 行動" },
 ];
 

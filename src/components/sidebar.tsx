@@ -1,5 +1,6 @@
 "use client";
 
+import { IdeaButton } from "@/components/ideas/IdeaButton";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PORTAL_CATEGORIES } from "@/lib/portal-categories";
@@ -250,6 +251,8 @@ export function Sidebar() {
         <Link href="/guide" className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-[#38443E] hover:bg-[#F3F1EC]">
           <span aria-hidden="true">❓</span>使い方・ヘルプ
         </Link>
+        {/* 第133便: 💡 改善提案（PCはここから。右下の丸いボタンはスマホ・タブレットだけ） */}
+        <IdeaButton variant="menu" />
       </div>
       <Separator />
       <div className="px-3 py-2">

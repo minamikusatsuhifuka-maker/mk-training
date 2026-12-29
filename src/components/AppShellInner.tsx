@@ -10,6 +10,7 @@
 // この階層を dynamic import に切り出すことで、/login と /reset-password では
 // このチャンク自体が要求されない。
 
+import { IdeaButton } from "@/components/ideas/IdeaButton";
 import { hideHubChildren } from "@/lib/staff-hubs";
 import { StaffHubBar } from "@/components/StaffHubBar";
 import { PaperPlaneLayer } from "@/components/PaperPlane";
@@ -111,6 +112,8 @@ export default function AppShellInner({
 
         {/* 第78便: PCの右上のベルは左のメニューの「お知らせ」に統合（上の空白をなくした）。スマホは上の帯に 🔔 */}
         <main className="flex-1 min-w-0 overflow-y-auto p-3 md:p-6">
+          {/* 第133便: どの画面からでも 💡 改善提案 */}
+          <IdeaButton />
           {/* 切り替え中は中身を隠して（消さずに残す）スケルトンを出す。新しい画面になったら戻る */}
           {navPending && <RouteSkeleton />}
           <div style={{ display: navPending ? "none" : "contents" }}>

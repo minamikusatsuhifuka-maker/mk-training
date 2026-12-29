@@ -2,7 +2,7 @@
 
 // 276 §4: 1on1ノート・可能性ノートの1on1タブに出す「🧭 欲求を見る」（院長が見ているときだけ）。
 // 院長かどうかはサーバーに1回だけ聞く（/api/admin/needs-overview?probe=1・院長以外は 404＝出さない）。
-// 押すと「🧭 欲求の一覧」の一人ずつの詳しい画面を開く。
+// 押すと「💗 欲求の一覧」の一人ずつの詳しい画面を開く。
 
 import { useEffect, useState } from "react";
 import Link from "next/link";

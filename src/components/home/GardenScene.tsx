@@ -113,20 +113,26 @@ export function GardenScene({
     phase === "night" ? "#2B3752" : phase === "evening" ? "#E7B9A0" : phase === "morning" ? "#F5E6DA" : sky === "cloudy" || sky === "rain" || sky === "snow" ? "#DCDFE2" : look.sky;
   const moonD = moonPath(moonAge(new Date()), 340, 52, 11);
   const horizon = phase === "night" ? "#3B4866" : phase === "evening" ? "#F0CDA8" : phase === "morning" ? "#F7D9BE" : skyFill;
-  const grassW = Math.min(400, 120 + (L - 1) * 40); // 芝生の幅（まん中から広がる）
-  const gx = (400 - grassW) / 2;
+  // 第132便: レベル1から、芝生は画面いっぱい（安全で居心地のよいお庭を最初から）。レベルで植物・インテリアが増える
+  const grassW = 400;
+  const gx = 0;
+  const winterish = season === "winter" || season === "xmas" || season === "newyear";
   const flowerColors =
     season === "summer"
       ? ["#F3C64B", "#F3C64B", "#F2A65A"]
       : season === "autumn" || season === "halloween"
         ? ["#E0A26A", "#C97B5A", "#E8C36A"]
         : ["#E6B7C1", "#F3D98B", "#C9B6E4", "#F2C6A8"];
-  const flowers = snowy || season === "winter" || season === "xmas"
+  // 第132便: 花壇は左右にレベル1から（冬は寒さに強い白・赤の花＝山茶花・パンジーの色）。雪の日はお休み
+  const bedColors = winterish ? ["#F6F1EA", "#D9707A", "#F3E3A2"] : flowerColors;
+  const flowers = snowy
     ? []
-    : Array.from({ length: Math.min(14, (L - 1) * 2) }, (_, i) => {
-        const x = gx + 10 + ((i * 53) % Math.max(20, grassW - 20));
-        const y = 168 + ((i * 7) % 14);
-        return { x, y, c: flowerColors[i % flowerColors.length] };
+    : Array.from({ length: Math.min(22, 6 + (L - 1) * 2) }, (_, i) => {
+        const left = i % 2 === 0;
+        const k = Math.floor(i / 2);
+        const x = left ? 14 + ((k * 13) % 70) : 316 + ((k * 13) % 70);
+        const y = 168 + ((k * 5) % 12);
+        return { x, y, c: bedColors[i % bedColors.length] };
       });
   const trees = [
     { x: 40, need: 3 },
@@ -192,6 +198,15 @@ export function GardenScene({
             />
           </g>
         )}
+        {/* 第132便: 遠くの丘（レベル1から・空ばかりにならないように） */}
+        <path d="M0 152 Q60 122 130 142 Q200 116 270 140 Q330 122 400 142 L400 162 L0 162 Z" fill={snowy ? "#EEF1F3" : winterish ? "#D9E2D4" : "#D3E4C9"} opacity="0.9" />
+        {sky === "clear" && (phase === "day" || phase === "morning") && (
+          <g fill="#FFFFFF" opacity="0.75">
+            <ellipse cx="80" cy="40" rx="22" ry="7" />
+            <ellipse cx="96" cy="36" rx="14" ry="6" />
+            <ellipse cx="250" cy="20" rx="26" ry="8" />
+          </g>
+        )}
         {/* 地面と芝生 */}
         <rect x="0" y="160" width="400" height="30" fill={look.ground} />
         <rect
@@ -250,6 +265,69 @@ export function GardenScene({
             )}
           </g>
         ))}
+        {/* 第132便: うしろの低い木の柵（レベル1から・お庭の安心） */}
+        <g>
+          <rect x="0" y="146" width="400" height="3" rx="1" fill="#D8C2A2" />
+          <rect x="0" y="153" width="400" height="3" rx="1" fill="#D8C2A2" />
+          {Array.from({ length: 21 }, (_, i) => (
+            <path key={`fe${i}`} d={`M${i * 20 + 4} 160 L${i * 20 + 4} 143 L${i * 20 + 7} 139.5 L${i * 20 + 10} 143 L${i * 20 + 10} 160 Z`} fill="#EBDCC5" stroke="#D2BC9B" strokeWidth="0.8" />
+          ))}
+        </g>
+        {/* 花壇のふち（左右） */}
+        <rect x="6" y="164" width="88" height="20" rx="7" fill="#C9A887" opacity="0.55" />
+        <rect x="306" y="164" width="88" height="20" rx="7" fill="#C9A887" opacity="0.55" />
+        {/* 飛び石の小道 */}
+        {[150, 172, 194, 216, 238].map((x, i) => (
+          <ellipse key={`st${i}`} cx={x} cy={i % 2 ? 182 : 179} rx="8" ry="3.4" fill="#E6E0D4" stroke="#D6CEBF" strokeWidth="0.6" />
+        ))}
+        {/* 休憩場所：ベンチと、チワワのクッション・お水（レベル1から） */}
+        <g>
+          {/* 日よけのパラソル */}
+          <rect x="278.5" y="128" width="1.6" height="36" fill="#9C8A78" />
+          <path d="M258 134 Q279 116 300 134 Z" fill={winterish ? "#C9B6A3" : "#E7B7B0"} />
+          <path d="M258 134 Q268.5 130 279 134 Q289.5 130 300 134" fill="none" stroke="#FFFFFF" strokeWidth="0.8" opacity="0.7" />
+          <rect x="262" y="160" width="34" height="4" rx="1.5" fill="#B48A66" />
+          <rect x="262" y="154" width="34" height="3" rx="1.5" fill="#C49A74" />
+          <rect x="265" y="164" width="3" height="9" fill="#9C7656" />
+          <rect x="290" y="164" width="3" height="9" fill="#9C7656" />
+          <ellipse cx="116" cy="176" rx="15" ry="5" fill="#E9C6C9" />
+          <ellipse cx="116" cy="174.5" rx="11" ry="3.2" fill="#F4DADC" />
+          <ellipse cx="138" cy="178" rx="4.5" ry="2" fill="#A9C3DC" stroke="#8EA8C2" strokeWidth="0.6" />
+        </g>
+        {/* レベル2〜：丸い植え込み */}
+        {L >= 2 &&
+          [{ x: 100, y: 160 }, { x: 300, y: 160 }].map((b, i) => (
+            <g key={`bu${i}`}>
+              <ellipse cx={b.x} cy={b.y} rx="12" ry="8" fill={winterish ? "#7F9C82" : look.leaf} opacity="0.95" />
+              <ellipse cx={b.x - 6} cy={b.y + 2} rx="7" ry="5" fill={winterish ? "#8DAA8F" : look.leaf} opacity="0.8" />
+            </g>
+          ))}
+        {/* レベル4〜：巣箱 */}
+        {L >= 4 && (
+          <g>
+            <rect x="198" y="128" width="2.4" height="18" fill="#A88C77" />
+            <rect x="193" y="120" width="12" height="10" rx="1.5" fill="#E9D3B2" stroke="#C9AE88" strokeWidth="0.7" />
+            <polygon points="191.5,121 199,114 206.5,121" fill="#B98E83" />
+            <circle cx="199" cy="125" r="1.6" fill="#6B5A4A" />
+          </g>
+        )}
+        {/* レベル6〜：お花のアーチ */}
+        {L >= 6 && !snowy && (
+          <g>
+            <path d="M176 160 L176 140 Q194 120 212 140 L212 160" fill="none" stroke="#C9AE88" strokeWidth="2.2" />
+            {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+              <circle key={`ar${i}`} cx={176 + i * 6} cy={140 - Math.sin((i / 6) * Math.PI) * 18} r="2.4" fill={bedColors[i % bedColors.length]} />
+            ))}
+          </g>
+        )}
+        {/* レベル8〜：庭のランタン */}
+        {L >= 8 &&
+          [60, 340].map((x) => (
+            <g key={`la${x}`}>
+              <rect x={x - 1} y="168" width="2" height="12" fill="#8E8A80" />
+              <rect x={x - 3.5} y="162" width="7" height="7" rx="1.5" fill="#F6E3A6" stroke="#C9B37A" strokeWidth="0.6" />
+            </g>
+          ))}
         {/* 花（春・夏・秋） */}
         {flowers.map((f, i) => (
           <g key={`f${i}`}>

@@ -533,7 +533,7 @@ export default function KnowledgePage() {
                     onToggle={toggleProgress}
                   />
                   <SkillSection
-                    title="💡 マインドセット"
+                    title="🌟 マインドセット"
                     items={lvl.mindset}
                     progress={progress}
                     onToggle={toggleProgress}

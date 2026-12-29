@@ -23,7 +23,7 @@ export const OTHER_GROUP_LABEL = "その他";
 export const TOP_MENU_KEY = "dashboard";
 /** 第36便: ダッシュボードのすぐ下に固定で置く「⚙ 設定のまとめ」（グループに入れない） */
 export const SETUP_MENU_KEY = "setup";
-/** 276: 🧭 欲求の一覧（院長だけ） */
+/** 276: 💗 欲求の一覧（院長だけ） */
 export const NEEDS_OVERVIEW_MENU_KEY = "x:needs-overview";
 
 /**
@@ -46,7 +46,7 @@ export const EXTRA_MENU_ITEMS: readonly { key: string; label: string; href: stri
   // 院長・管理者と、人材育成研修の受講者に指定された人（判定は /api/admin/people-training/guide）
   { key: "x:needs-guide", label: "📘 欲求別成長支援ガイド", href: "/admin/people-training/guide" },
   // 276: 院長だけ（委任できない・ADMIN_ITEMS に入れない＝委任の一覧に出ない）。判定は /admin/needs-overview と /api/admin/needs-overview
-  { key: NEEDS_OVERVIEW_MENU_KEY, label: "🧭 欲求の一覧", href: "/admin/needs-overview" },
+  { key: NEEDS_OVERVIEW_MENU_KEY, label: "💗 欲求の一覧", href: "/admin/needs-overview" },
 ];
 
 /** 276: 院長だけに出す左のメニュー（ほかの管理者・委任された幹部には、メニューにもサイドバー構成の画面にも出さない） */

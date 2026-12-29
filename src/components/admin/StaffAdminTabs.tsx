@@ -11,7 +11,7 @@ export const STAFF_HUB_TABS = [
   { href: "/staff-contacts", label: "📇 連絡先" },
   { href: "/staff-growth", label: "📄 ポートフォリオ" },
   { href: "/admin/staff-accounts", label: "🔐 アカウント" },
-  { href: "/admin/profile-fields", label: "⚙️ 項目の設定" },
+  { href: "/admin/profile-fields", label: "🪪 項目の設定" },
 ] as const;
 
 // 第98便: 担当・役割まわり（みんなの担当・役割／任せる機能と育成の担当／スタッフの画面での見え方）も同じ形のタブに
@@ -27,7 +27,7 @@ export const ROLES_HUB_TABS = [
 export const ONE_ON_ONE_HUB_TABS = [
   { href: "/admin/one-on-one-slots", label: "🗓 1on1の日程" },
   { href: "/admin/presurvey-answers", label: "📝 事前アンケートの回答" },
-  { href: "/admin/presurvey", label: "✏️ 事前アンケートの質問" },
+  { href: "/admin/presurvey", label: "📝 事前アンケートの質問" },
 ] as const;
 export const GROWTH_HUB_TABS = [
   { href: "/admin/michishirube", label: "🧭 成長の道しるべ" },

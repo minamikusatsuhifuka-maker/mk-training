@@ -82,7 +82,7 @@ export function NeedsDirectorViewCard() {
           <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] text-rose-800">院長だけ</span>
         </p>
         <p className="text-xs leading-relaxed text-gray-600">
-          ONにすると同時に、①公開設定の画面の説明文が下の文に変わり、②スタッフ全員にお知らせが出て、③「🧭 欲求の一覧」で非公開の人を含む全員の5つ・15項目と原本が見えるようになります。
+          ONにすると同時に、①公開設定の画面の説明文が下の文に変わり、②スタッフ全員にお知らせが出て、③「💗 欲求の一覧」で非公開の人を含む全員の5つ・15項目と原本が見えるようになります。
           「注力」「現況」はアプリに出しません（原本で確かめます）。スタッフ同士の見え方は変わりません。OFFに戻すと3つとも元に戻ります。
         </p>
         <p className="text-[11px] text-gray-500">

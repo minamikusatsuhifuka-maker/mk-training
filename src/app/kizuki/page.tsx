@@ -1,6 +1,6 @@
 "use client";
 
-// 💡 日々の気づき投稿（指示書104・機能ID kizuki・B案=新設）
+// 🍀 日々の気づき投稿（指示書104・機能ID kizuki・B案=新設）
 // - 評価やランキングの場ではなく「評価しない・ただ受け取る」分かち合いの場。
 //   個人別の投稿件数・ランキング・並び替えは実装しない（指示書の禁止事項）。
 // - データは content_store kizuki_posts（lib/kizuki.ts）。記名式・論理削除。
@@ -236,7 +236,7 @@ function KizukiPageBody() {
             disabled={!myId || !draft.trim() || submitting}
             className="text-sm px-4 py-2 bg-teal-600 text-white rounded-full hover:bg-teal-700 disabled:opacity-50 min-h-[40px]"
           >
-            {submitting ? "投稿中…" : "💡 投稿する"}
+            {submitting ? "投稿中…" : "🍀 投稿する"}
           </button>
         </div>
       </div>
@@ -352,7 +352,7 @@ export default function KizukiPage() {
   return (
     <div className="p-4 md:p-8 max-w-3xl mx-auto space-y-6">
       <NavPageHeader navKey="/kizuki"
-        title="💡 日々の気づき"
+        title="🍀 日々の気づき"
         description="小さな「あれ?」を言葉にする場"
       />
       <FeatureGate feature="kizuki">

@@ -1,6 +1,6 @@
 "use client";
 
-// 🧭 欲求の一覧（指示書276）— 院長だけの画面（判定はサーバー：/admin/needs-overview と /api/admin/needs-overview）
+// 💗 欲求の一覧（指示書276）— 院長だけの画面（判定はサーバー：/admin/needs-overview と /api/admin/needs-overview）
 // ・一覧（5つ⇔15項目・並べ替え・職種と今いる段で絞り込み・高い欲求/低い欲求の印）
 // ・一人ずつの詳しい画面（?user=）・15項目をスタッフどうしで比べる（最大6列）・チーム全体の傾向
 // ・読むだけ。書き出し・一括ダウンロードは作らない。選んだ組み合わせは院長の端末の中（localStorage）だけ
@@ -200,7 +200,7 @@ export function NeedsOverview() {
   return (
     <div className="space-y-3" data-needs-overview>
       <div className="space-y-1">
-        <h1 className="text-lg font-bold text-gray-900">🧭 欲求の一覧</h1>
+        <h1 className="text-lg font-bold text-gray-900">💗 欲求の一覧</h1>
         <p className="text-[12px] leading-relaxed text-gray-600">
           院長だけが見られる画面です（委任はできません）。育成の面談や方針の相談で、5つの基本的欲求に配慮するために使います。
           {data.fullView ? (

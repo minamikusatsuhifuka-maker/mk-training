@@ -26,7 +26,7 @@ const LEVEL_BADGES: Record<ExpertLevel, { label: string; className: string }> = 
 const CATEGORY_ICONS: Record<ExpertCategory, { icon: string; label: string }> = {
   knowledge: { icon: "📖", label: "知識" },
   skill: { icon: "⚡", label: "スキル" },
-  mindset: { icon: "💡", label: "マインド" },
+  mindset: { icon: "🌟", label: "マインド" },
   action: { icon: "✅", label: "行動" },
 };
 

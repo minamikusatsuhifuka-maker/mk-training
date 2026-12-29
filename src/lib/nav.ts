@@ -123,7 +123,9 @@ export const MASTER_ITEMS: MasterItem[] = [
   { key: "/goals", href: "/goals", label: "🎯 クリニック目標", featureId: "page_goals", categoryId: "work" },
   { key: "/news-history", href: "/news-history", label: "📜 お知らせ履歴", featureId: "page_news_history", categoryId: "work" },
   // 日々の気づき投稿（指示書104）。フラグOFFの間はナビ非表示（featureId 連動・指示書103）
-  { key: "/kizuki", href: "/kizuki", label: "💡 日々の気づき", categoryId: "work", featureId: "kizuki" },
+  { key: "/ideas", href: "/ideas", label: "💡 改善提案", categoryId: "work" },
+  // 第133便: 💡 は「改善提案」にそろえる（日々の気づきは 🍀）
+  { key: "/kizuki", href: "/kizuki", label: "🍀 日々の気づき", categoryId: "work", featureId: "kizuki" },
   // サンクスカード全件一覧（指示書105・A案=既存 portal_thankyou を核に拡張）
   { key: "/thanks", href: "/thanks", label: "💌 みんなの紙飛行機", categoryId: "work", featureId: "thanks" },
   // ヒヤリハット報告（指示書106。既存「気づきシェア」portal_hiyari とは別機能・別キー hiyari_reports）

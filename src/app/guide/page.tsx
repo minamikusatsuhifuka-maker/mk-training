@@ -1,4 +1,5 @@
 // 第21便: ❓ 使い方ガイド（よくある質問）。質問が来る前に、ここで解決できるように
+import { ICON_MEANINGS } from "@/lib/icons";
 import Link from "next/link";
 // 第75便: ホームにあった「はじめての3ステップ」は、ここ（右上の ❓ ヘルプ）に移した
 import { FirstTimeGuide } from "@/components/home/FirstTimeGuide";
@@ -8,6 +9,25 @@ export const metadata = { title: "使い方ガイド" };
 type QA = { q: string; a: React.ReactNode };
 
 const SECTIONS: { title: string; items: QA[] }[] = [
+  // 第134便: アイコンの意味（全画面で同じ意味）
+  {
+    title: "🔣 アイコンの意味",
+    items: [
+      {
+        q: "画面のアイコン（記号）には、決まった意味がありますか？",
+        a: (
+          <>
+            あります。同じ記号は、どの画面でも同じ意味です。
+            {ICON_MEANINGS.map((m) => (
+              <span key={m.icon} className="block">
+                {m.icon} {m.label}：{m.note}
+              </span>
+            ))}
+          </>
+        ),
+      },
+    ],
+  },
   // 第123便: 端末・アプリのアイコン・共用端末・天気の地域
   {
     title: "📱 端末・アプリ",

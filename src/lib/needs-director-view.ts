@@ -3,7 +3,7 @@
 // 【約束を守る順番】スイッチを ON にした瞬間に、次の3つが同時に起きる（OFF に戻すと3つとも元に戻る）。
 //   1. 公開設定の画面の説明文が新しい文になる（directorViewOptions / directorViewProfileNote）
 //   2. スタッフ全員にお知らせが出る（確認するまで・ON にした回ごとに1回）
-//   3. 院長の「🧭 欲求の一覧」で、公開設定にかかわらず 5つ・15項目と原本が見える（needs-overview-server）
+//   3. 院長の「💗 欲求の一覧」で、公開設定にかかわらず 5つ・15項目と原本が見える（needs-overview-server）
 // 【変えないもの】スタッフ同士の見え方・メンバー紹介・可能性ノート（幹部が見る欲求の視点）・カルテは公開設定どおり。
 //   「注力」「現況」は ON でもアプリに出さない（原本で確かめる）。
 // 【保存】content_store のサーバー専用キー（content-store-policy の SERVER_ONLY_*）。書くのは院長だけ（/api/admin/needs-overview）。

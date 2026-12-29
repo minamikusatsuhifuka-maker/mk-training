@@ -35,7 +35,7 @@ const ALL_ITEMS: MenuItemLike[] = [
   ...ADMIN_ITEMS.filter((i) => !i.hidden && i.key !== TOP_MENU_KEY).map((i) => ({ key: i.key, label: i.label, href: i.href })),
   ...EXTRA_MENU_ITEMS,
 ];
-/** 276: 院長だけの項目（🧭 欲求の一覧）は、院長でない人の編集画面には出さない（院長かどうかはサーバーに聞く） */
+/** 276: 院長だけの項目（💗 欲求の一覧）は、院長でない人の編集画面には出さない（院長かどうかはサーバーに聞く） */
 const NON_DIRECTOR_ITEMS = ALL_ITEMS.filter((i) => !DIRECTOR_ONLY_MENU_KEYS.includes(i.key));
 async function itemsForViewer(): Promise<MenuItemLike[]> {
   try {

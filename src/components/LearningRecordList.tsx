@@ -174,7 +174,7 @@ export function LearningRecordList({
                         onClick={() => onShare(r, course?.name ?? "")}
                         className="px-3 py-2 bg-teal-600 text-white rounded-full text-xs hover:bg-teal-700 min-h-[40px]"
                       >
-                        💡 みんなに分かち合う
+                        🍀 みんなに分かち合う
                       </button>
                     )}
                     {onMoveToGoal && r.nextAction.trim() && (

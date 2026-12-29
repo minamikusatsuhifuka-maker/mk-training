@@ -16,7 +16,7 @@ export const PORTAL_CATEGORIES: { id: string; icon: string; name: string; desc: 
     name: "日常業務",
     desc: "予定・タスク",
     tone: "bg-[#EFF3EE] border-[#CCD8CA]",
-    entries: ["/calendar", "/tasks", "/doc-tasks", "/gantt", "/notices", "/news-history", "/messages", "/chorei", "/operations", "/reception", "/clerk", "/medical-fees", { soon: "休診時の段取り" }],
+    entries: ["/calendar", "/tasks", "/projects", "/doc-tasks", "/gantt", "/notices", "/news-history", "/messages", "/chorei", "/operations", "/reception", "/clerk", "/medical-fees", { soon: "休診時の段取り" }],
   },
   {
     id: "apps",
@@ -111,10 +111,10 @@ export const PORTAL_CATEGORIES: { id: string; icon: string; name: string; desc: 
     id: "plaza",
     icon: "💌",
     name: "みんなの広場",
-    desc: "紙飛行機・メンバー紹介",
+    desc: "紙飛行機・改善提案・メンバー紹介",
     tone: "bg-[#F6EEF0] border-[#E4CFD4]",
     // 第111便: ありがとうはホームの「✈️ 紙飛行機」に一本化（ありがとうカードの一覧は紙飛行機の画面から）
-    entries: ["/members", "/kizuki", "/events"],
+    entries: ["/ideas", "/members", "/kizuki", "/events"],
   },
   {
     id: "links",
