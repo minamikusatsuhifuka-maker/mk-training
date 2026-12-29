@@ -267,7 +267,9 @@ export function MascotStage({ side, below, todayWord }: { side?: React.ReactNode
     return out;
   }, [events, deadlines, mood, sleeping, today, todayWord?.text, todayWord?.author, bday, now, scene.sky, scene.season, scene.cold, care?.feedersToday, care?.pettersToday]);
 
-  const said = reaction || lines[lineIdx % lines.length] || MOOD_LINE.normal;
+  // 第139便: お庭にいるときは、おうちの中（暖炉・おうち）のひとことは出さない
+  const shown = scene.indoor ? lines : lines.filter((l) => !/暖炉|おうち/.test(l));
+  const said = reaction || shown[lineIdx % Math.max(shown.length, 1)] || (scene.indoor ? "" : "お庭、気持ちいいね") || MOOD_LINE.normal;
 
   const act = useCallback(
     async (action: "feed" | "pet") => {

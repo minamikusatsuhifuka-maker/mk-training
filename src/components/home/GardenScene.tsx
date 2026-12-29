@@ -167,6 +167,19 @@ export function GardenScene({
         {/* 太陽（晴れの朝と昼だけ）・月と星（晴れの夜だけ） */}
         {sky === "clear" && phase === "day" && <circle cx="365" cy="70" r="14" fill={look.sun ?? "#F6E3A6"} />}
         {sky === "clear" && phase === "morning" && <circle cx="60" cy="118" r="16" fill="#F6C48A" />}
+        {/* 第139便: 夕方は、沈みかけの夕日と茜色の雲（晴れ・薄曇り） */}
+        {dusk && sky !== "rain" && sky !== "snow" && (
+          <g>
+            <circle cx="320" cy="132" r="22" fill="#F6B27C" opacity={sky === "cloudy" ? 0.45 : 0.9} />
+            <circle cx="320" cy="132" r="34" fill="#F6B27C" opacity="0.18" />
+            <g fill="#F3C4B0" opacity="0.85">
+              <ellipse cx="90" cy="36" rx="34" ry="8" />
+              <ellipse cx="112" cy="31" rx="20" ry="7" />
+              <ellipse cx="230" cy="14" rx="30" ry="7" />
+              <ellipse cx="300" cy="62" rx="26" ry="6" />
+            </g>
+          </g>
+        )}
         {sky === "clear" && night && (
           <g>
             {/* 第78便: 実際の月齢の形 */}
