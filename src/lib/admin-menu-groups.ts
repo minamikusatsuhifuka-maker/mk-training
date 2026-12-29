@@ -57,6 +57,8 @@ export const DIRECTOR_ONLY_MENU_KEYS: readonly string[] = [NEEDS_OVERVIEW_MENU_K
  * 保存済みの振り分け（本番の院長の設定）に後から足した項目が「その他」に落ちないようにするため。
  */
 export const DEFAULT_PLACE_AFTER: Readonly<Record<string, string>> = {
+  // 第150便: 保存済みの並びでも「AIの管理」の後ろに 🔄 改善のPDCA
+  pdca: "ai-hub",
   [NEEDS_OVERVIEW_MENU_KEY]: "x:staff-growth",
   // 第22便⑤: 「👁 スタッフ画面の公開（準備中）」はサイドバー構成のすぐ前後に
   publish: "nav",
@@ -92,7 +94,7 @@ export const DEFAULT_ADMIN_MENU_GROUPS: readonly AdminMenuGroup[] = [
   },
   { id: "g-clinic", label: "🏥 経営・運営", items: ["gifts", "priority-matrix", "x:retro"] },
   { id: "g-culture", label: "💐 組織文化", items: ["flowers", "quality-world"] },
-  { id: "g-ai", label: "✨ AI・自動化", items: ["ai-hub", "settings", "deep-research"] },
+  { id: "g-ai", label: "✨ AI・自動化", items: ["pdca", "ai-hub", "settings", "deep-research"] },
   { id: "g-settings", label: "⚙ システム設定", items: ["nav", "publish", "font-default", "admin-menu", "terminals", "delete-password", "test-seed", "changelog"] },
   { id: OTHER_GROUP_ID, label: OTHER_GROUP_LABEL, items: [] },
 ];

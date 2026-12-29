@@ -107,6 +107,8 @@ export const ADMIN_ITEMS: readonly AdminItem[] = [
   // 第37便: 年賀状・暑中見舞い・お歳暮・お中元の名簿と毎年の記録（マルチタスク業務）。取引先の住所が入るため任された人だけ
   { key: "flowers", label: "💐 お花の演出", href: "/admin/flowers", delegable: false, reason: "チワワの部屋の季節のお花・スタッフの誕生月の花束・お誕生日当日のチワワのひとこと（当院のお誕生日にお花を贈る文化）" },
   { key: "air-news", label: "📰 A.I.R.通信", href: "/admin/air-news", delegable: false, reason: "毎朝8時のA.I.R.通信の情報源（利用条件のメモつき）・件数・今すぐ作る・医療情報の確認・配信の結果" },
+  // 第150便: ポータルとAI院長を、いつも良くし続ける仕組み（毎日・毎週・毎月）
+  { key: "pdca", label: "🔄 改善のPDCA", href: "/admin/pdca", delegable: false, reason: "みんなの声・議題・AIの利用と減った時間を見て、次にすることを自動で提案。A.I.R.通信・ディープリサーチ・AI院長のPDCAへの入口" },
   { key: "ai-hub", label: "✨ AIの管理", href: "/admin/ai-hub", delegable: false, reason: "AIアシスタントの使う／使わない・文章のひな形・利用回数とエラー・院内で使っているAIの一覧・AIの種類（AI設定）・個人情報の歯止め・外部サービスとのつながり" },
   { key: "role-board", label: "🧑‍🤝‍🧑 みんなの担当・役割", href: "/admin/role-board", delegable: false, reason: "担当業務の追加・編集、担当者（主担当・副担当）、相談先、担当期間、関係する機能、公開範囲、引き継ぎ、担当者別・業務別の一覧、変更履歴" },
   { key: "quote-of-day", label: "📜 今日の格言の指定", href: "/admin/quote-of-day", delegable: false, reason: "ホーム・朝礼に出す今日の格言（登録済みの200件から、日付ごとに指定。指定が無い日は順番どおり）" },

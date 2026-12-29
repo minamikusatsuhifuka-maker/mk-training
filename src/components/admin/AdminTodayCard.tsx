@@ -217,6 +217,8 @@ export function AdminTodayCard() {
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-bold text-[#2F3A34]">今日の管理</h2>
         {groups && <p className="text-xs text-[#5F6B64]">{actionable > 0 ? `対応すること ${actionable}件` : "対応待ちはありません"}</p>}
+        {/* 第150便: いつも良くし続ける入口（毎週ここから） */}
+        <Link href="/admin/pdca" className="ml-auto inline-flex min-h-[40px] items-center rounded-full border border-[#3F5442] bg-[#EEF3EC] px-3 text-sm font-semibold text-[#3F5442]">🔄 改善のPDCA</Link>
       </div>
       {groups === null ? (
         <p className="mt-2 text-sm text-[#5F6B64]">読み込み中…</p>
