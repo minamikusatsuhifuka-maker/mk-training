@@ -27,6 +27,10 @@ export function SecretaryNote() {
   // 第136便: 自分の改善提案のうち、返事か対応状況の変化があったもの（受付のままでないもの）
   const [myIdeas, setMyIdeas] = useState<{ total: number; answered: number }>({ total: 0, answered: 0 });
   const [open, setOpen] = useState(false);
+  // 第139便: AI秘書は、いったん院長・河村（管理者）の画面だけに出す
+  const [isAdmin, setIsAdmin] = useState(false);
+  // 第139便: これからの予定（明日〜7日後・院内＋院長のカレンダー）。読むだけ（登録・変更はしない）
+  const [upcoming, setUpcoming] = useState<Ev[]>([]);
   const today = ymdJst(new Date());
 
   useEffect(() => {
@@ -71,6 +75,25 @@ export function SecretaryNote() {
       .then((r) => (r.ok ? r.json() : null))
       .then(async (j: { isAdmin?: boolean } | null) => {
         if (!j?.isAdmin) return;
+        if (alive) setIsAdmin(true);
+        const to = ymdJst(new Date(Date.now() + 7 * 86400000));
+        fetch(`/api/calendar?from=${today}&to=${to}`, { cache: "no-store", credentials: "same-origin" })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((c: { events?: Ev[]; directorEvents?: Ev[] } | null) => {
+            if (!alive || !c) return;
+            const seen = new Set<string>();
+            const list = [...(c.events ?? []), ...(c.directorEvents ?? [])]
+              .filter((e) => e.start.slice(0, 10) > today)
+              .filter((e) => {
+                const k = `${e.start}|${e.title}`;
+                if (seen.has(k)) return false;
+                seen.add(k);
+                return true;
+              })
+              .sort((a, b) => a.start.localeCompare(b.start));
+            setUpcoming(list);
+          })
+          .catch(() => {});
         const [ib, id] = await Promise.all([
           fetch("/api/admin/director-inbox", { cache: "no-store", credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
           ideasP,
@@ -98,7 +121,7 @@ export function SecretaryNote() {
     return { due: list.filter((x) => x.left >= 0 && x.left <= 7), now: list.filter((x) => x.left <= 0) };
   }, [tasks, myName, today]);
 
-  if (duties === null) return null;
+  if (duties === null || !isAdmin) return null;
   const hour = Number(new Date().toLocaleString("en-US", { timeZone: "Asia/Tokyo", hour: "numeric", hour12: false }));
   const parts: string[] = [];
   if (duties.length) parts.push(`担当 ${duties.length}件`);
@@ -133,6 +156,23 @@ export function SecretaryNote() {
             <b className="font-semibold">📅 今日の予定：</b>
             {events.length ? events.slice(0, 4).map((e) => `${e.allDay ? "" : `${e.start.slice(11, 16)} `}${e.title}`).join("・") : "院内カレンダーにはありません"}
           </p>
+          <p>
+            <b className="font-semibold">📆 これからの予定（7日）：</b>
+            {upcoming.length
+              ? upcoming.slice(0, 5).map((e) => `${Number(e.start.slice(5, 7))}/${Number(e.start.slice(8, 10))}${e.allDay ? "" : ` ${e.start.slice(11, 16)}`} ${e.title}`).join("・")
+              : "ありません"}
+            <Link href="/calendar" className="ml-1 whitespace-nowrap text-[#3F5442] underline">院内カレンダー →</Link>
+          </p>
+          {(() => {
+            const tomorrow = ymdJst(new Date(Date.parse(`${today}T12:00:00+09:00`) + 86400000));
+            const tm = upcoming.filter((e) => e.start.slice(0, 10) === tomorrow);
+            return tm.length > 0 ? (
+              <p>
+                <b className="font-semibold">🧭 明日にそなえて：</b>
+                {tm.slice(0, 3).map((e) => `「${e.title}」`).join("")}があります。資料・持ち物・参加する人への連絡を今日のうちに確かめておきましょう。
+              </p>
+            ) : null;
+          })()}
           <p>
             <b className="font-semibold">⏰ あなたの締切（7日以内）：</b>
             {mine.due.length ? mine.due.slice(0, 4).map((x) => `${x.title}（${x.left === 0 ? "今日" : `あと${x.left}日`}）`).join("・") : "ありません"}

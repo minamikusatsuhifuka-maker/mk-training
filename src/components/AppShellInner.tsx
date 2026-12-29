@@ -28,6 +28,7 @@ import { useResolvedNav } from "@/lib/use-nav";
 import { NotifyBell } from "@/components/NotifyBell";
 import { PORTAL_CATEGORIES } from "@/lib/portal-categories";
 import { FavoritesNavSection } from "@/components/FavoritesNavSection";
+import { BackBar } from "@/components/BackBar";
 import { UserMenu } from "@/components/UserMenu";
 import { NavTabSwitch, ShowAllMenusLink, useNavTabValue } from "@/components/NavTabs";
 import { GatedNavLink, filterNavForViewer, useGatedAccess } from "@/components/GatedNavLinks";
@@ -118,6 +119,8 @@ export default function AppShellInner({
           {navPending && <RouteSkeleton />}
           <div style={{ display: navPending ? "none" : "contents" }}>
             {/* 第109便: 1on1・成長・学びの棚は、上のタブで行き来する */}
+            {/* 第139便: どの画面でも同じ位置に「← 戻る」 */}
+            <BackBar home="/" homeLabel="ホーム" />
             <StaffHubBar />
             {children}
           </div>

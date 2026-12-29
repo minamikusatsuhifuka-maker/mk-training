@@ -1097,12 +1097,13 @@ export default function PortalHome() {
         <HomeHeader />
         {/* 第78便: PCでは天気を見出しの右に（縦の余白を減らす） */}
         {/* 第125便: 右上に「だれの画面か」（名前・役職・キャラクター）。PCでは、その下に天気 */}
+        {/* 第139便: 名前・役職は天気とは別のまとまりに（見出しと天気のあいだ）。天気は右端 */}
+        {/* スマホでは見出しの上の行・右寄せ（理念の文字を狭くしない） */}
+        <div className="relative z-10 order-first flex shrink-0 justify-end self-start sm:order-none lg:pt-1">
+          <HomeIdentity />
+        </div>
         <div className="relative hidden w-[24rem] max-w-[38%] shrink-0 lg:block">
           <WeatherStrip />
-        </div>
-        {/* スマホでは見出しの上の行・右寄せ（理念の文字を狭くしない） */}
-        <div className="relative z-10 order-first flex shrink-0 justify-end sm:order-none">
-          <HomeIdentity />
         </div>
       </header>
 

@@ -19,7 +19,7 @@ import { WALL_SPOTS } from "@/components/home/QualityWorldWall";
 import type { WallConfig } from "@/lib/quality-world";
 import type { BirthdayView } from "@/lib/flowers";
 import { dogDayOf } from "@/lib/portal-dog-days";
-import { DOG_AWAKE_W, SLEEP_POS, SceneStage, stagePos, usePortalScene } from "@/components/home/PortalScene";
+import { DOG_AWAKE_W, SLEEP_POS, SceneStage, stagePos, usePortalScene, type SceneView } from "@/components/home/PortalScene";
 import { SCENE_MAX_LEVEL, gardenOf, mascotMoodOf, type MascotCare, type MascotMood } from "@/lib/mascot-care";
 import { jstTodayYmd } from "@/lib/library";
 import { loadTasks, type StaffTask } from "@/lib/staff-tasks";
@@ -146,7 +146,24 @@ export function MascotStage({ side, below, todayWord }: { side?: React.ReactNode
   const sceneLevel = Math.min(garden.level, SCENE_MAX_LEVEL);
   // 第74便: 時間帯・実際の天気・気温で、過ごす場所を変える（夜・雨・雪・寒い日・お昼寝は室内）
   // 第77便: 表紙と同じ決め方（PortalScene）
-  const scene = usePortalScene(now, sleeping);
+  // 第139便: 基本は室内。庭へは見る人が切り替える（この端末に覚える）
+  const [view, setView] = useState<SceneView>("indoor");
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("portal_scene_view") === "garden") setView("garden");
+    } catch {
+      /* 覚えられない端末は室内のまま */
+    }
+  }, []);
+  const switchView = (v: SceneView) => {
+    setView(v);
+    try {
+      localStorage.setItem("portal_scene_view", v);
+    } catch {
+      /* 覚えられない端末でも切り替えはできる */
+    }
+  };
+  const scene = usePortalScene(now, sleeping, view);
   // 第75便: 眠るときは暖炉の前のラグで
   const onBed = scene.indoor && sleeping;
   // 表紙（ログイン前）でも同じ庭の育ち具合を出せるよう、この端末に覚えておく
@@ -325,9 +342,20 @@ export function MascotStage({ side, below, todayWord }: { side?: React.ReactNode
           </span>
         </button>
         {/* 第72便: 街への入口（街の専用画面は準備中） */}
-        <span className="shrink-0 rounded-full border border-[#E3DED6] bg-[#F7F5F0] px-2 py-0.5 text-[11px] text-gray-600" title="街の専用画面は準備中です">
-          🏘 街へ（準備中）
-        </span>
+        {/* 第139便: 室内／庭をいつでも切り替え（基本は室内） */}
+        <div role="group" aria-label="過ごす場所" className="flex shrink-0 rounded-full border border-[#D9E2D6] bg-[#F7F5F0] p-0.5 text-[12px]">
+          {([["indoor", "🏠 室内"], ["garden", "🌳 お庭"]] as const).map(([v, label]) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={view === v}
+              onClick={() => switchView(v)}
+              className={`min-h-[32px] rounded-full px-2.5 pointer-coarse:min-h-[40px] ${view === v ? "bg-white font-semibold text-[#2F3A34] shadow-sm" : "text-[#5F6B64]"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
       <div className="relative overflow-hidden bg-[#EFF3EE]" style={{ aspectRatio: "400 / 260", width: "100%" }}>
         {/* 第35便: みんなで育てる庭／室内は暖炉の部屋。第78便: 景色とチワワは同じ舞台の割合で置く（画面の大きさでずれない） */}

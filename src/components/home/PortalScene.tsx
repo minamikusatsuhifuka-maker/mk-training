@@ -1,13 +1,12 @@
 "use client";
 
 // 第77便: 表紙とホームで同じ「チワワの暮らす場所」を描く（場所の決め方・部屋・家具・眠る場所を一か所にまとめた）
-// - 夜・雨・雪・寒い日（6℃以下）・お昼寝は、暖炉のあるおうちの中。それ以外は季節の庭
+// - 第139便: 基本はおうちの中（理念・額・写真が見える）。庭は切り替えたときだけ
 // - 眠るときは、暖炉の前のラグの上（部屋のまん中）
 // - 21時〜朝5時は消灯
 import { GardenScene, gardenSeasonOf, gardenTopColor, type GardenSeason } from "@/components/home/GardenScene";
 import { IndoorScene, indoorTopColor } from "@/components/home/IndoorScene";
 import { jstHour, phaseOf, type DayPhase } from "@/lib/day-phase";
-import { prefersIndoor } from "@/lib/dog-rhythm";
 import { skyKindOf, tempOf, useWeather, type SkyKind } from "@/lib/use-weather";
 
 export type PortalSceneState = {
@@ -21,7 +20,10 @@ export type PortalSceneState = {
   bedtime: boolean;
 };
 
-export function usePortalScene(now: Date, napping = false): PortalSceneState {
+/** 第139便: 過ごす場所は「室内」が基本。庭は見る人が自分で切り替えたときだけ（天気・時間帯で勝手に庭へ出ない）。
+ *  室内・庭のどちらでも、季節・天気・昼夜（窓の外・空・明かり）は反映する */
+export type SceneView = "indoor" | "garden";
+export function usePortalScene(now: Date, _napping = false, view: SceneView = "indoor"): PortalSceneState {
   const { weather } = useWeather();
   const sky = skyKindOf(weather);
   const temp = tempOf(weather);
@@ -36,7 +38,7 @@ export function usePortalScene(now: Date, napping = false): PortalSceneState {
     sky,
     season: gardenSeasonOf(ymd),
     cold,
-    indoor: phase === "night" || prefersIndoor(now) || sky === "rain" || sky === "snow" || cold || napping,
+    indoor: view !== "garden",
     lightsOut: bedtime,
     bedtime,
   };

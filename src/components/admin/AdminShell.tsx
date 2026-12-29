@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { WhoAmIBar } from "@/components/WhoAmIBar";
 import { useNavFavorites } from "@/lib/nav-favorites";
+import { BackBar } from "@/components/BackBar";
 import { FavoritesEditor } from "@/components/FavoritesEditor";
 import { usePathname } from "next/navigation";
 import { RouteSkeleton } from "@/components/RouteSkeleton";
@@ -480,21 +481,22 @@ export function AdminShell({
         <main className="flex-1 p-3 md:p-6 overflow-y-auto">
           {/* 速度: 押した瞬間にスケルトンへ切り替える（中身は消さずに隠す） */}
           {navPending && <RouteSkeleton />}
-          {/* 第18便: いまどこにいて、何をするページか（管理画面のどのグループの、どの項目か） */}
+          {/* 第18便: いまどこにいて、何をするページか → 第139便: 左に「← 戻る」（通常画面と同じ位置・形） */}
           {(() => {
             const all = menu.groups.flatMap((g) => g.items.map((i) => ({ ...i, group: g.label })));
             const here = all
               .filter((i) => i.href !== "/admin" && (pathname === i.href || pathname.startsWith(`${i.href}/`)))
               .sort((a, b) => b.href.length - a.href.length)[0];
-            if (!here) return null;
             return (
-              <nav className="mb-3 text-xs text-[#5F6B64]" aria-label="いまの場所" data-admin-breadcrumb>
-                <Link href="/admin" className="hover:text-[#2F3A34] underline underline-offset-2">← 管理ダッシュボード</Link>
-                <span className="mx-1.5">›</span>
-                <span>{here.group}</span>
-                <span className="mx-1.5">›</span>
-                <span className="font-semibold text-[#2F3A34]">{here.label}</span>
-              </nav>
+              <BackBar home="/admin" homeLabel="ダッシュボード">
+                {here && (
+                  <span className="text-xs text-[#5F6B64]" aria-label="いまの場所" data-admin-breadcrumb>
+                    <span>{here.group}</span>
+                    <span className="mx-1.5">›</span>
+                    <span className="font-semibold text-[#2F3A34]">{here.label}</span>
+                  </span>
+                )}
+              </BackBar>
             );
           })()}
           <div style={{ display: navPending ? "none" : "contents" }}>{children}</div>
