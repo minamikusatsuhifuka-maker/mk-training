@@ -56,18 +56,18 @@ export const CHARACTER_CHOICES: CharacterChoice[] = [
 /** 第142便: マイポートフォリオ（自分のキャラ）で選べるもの。説明は付けず短い呼び名だけ。
  *  ほかを選んでいる人は、そのまま表示される（ここから外れても設定は消さない） */
 export const PORTFOLIO_CHOICES: CharacterChoice[] = [
-  // 第144便: 「いぬ」はコーギーの絵（いぬを選んでいた人もコーギーになる）
-  { type: "dog", label: "いぬ" },
-  { type: "cat", label: "クリームのねこ" },
-  { type: "scottishGray", label: "グレーのねこ" },
+  // 第147便: いぬ → ねこ → ほかの動物 の順にまとめる（ちわわは先頭に固定で別に出す）
+  { type: "dog", label: "コーギー" },
+  { type: "poodle", label: "プードル" },
+  { type: "cat", label: "スコティッシュ\nフォールド・クリーム" },
+  { type: "scottishGray", label: "スコティッシュ\nフォールド・グレー" },
   { type: "blackCat", label: "くろねこ" },
   { type: "panda", label: "ぱんだ" },
   { type: "kogumaro", label: "くま" },
+  { type: "sheep", label: "ひつじ" },
   { type: "bird", label: "とり" },
   { type: "penguin", label: "ぺんぎん" },
   { type: "kawauso", label: "かわうそ" },
-  { type: "sheep", label: "ひつじ" },
-  { type: "poodle", label: "プードル" },
 ];
 
 /** 第141便: 選択肢から外したキャラクターの呼び名（選んでいる人・過去のお知らせの表示用） */

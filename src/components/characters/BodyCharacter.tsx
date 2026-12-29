@@ -399,7 +399,8 @@ function SpecialBody({ k, mood }: { k: Special["kind"]; mood: BodyMood }) {
       // 第146便: ひと目でひつじ。まっしろな もこもこの毛（頭の上・首・体）＋ベージュの顔＋垂れた耳＋こげ茶のひづめ
       const W = "#FFFFFF";
       const WL = "#E4DED6";
-      const cloud = (pts: number[][], r: number) => pts.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={r} fill={W} stroke={WL} strokeWidth="1.2" />);
+      // 第147便: 線を薄く・頭を大きめに・足が見えるように（ぬいぐるみのように）
+      const cloud = (pts: number[][], r: number) => pts.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={r} fill={W} stroke={WL} strokeWidth="1" strokeOpacity="0.8" />);
       return (
         <g className="bc-body">
           {/* しっぽ（小さなもこもこ） */}
@@ -407,14 +408,15 @@ function SpecialBody({ k, mood }: { k: Special["kind"]; mood: BodyMood }) {
           {/* 足とひづめ */}
           {[34, 44, 56, 66].map((x) => (
             <g key={x}>
-              <rect x={x - 3.2} y="112" width="6.4" height="11" rx="3" fill="#E7D3B8" />
+              <rect x={x - 3.2} y="110" width="6.4" height="13" rx="3" fill="#E7D3B8" />
               <ellipse cx={x} cy="123" rx="3.8" ry="2.6" fill="#7A5E4C" />
             </g>
           ))}
           {/* もこもこの体 */}
-          {cloud([[30, 102], [40, 94], [50, 92], [60, 94], [70, 102], [27, 112], [73, 112], [38, 114], [50, 115], [62, 114], [44, 104], [56, 104]], 9)}
-          <ellipse cx="50" cy="104" rx="20" ry="12" fill={W} />
+          {cloud([[31, 100], [40, 93], [50, 91], [60, 93], [69, 100], [29, 109], [71, 109], [40, 111], [50, 112], [60, 111]], 8.5)}
+          <ellipse cx="50" cy="102" rx="19" ry="10" fill={W} />
           <g className="bc-head" style={{ transformOrigin: "50px 92px" }}>
+           <g transform="translate(50 64) scale(1.12) translate(-50 -64)">
             {/* 垂れた耳 */}
             <ellipse cx="24" cy="62" rx="9" ry="4.6" fill="#E2C6A4" transform="rotate(28 24 62)" />
             <ellipse cx="76" cy="62" rx="9" ry="4.6" fill="#E2C6A4" transform="rotate(-28 76 62)" />
@@ -428,18 +430,20 @@ function SpecialBody({ k, mood }: { k: Special["kind"]; mood: BodyMood }) {
             <ellipse cx="50" cy="73" rx="8" ry="5.5" fill="#F4E4CE" />
             <path d="M47.5 71.5 Q50 73.5 52.5 71.5" stroke="#7A5E4C" strokeWidth="1.6" fill="none" strokeLinecap="round" />
             <path d={mood === "happy" ? "M47 75.5 Q50 79 53 75.5" : "M48 76 Q50 77.5 52 76"} stroke="#7A5E4C" strokeWidth="1.3" fill="none" strokeLinecap="round" />
-            <circle cx="35" cy="72" r="4" fill="#F5A9BC" opacity="0.8" />
-            <circle cx="65" cy="72" r="4" fill="#F5A9BC" opacity="0.8" />
+            <circle cx="35" cy="72" r="4.2" fill="#F5A9BC" opacity="0.85" />
+            <circle cx="65" cy="72" r="4.2" fill="#F5A9BC" opacity="0.85" />
+           </g>
           </g>
         </g>
       );
     }
     case "poodle": {
       // 第146便: ひと目でトイプードル（テディベアカット）。赤茶のくるくるの毛・まるい顔・大きな頭のぽんぽん・長いくるくるの耳・足先とお尻のぽんぽん
-      const C = "#C98B5E";
-      const CL = "#A86E45";
-      const CH = "#DDA478";
-      const curl = (pts: number[][], r: number, fill = C) => pts.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={r} fill={fill} stroke={CL} strokeWidth="1" />);
+      // 第147便: やわらかいアプリコット・線は薄く・頭を大きめに（ぬいぐるみのように）
+      const C = "#DDA77A";
+      const CL = "#C48A5C";
+      const CH = "#EBC29C";
+      const curl = (pts: number[][], r: number, fill = C) => pts.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={r} fill={fill} stroke={CL} strokeWidth="0.8" strokeOpacity="0.45" />);
       return (
         <g className="bc-body">
           <g className="bc-tail" style={{ transformOrigin: "68px 112px" }}>
@@ -458,6 +462,7 @@ function SpecialBody({ k, mood }: { k: Special["kind"]; mood: BodyMood }) {
           ))}
           {curl([[28, 121], [72, 121]], 5, CH)}
           <g className="bc-head" style={{ transformOrigin: "50px 90px" }}>
+           <g transform="translate(50 66) scale(1.12) translate(-50 -66)">
             {/* 長いくるくるの耳 */}
             {curl([[23, 58], [21, 66], [23, 74], [77, 58], [79, 66], [77, 74]], 6.5)}
             {/* まるい顔（テディベアカット） */}
@@ -466,11 +471,12 @@ function SpecialBody({ k, mood }: { k: Special["kind"]; mood: BodyMood }) {
             {/* 頭のぽんぽん */}
             {curl([[40, 40], [50, 36], [60, 40], [45, 44], [55, 44]], 7.5, CH)}
             <Eyes mood={mood} y={63} dx={9} />
-            <ellipse cx="50" cy="71.5" rx="9" ry="6.8" fill={CH} />
-            <ellipse cx="50" cy="69" rx="3.4" ry="2.5" fill={INK} />
+            <ellipse cx="50" cy="71.5" rx="9" ry="6.8" fill="#F4D8BC" />
+            <ellipse cx="50" cy="69" rx="3.2" ry="2.4" fill="#5A4034" />
             <Mouth mood={mood} />
-            <circle cx="34" cy="71" r="4" fill="#F5A9BC" opacity="0.8" />
-            <circle cx="66" cy="71" r="4" fill="#F5A9BC" opacity="0.8" />
+            <circle cx="34" cy="71" r="4.2" fill="#F5A9BC" opacity="0.85" />
+            <circle cx="66" cy="71" r="4.2" fill="#F5A9BC" opacity="0.85" />
+           </g>
           </g>
         </g>
       );

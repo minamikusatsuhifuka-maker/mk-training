@@ -149,7 +149,7 @@ export function SheetHero({
                     className={`flex flex-col items-center rounded-xl border p-1.5 ${on ? "border-2 border-[var(--sheet-btn)] bg-[var(--sheet-band)]" : "border-gray-100 hover:bg-gray-50"}`}
                   >
                     <CharacterSVG type={ch.type} size={44} />
-                    <span className="text-[11px] leading-tight text-gray-700">{ch.label}</span>
+                    <span className={`whitespace-pre-line text-center leading-tight text-gray-700 ${ch.label.length > 10 ? "text-[10px]" : "text-[11px]"}`}>{ch.label}</span>
                   </button>
                 );
               })}
