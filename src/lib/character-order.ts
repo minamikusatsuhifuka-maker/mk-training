@@ -36,6 +36,8 @@ export const CHARACTER_CHOICES: CharacterChoice[] = [
   { type: "penguin", label: "ぺんぎん" },
   { type: "dolphin", label: "イルカ" },
   { type: "kawauso", label: "カワウソ" },
+  { type: "sheep", label: "ひつじ" },
+  { type: "poodle", label: "プードル" },
   { type: "rakkon", label: "ラッコ" },
   { type: "piyomaru", label: "ぴよまる" },
   { type: "mochi", label: "もちうさ" },
@@ -56,7 +58,7 @@ export const CHARACTER_CHOICES: CharacterChoice[] = [
 export const PORTFOLIO_CHOICES: CharacterChoice[] = [
   // 第144便: 「いぬ」はコーギーの絵（いぬを選んでいた人もコーギーになる）
   { type: "dog", label: "いぬ" },
-  { type: "scottish", label: "しろねこ" },
+  { type: "cat", label: "クリームのねこ" },
   { type: "scottishGray", label: "グレーのねこ" },
   { type: "blackCat", label: "くろねこ" },
   { type: "panda", label: "ぱんだ" },
@@ -64,7 +66,8 @@ export const PORTFOLIO_CHOICES: CharacterChoice[] = [
   { type: "bird", label: "とり" },
   { type: "penguin", label: "ぺんぎん" },
   { type: "kawauso", label: "かわうそ" },
-  { type: "rakkon", label: "らっこ" },
+  { type: "sheep", label: "ひつじ" },
+  { type: "poodle", label: "プードル" },
 ];
 
 /** 第141便: 選択肢から外したキャラクターの呼び名（選んでいる人・過去のお知らせの表示用） */

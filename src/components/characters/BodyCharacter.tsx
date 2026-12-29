@@ -11,9 +11,9 @@ import type React from "react";
 
 export type BodyMood = "idle" | "happy" | "sleep";
 
-type Ear = "pointyBig" | "pointy" | "corgi" | "shiba" | "tiny" | "flop" | "goldenFlop" | "fold" | "round" | "long";
-type Tail = "corgiFluffy" | "otter" | "thinCurl" | "plume" | "curlBack" | "stub" | "cat" | "catFluffy" | "puff" | "spikes";
-type Pattern = "" | "tabby" | "blaze" | "urajiro" | "point" | "panda" | "hedgehog" | "scarf";
+type Ear = "curly" | "sheep" | "pointyBig" | "pointy" | "corgi" | "shiba" | "tiny" | "flop" | "goldenFlop" | "fold" | "round" | "long";
+type Tail = "pom" | "corgiFluffy" | "otter" | "thinCurl" | "plume" | "curlBack" | "stub" | "cat" | "catFluffy" | "puff" | "spikes";
+type Pattern = "wool" | "poodle" | "" | "tabby" | "blaze" | "urajiro" | "point" | "panda" | "hedgehog" | "scarf";
 
 type Quad = {
   kind: "quad";
@@ -56,6 +56,10 @@ export const BODY_SPECS: Record<string, BodySpec> = {
   blackCat: { label: "くろねこ", kind: "quad", base: "#3B3638", line: "#2A2628", belly: "#4A4447", inner: "#E9A8B6", ear: "pointy", tail: "cat", whiskers: true, eye: "#E9B949", ink: "#F3E7D9", collar: "#6E8F73" },
   rabbit: { label: "うさぎ", kind: "quad", base: "#FBEFF2", line: "#EDCAD4", belly: "#FFFFFF", inner: "#F6BFCE", ear: "long", tail: "puff" },
   panda: { label: "ぱんだ", kind: "quad", base: "#FFFDF9", line: "#E3DBD0", belly: "#FFFFFF", ear: "round", tail: "puff", pattern: "panda", patternColor: "#5E5853", fluffy: true, round: true, snout: true },
+  // 第145便: プードル（くるくるの毛・ふわふわの耳・しっぽの先がぽんぽん）
+  poodle: { label: "プードル", kind: "quad", base: "#E8BE93", line: "#C99A6C", belly: "#F6DEC4", inner: "#F6DEC4", ear: "curly", tail: "pom", pattern: "poodle", snout: true, fluffy: true },
+  // 第145便: ひつじ（もこもこの毛・ベージュの顔・横向きの小さな耳）
+  sheep: { label: "ひつじ", kind: "quad", base: "#EBDAC4", line: "#CDB496", belly: "#FFFBF5", inner: "#F2C9C6", ear: "sheep", tail: "puff", pattern: "wool", patternColor: "#FFFDF8", snout: true },
   bear: { label: "くま", kind: "quad", base: "#C99B70", line: "#A97C53", belly: "#F4E4CC", inner: "#F4E4CC", ear: "round", tail: "puff", pattern: "scarf", patternColor: "#5F735D", snout: true, round: true },
   bird: { label: "とり", kind: "bird" },
   penguin: { label: "ぺんぎん", kind: "penguin" },
@@ -138,6 +142,30 @@ function Ears({ s }: { s: Quad }) {
       return <g className="bc-ears">{both("M28 44 Q25 30 28 24 Q31 21 36 26 Q41 31 43 38 Z", s.base)}{both("M30.5 40 Q29 31 30.5 28 Q33 27 36 30.5 Q38.5 34 39 37 Z", inner, false)}</g>;
     case "fold":
       return <g className="bc-ears">{both("M28 42 Q27 31 38 33 Q36 40 31 44 Z", s.base)}</g>;
+    case "curly":
+      return (
+        <g className="bc-ears" fill={s.base} stroke={s.line} strokeWidth="1">
+          {[0, 1].map((i) => {
+            const x = i ? 76 : 24;
+            return (
+              <g key={i}>
+                {[[0, 52], [-2, 60], [1, 67], [-1, 74]].map(([dx, y], k) => (
+                  <circle key={k} cx={x + (i ? -dx : dx)} cy={y} r="6.2" />
+                ))}
+              </g>
+            );
+          })}
+        </g>
+      );
+    case "sheep":
+      return (
+        <g className="bc-ears">
+          <ellipse cx="22" cy="58" rx="8" ry="4.2" fill={s.base} stroke={s.line} strokeWidth="1.3" transform="rotate(-18 22 58)" />
+          <ellipse cx="78" cy="58" rx="8" ry="4.2" fill={s.base} stroke={s.line} strokeWidth="1.3" transform="rotate(18 78 58)" />
+          <ellipse cx="22.5" cy="58" rx="4.5" ry="2" fill={inner} transform="rotate(-18 22.5 58)" />
+          <ellipse cx="77.5" cy="58" rx="4.5" ry="2" fill={inner} transform="rotate(18 77.5 58)" />
+        </g>
+      );
     case "round":
       return (
         <g className="bc-ears">
@@ -213,6 +241,15 @@ function Tail({ s }: { s: Quad }) {
       return <g className="bc-tail" style={st}><path d="M64 116 Q86 118 85 100 Q84 92 79 94" stroke={s.base} strokeWidth="5.5" fill="none" strokeLinecap="round" /></g>;
     case "catFluffy":
       return <g className="bc-tail" style={st}><path d="M64 116 Q88 118 86 98 Q85 90 79 93" stroke={s.pattern === "point" ? (s.patternColor ?? s.line) : s.base} strokeWidth="8.5" fill="none" strokeLinecap="round" /></g>;
+    case "pom":
+      return (
+        <g className="bc-tail" style={{ transformOrigin: "66px 114px" }}>
+          <path d="M64 114 Q74 112 77 104" stroke={s.base} strokeWidth="3.5" fill="none" strokeLinecap="round" />
+          {[[78, 100], [82, 103], [80, 97], [75, 98]].map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r="4" fill={s.base} stroke={s.line} strokeWidth="0.8" />
+          ))}
+        </g>
+      );
     case "puff":
       return <g className="bc-tail" style={{ transformOrigin: "70px 118px" }}><circle cx="71" cy="117" r="5.5" fill={s.belly} stroke={s.line} strokeWidth="1.2" /></g>;
     case "spikes":
@@ -240,6 +277,13 @@ function Quadruped({ s, mood }: { s: Quad; mood: BodyMood }) {
       <Tail s={s} />
       {/* からだ（おすわり） */}
       <g className="bc-body">
+        {s.pattern === "poodle" && (
+          <g fill={s.base} stroke={s.line} strokeWidth="0.9">
+            {[[36, 92], [50, 89], [64, 92], [33, 104], [67, 104]].map(([x, y], i) => (
+              <circle key={i} cx={x} cy={y} r="6.5" />
+            ))}
+          </g>
+        )}
         {s.pattern === "hedgehog" && (
           <path d="M28 112 L24 100 L32 102 L32 90 L40 96 L44 84 L50 94 L56 84 L60 96 L68 90 L68 102 L76 100 L72 112 Z" fill={pc} stroke={pc} strokeWidth="4" strokeLinejoin="round" />
         )}
@@ -267,6 +311,14 @@ function Quadruped({ s, mood }: { s: Quad; mood: BodyMood }) {
             <ellipse cx={x + 3.7} cy={legY + legH + 0.5} rx="4.6" ry="2.8" fill={s.pattern === "panda" ? pc : s.belly} />
           </g>
         ))}
+        {/* ひつじ：もこもこの毛（体の上に重ねる・足と顔は出す） */}
+        {s.pattern === "wool" && (
+          <g fill={pc} stroke={s.line} strokeWidth="0.9" strokeOpacity="0.55">
+            {[[36, 94], [50, 91], [64, 94], [30, 105], [70, 105], [40, 104], [60, 104], [50, 102], [30, 116], [70, 116], [42, 114], [58, 114]].map(([x, y], i) => (
+              <circle key={i} cx={x} cy={y} r="8" />
+            ))}
+          </g>
+        )}
         {s.pattern === "scarf" && <path d="M38 84 Q50 91 62 84 L62.5 88.5 Q50 95.5 37.5 88.5 Z" fill={pc} />}
         {s.collar && (
           <>
@@ -279,7 +331,14 @@ function Quadruped({ s, mood }: { s: Quad; mood: BodyMood }) {
       <g className="bc-head" style={{ transformOrigin: "50px 84px" }}>
         <Ears s={s} />
         <ellipse cx="50" cy="62" rx={s.whiskers ? 29 : 28} ry="25" fill={s.base} stroke={s.line} strokeWidth="1.5" />
-        {s.fluffy && <path d="M40 38 Q44 33 47 38 Q50 32 53 38 Q56 33 60 38" stroke={s.line} strokeWidth="1.6" fill="none" strokeLinecap="round" />}
+        {s.fluffy && s.pattern !== "poodle" && <path d="M40 38 Q44 33 47 38 Q50 32 53 38 Q56 33 60 38" stroke={s.line} strokeWidth="1.6" fill="none" strokeLinecap="round" />}
+        {(s.pattern === "poodle" || s.pattern === "wool") && (
+          <g fill={s.pattern === "wool" ? pc : s.base} stroke={s.line} strokeWidth="1">
+            {[[38, 41], [46, 36], [54, 36], [62, 41], [50, 42]].map(([x, y], i) => (
+              <circle key={i} cx={x} cy={y} r={s.pattern === "wool" ? 7.5 : 6.5} />
+            ))}
+          </g>
+        )}
         {s.pattern === "tabby" && (
           <>
             <path d="M43 40 Q44 45 43.5 48 M50 38.5 L50 47 M57 40 Q56 45 56.5 48" stroke={pc} strokeWidth="2.4" fill="none" strokeLinecap="round" />

@@ -249,7 +249,10 @@ export type CharacterSvgType =
   | "scottishGray"
   | "scottishBrown"
   | "blackCat"
-  | "dolphin";
+  | "dolphin"
+  // 第145便: ひつじ・プードル
+  | "sheep"
+  | "poodle";
 
 export type CharacterSettings = {
   enabled: boolean;

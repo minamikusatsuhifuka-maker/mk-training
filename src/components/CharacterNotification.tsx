@@ -138,7 +138,7 @@ const SVG_MOTIONS: Record<CharacterSvgType, CharMotion> = {
   sakura: "sway",
   clover: "sway",
   // ころころ
-  panda: "roll",
+  panda: "float", // 第145便: ずっと回らない（1周は絵の中で、ときどき）
   hedgehog: "roll", // まるまって転がる
   // とことこ
   cat: "trot",
@@ -158,6 +158,8 @@ const SVG_MOTIONS: Record<CharacterSvgType, CharMotion> = {
   scottishBrown: "trot",
   blackCat: "trot",
   dolphin: "swim",
+  sheep: "hop", // 第145便
+  poodle: "trot",
   // 専用
   star: "twinkle",
   penguin: "waddle",
@@ -500,6 +502,8 @@ const BODY_OF: Partial<Record<CharacterSvgType, string>> = {
   dolphin: "dolphin",
   kawauso: "otter",
   rakkon: "seaOtter",
+  sheep: "sheep",
+  poodle: "poodle",
 };
 
 // ─── SVGキャラクター ───
