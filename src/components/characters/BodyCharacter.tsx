@@ -243,8 +243,9 @@ function Quadruped({ s, mood }: { s: Quad; mood: BodyMood }) {
           <>
             <ellipse cx="29" cy="115" rx="11" ry="10" fill={pc} />
             <ellipse cx="71" cy="115" rx="11" ry="10" fill={pc} />
-            {/* 肩から腕の黒い帯（パンダらしく） */}
-            <path d="M33 92 Q50 99 67 92 Q70 97 68 101 Q50 107 32 101 Q30 97 33 92 Z" fill={pc} />
+            {/* 黒い腕（肩から前足へ） */}
+            <ellipse cx="34" cy="102" rx="6" ry="12" fill={pc} transform="rotate(18 34 102)" />
+            <ellipse cx="66" cy="102" rx="6" ry="12" fill={pc} transform="rotate(-18 66 102)" />
           </>
         )}
         <ellipse cx="28" cy="124" rx="6.5" ry="3.4" fill={s.pattern === "panda" ? pc : s.belly} />
@@ -386,35 +387,38 @@ function SpecialBody({ k, mood }: { k: Special["kind"]; mood: BodyMood }) {
         </g>
       );
     case "seaOtter":
-      // 第4案: 前のラッコの形（まるい顔・おなかに貝）で、貝をトントン・ぷかぷか
+      // 第143便: ほかの動物と同じおすわりの形。まっしろな顔・小さな耳・おなかの前で貝を両手で持つ
       return (
-        <g className="bc-float" style={{ transformOrigin: "50px 120px" }}>
+        <g className="bc-float" style={{ transformOrigin: "50px 124px" }}>
           <g className="bc-tail" style={{ transformOrigin: "64px 118px" }}>
-            <path d="M62 118 Q78 122 84 114 Q86 110 82 110 Q76 116 64 113 Z" fill="#A8865F" />
+            <path d="M62 120 Q78 124 84 116 Q86 112 82 111 Q76 117 64 115 Z" fill="#8E6E52" />
           </g>
-          <ellipse cx="50" cy="104" rx="22" ry="19" fill="#C9A882" stroke="#A8865F" strokeWidth="1.5" />
-          <ellipse cx="50" cy="106" rx="14" ry="13" fill="#EADBC6" />
-          <ellipse cx="38" cy="122" rx="6" ry="3" fill="#A8865F" />
-          <ellipse cx="62" cy="122" rx="6" ry="3" fill="#A8865F" />
+          <ellipse cx="32.5" cy="115" rx="9.5" ry="10" fill="#A88563" stroke="#8E6E52" strokeWidth="1.5" />
+          <ellipse cx="67.5" cy="115" rx="9.5" ry="10" fill="#A88563" stroke="#8E6E52" strokeWidth="1.5" />
+          <path d="M32 108 Q32 90 50 90 Q68 90 68 108 Q68 124 50 124 Q32 124 32 108 Z" fill="#A88563" stroke="#8E6E52" strokeWidth="1.5" />
+          <path d="M39 76 Q39 88 33.5 99 Q50 95 66.5 99 Q61 88 61 76 Z" fill="#C8AC8C" />
+          <ellipse cx="28" cy="124" rx="6.5" ry="3.4" fill="#8E6E52" />
+          <ellipse cx="72" cy="124" rx="6.5" ry="3.4" fill="#8E6E52" />
           <g className="bc-shell" style={{ transformOrigin: "50px 104px" }}>
-            <path d="M43 106 Q50 94 57 106 Z" fill="#F4C9C2" stroke="#E2A79E" strokeWidth="1" />
-            <path d="M47 105 L48.5 99.5 M50 105 L50 98.5 M53 105 L51.5 99.5" stroke="#E2A79E" strokeWidth="0.8" />
-            <ellipse cx="42" cy="104" rx="4.2" ry="3.4" fill="#A8865F" />
-            <ellipse cx="58" cy="104" rx="4.2" ry="3.4" fill="#A8865F" />
+            <path d="M42 108 Q50 95 58 108 Z" fill="#F6CFC8" stroke="#E4A9A0" strokeWidth="1" />
+            <path d="M46.5 107 L48.5 100.5 M50 107 L50 99.5 M53.5 107 L51.5 100.5" stroke="#E4A9A0" strokeWidth="0.8" />
+            <ellipse cx="41.5" cy="105" rx="4.6" ry="3.8" fill="#8E6E52" />
+            <ellipse cx="58.5" cy="105" rx="4.6" ry="3.8" fill="#8E6E52" />
           </g>
-          <g className="bc-head" style={{ transformOrigin: "50px 88px" }}>
-            <circle cx="31" cy="50" r="5" fill="#C9A882" stroke="#A8865F" strokeWidth="1.3" />
-            <circle cx="69" cy="50" r="5" fill="#C9A882" stroke="#A8865F" strokeWidth="1.3" />
-            <ellipse cx="50" cy="64" rx="24" ry="22" fill="#D9BE9A" stroke="#A8865F" strokeWidth="1.5" />
-            <ellipse cx="50" cy="72" rx="12" ry="8" fill="#F3E6D3" />
-            <Eyes mood={mood} y={62} dx={9} />
-            <ellipse cx="50" cy="68.5" rx="3" ry="2.2" fill={INK} />
+          <g className="bc-head" style={{ transformOrigin: "50px 84px" }}>
+            <ellipse cx="27" cy="55" rx="4.2" ry="3.6" fill="#B9987A" />
+            <ellipse cx="73" cy="55" rx="4.2" ry="3.6" fill="#B9987A" />
+            <ellipse cx="50" cy="62" rx="28" ry="25" fill="#EFE3D3" stroke="#CDB69C" strokeWidth="1.5" />
+            <ellipse cx="50" cy="70" rx="9.5" ry="7" fill="#FFFBF5" />
+            <Eyes mood={mood} />
+            <ellipse cx="50" cy="66.3" rx="3" ry="2.2" fill={INK} />
             <Mouth mood={mood} />
-            <path d="M36 70 L28 68 M36 73 L28 74 M64 70 L72 68 M64 73 L72 74" stroke="#A8865F" strokeWidth="1.1" strokeLinecap="round" />
+            <path d="M38 69 L30 67.5 M38 72 L30 73 M62 69 L70 67.5 M62 72 L70 73" stroke="#B9A48C" strokeWidth="1" strokeLinecap="round" />
             <Cheeks />
           </g>
         </g>
       );
+
   }
 }
 
@@ -423,7 +427,7 @@ export function BodyCharacter({ id, mood = "idle", size = 96 }: { id: string; mo
   const s = BODY_SPECS[id];
   if (!s) return null;
   return (
-    <span className={`bc-root bc-${mood} bc-k-${s.kind}`} role="img" aria-label={s.label} style={{ display: "inline-block", width: size, height: Math.round(size * 1.28) }}>
+    <span className={`bc-root bc-${mood} bc-k-${s.kind} bc-id-${id}`} role="img" aria-label={s.label} style={{ display: "inline-block", width: size, height: Math.round(size * 1.28) }}>
       <svg viewBox="0 0 100 128" width="100%" height="100%" overflow="visible">
         <g className="bc-all" style={{ transformOrigin: "50px 124px" }}>
           {s.kind === "quad" ? <Quadruped s={s} mood={mood} /> : <SpecialBody k={s.kind} mood={mood} />}

@@ -666,6 +666,9 @@ g.pd-sniff { animation: pdFloat 1.2s ease-out infinite; }
   100% { transform: translate(0, 0) rotate(-6deg); }
 }
 
+/* 第143便: ぱんだは、ときどき（10秒ごとに）くるっと1回転 */
+.bc-id-panda .bc-all { animation: bcRoll 10s ease-in-out infinite; transform-box: view-box; transform-origin: 50px 84px !important; }
+@keyframes bcRoll { 0%, 85% { transform: rotate(0); } 95%, 100% { transform: rotate(360deg); } }
 /* 第141便: 全身キャラクター（BodyCharacter）の動き */
 .bc-root .bc-eyes { transform-box: fill-box; transform-origin: center; animation: bcBlink 4.6s infinite; }
 .bc-root .bc-tail { animation: bcWag 0.9s ease-in-out infinite alternate; }

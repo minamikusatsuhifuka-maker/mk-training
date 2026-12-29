@@ -9,7 +9,7 @@ import { QualityWorldWall } from "@/components/home/QualityWorldWall";
 import { MONTH_FLOWERS } from "@/lib/flowers";
 
 /** サイドボードの上のお花（花瓶の位置 x=86 を中心に） */
-function FlowerOnSideboard({ month, bouquet }: { month: number; bouquet: boolean }) {
+function FlowerOnSideboard({ month, bouquet, count = 1 }: { month: number; bouquet: boolean; count?: number }) {
   const f = MONTH_FLOWERS[(month - 1 + 12) % 12];
   const bloom = (x: number, y: number, r: number, c = f.petal) => (
     <g key={`${x}-${y}`}>
@@ -43,6 +43,22 @@ function FlowerOnSideboard({ month, bouquet }: { month: number; bouquet: boolean
     );
   }
   // 誕生月：少し華やかな花束（季節のお花＋白い小花＋グリーン、くすみピンクのリボン、小さなカード）
+  // 第143便: 誕生月の人数分の花束（最大4つ。2つめからは左へ少し小さく並べる）
+  const n = Math.max(1, Math.min(4, Math.round(count)));
+  return (
+    <g>
+      {Array.from({ length: n - 1 }, (_, i) => (
+        <g key={i} transform={`translate(${-25 * (i + 1)} 0) translate(87 112) scale(0.8) translate(-87 -112)`}>
+          <BouquetBody bloom={bloom} leaf={f.leaf} />
+        </g>
+      ))}
+      <BouquetBody bloom={bloom} leaf={f.leaf} card />
+    </g>
+  );
+}
+
+function BouquetBody({ bloom, leaf, card = false }: { bloom: (x: number, y: number, r: number, c?: string) => React.ReactNode; leaf: string; card?: boolean }) {
+  const f = { leaf };
   return (
     <g>
       <path d="M74 112 L77 99 L97 99 L100 112 Z" fill="#E9E5DF" />
@@ -60,8 +76,12 @@ function FlowerOnSideboard({ month, bouquet }: { month: number; bouquet: boolean
       {bloom(91, 76, 3.6, "#E7C8CF")}
       <path d="M82 100 Q87 103 92 100 L91 104 Q87 102 83 104 Z" fill="#D7A8AE" />
       <path d="M87 102 l-4 6 M87 102 l4 6" stroke="#D7A8AE" strokeWidth="1.2" strokeLinecap="round" />
-      <rect x="99" y="104" width="9" height="6.5" rx="0.6" fill="#FFFDF8" stroke="#E3DED6" strokeWidth="0.3" transform="rotate(8 103 107)" />
-      <path d="M103.5 107.6 c-0.5 -0.7 -1.5 -0.2 -1 0.5 l1 0.9 l1 -0.9 c0.5 -0.7 -0.5 -1.2 -1 -0.5 Z" fill="#D7A8AE" transform="rotate(8 103 107)" />
+      {card && (
+        <>
+          <rect x="99" y="104" width="9" height="6.5" rx="0.6" fill="#FFFDF8" stroke="#E3DED6" strokeWidth="0.3" transform="rotate(8 103 107)" />
+          <path d="M103.5 107.6 c-0.5 -0.7 -1.5 -0.2 -1 0.5 l1 0.9 l1 -0.9 c0.5 -0.7 -0.5 -1.2 -1 -0.5 Z" fill="#D7A8AE" transform="rotate(8 103 107)" />
+        </>
+      )}
     </g>
   );
 }
@@ -82,12 +102,15 @@ export function IndoorScene({
   lightsOut = false,
   wall = null,
   bouquet = false,
+  bouquetCount = 1,
   thanksFlowers = 0,
 }: {
   /** 第111便: 感謝の花の数（今月のみんなの紙飛行機3通ごとに1鉢） */
   thanksFlowers?: number;
   /** 第90便: 誕生月の花束（ログイン後・お祝いを選んだスタッフがいる月だけ） */
   bouquet?: boolean;
+  /** 第143便: 誕生月の人数（花束の数） */
+  bouquetCount?: number;
   /** 第80便: 上質世界の壁の中身（ログイン後だけ。無いときは既定のイラストと言葉） */
   wall?: { wishes: string[]; hidden: string[] } | null;
   /** 第76便: 21時〜朝5時は消灯（照明を消して、暖炉の明かりだけ） */
@@ -251,7 +274,7 @@ export function IndoorScene({
       <path d="M36 136 l-2 9 h2 l2.5 -9 Z M134 136 l2 9 h-2 l-2.5 -9 Z" fill="#B48E67" />
       {/* 第90便: 天板の上はお花だけ（当院のお誕生日にお花を贈る文化）。ふだんは季節の一輪挿し、誕生月は花束 */}
       <g transform="translate(34 0)">
-        <FlowerOnSideboard month={month} bouquet={bouquet} />
+        <FlowerOnSideboard month={month} bouquet={bouquet} count={bouquetCount} />
       </g>
 
       {/* しっくいの暖炉（オークのマントル） */}

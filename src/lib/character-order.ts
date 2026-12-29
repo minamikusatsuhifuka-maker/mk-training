@@ -55,7 +55,9 @@ export const CHARACTER_CHOICES: CharacterChoice[] = [
  *  ほかを選んでいる人は、そのまま表示される（ここから外れても設定は消さない） */
 export const PORTFOLIO_CHOICES: CharacterChoice[] = [
   { type: "dog", label: "いぬ" },
-  { type: "cat", label: "ねこ" },
+  { type: "scottish", label: "しろねこ" },
+  { type: "scottishGray", label: "グレーのねこ" },
+  { type: "blackCat", label: "くろねこ" },
   { type: "rabbit", label: "うさぎ" },
   { type: "panda", label: "ぱんだ" },
   { type: "kogumaro", label: "くま" },
