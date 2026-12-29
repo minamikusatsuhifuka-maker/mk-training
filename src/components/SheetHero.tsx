@@ -10,7 +10,7 @@
 import { useEffect, useState } from "react";
 import { SHEET_COLORS, sheetColorStyle, type SheetColor, type SheetTheme } from "@/lib/sheet-theme";
 import { CharacterSVG, MotionCharacter } from "@/components/CharacterNotification";
-import { CHARACTER_CHOICES, loadCharacterOrderedChoices, type CharacterChoice } from "@/lib/character-order";
+import { CHARACTER_CHOICES, RETIRED_CHARACTER_LABELS, loadCharacterOrderedChoices, type CharacterChoice } from "@/lib/character-order";
 import { autoMascotForYm, currentYm, loadMascotDuty } from "@/lib/mascot-duty";
 import { PortalDog } from "@/components/portal-dog/PortalDog";
 import type { CharacterSvgType } from "@/types/portal";
@@ -65,7 +65,7 @@ export function SheetHero({
   }, []);
 
   const type: CharacterSvgType = theme.character || duty;
-  const label = theme.character ? (choices.find((x) => x.type === type)?.label ?? "") : "";
+  const label = theme.character ? (choices.find((x) => x.type === type)?.label ?? RETIRED_CHARACTER_LABELS[type as CharacterSvgType] ?? "") : "";
   const said = tap < 0 ? message : TAP_LINES[tap % TAP_LINES.length];
   const onTap = () => {
     setTap((t) => t + 1);

@@ -244,7 +244,12 @@ export type CharacterSvgType =
   | "munchkin"
   | "ragdoll"
   | "americanShorthair"
-  | "russianBlue";
+  | "russianBlue"
+  // 第141便: 全身キャラクター（ねこの色ちがい・くろねこ・イルカ）
+  | "scottishGray"
+  | "scottishBrown"
+  | "blackCat"
+  | "dolphin";
 
 export type CharacterSettings = {
   enabled: boolean;

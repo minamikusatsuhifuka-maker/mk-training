@@ -15,41 +15,51 @@ export const CHARACTER_ORDER_KEY = "character_order";
 export type CharacterChoice = { type: CharacterSvgType; label: string };
 
 // 既定順: オリジナル7体 → 既存17種（指示書137）
+// 第141便: 動物を先に・全身のキャラクター。ねこ・いぬは呼び名をそろえた。
+//   マンチカン・ラグドール・アメショー・ロシアンブルー・はりねずみ・あざらんは選択肢から外す（選んでいる人はそのまま表示される）
 export const CHARACTER_CHOICES: CharacterChoice[] = [
+  { type: "chihuahua", label: "ブラックタンチワワ（当院のシンボル）" },
+  { type: "chihuahuaCream", label: "いぬ（チワワ）" },
+  { type: "golden", label: "いぬ（ゴールデン）" },
+  { type: "shiba", label: "いぬ（しば）" },
+  { type: "corgi", label: "いぬ（コーギー）" },
+  { type: "dog", label: "いぬ" },
+  { type: "scottish", label: "ねこ（白）" },
+  { type: "scottishGray", label: "ねこ（グレー）" },
+  { type: "cat", label: "ねこ（クリーム）" },
+  { type: "scottishBrown", label: "ねこ（茶）" },
+  { type: "blackCat", label: "くろねこ" },
+  { type: "rabbit", label: "うさぎ" },
+  { type: "panda", label: "ぱんだ" },
+  { type: "kogumaro", label: "こぐまろ" },
+  { type: "bird", label: "とり" },
+  { type: "penguin", label: "ぺんぎん" },
+  { type: "dolphin", label: "イルカ" },
+  { type: "kawauso", label: "カワウソ" },
+  { type: "rakkon", label: "ラッコ" },
+  { type: "piyomaru", label: "ぴよまる" },
   { type: "mochi", label: "もちうさ" },
   { type: "happa", label: "はっぱまる" },
   { type: "kumopi", label: "くもぴ" },
-  { type: "piyomaru", label: "ぴよまる" },
-  { type: "kogumaro", label: "こぐまろ" },
-  { type: "azaran", label: "あざらん" },
-  { type: "rakkon", label: "らっこん" },
-  { type: "kawauso", label: "カワウソ" },
-  { type: "cat", label: "ねこ" },
-  { type: "dog", label: "いぬ" },
-  { type: "rabbit", label: "うさぎ" },
-  { type: "bird", label: "とり" },
-  { type: "chihuahua", label: "ブラックタンチワワ（当院のシンボル）" },
   { type: "sakura", label: "さくら" },
   { type: "sprout", label: "ふたば" },
   { type: "star", label: "ほし" },
   { type: "moon", label: "つき" },
-  { type: "shiba", label: "しばいぬ" },
-  { type: "golden", label: "ゴールデンレトリバー" },
-  { type: "corgi", label: "コーギー" },
-  { type: "chihuahuaCream", label: "チワワ（クリーム）" },
-  { type: "scottish", label: "スコティッシュフォールド" },
-  { type: "munchkin", label: "マンチカン" },
-  { type: "ragdoll", label: "ラグドール" },
-  { type: "americanShorthair", label: "アメリカンショートヘア" },
-  { type: "russianBlue", label: "ロシアンブルー" },
-  { type: "panda", label: "ぱんだ" },
-  { type: "penguin", label: "ぺんぎん" },
-  { type: "hedgehog", label: "はりねずみ" },
   { type: "rainbow", label: "にじ" },
   { type: "note", label: "おんぷ" },
   { type: "clover", label: "クローバー" },
   { type: "butterfly", label: "ちょうちょ" },
 ];
+
+/** 第141便: 選択肢から外したキャラクターの呼び名（選んでいる人・過去のお知らせの表示用） */
+export const RETIRED_CHARACTER_LABELS: Partial<Record<CharacterSvgType, string>> = {
+  munchkin: "マンチカン",
+  ragdoll: "ラグドール",
+  americanShorthair: "アメリカンショートヘア",
+  russianBlue: "ロシアンブルー",
+  hedgehog: "はりねずみ",
+  azaran: "あざらん",
+};
 
 // 保存された並び（unknown）を choices に適用。未知IDは無視・欠落IDは既定順で末尾に補完
 export function applyCharacterOrder(saved: unknown): CharacterChoice[] {

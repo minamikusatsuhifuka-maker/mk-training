@@ -17,5 +17,5 @@ export function moonPath(age: number, cx: number, cy: number, r: number): string
   // 右側が明るい（満ちていく）／左側が明るい（欠けていく）。北半球の見え方
   const outer = waxing ? 1 : 0;
   const inner = k > 0 ? (waxing ? 0 : 1) : waxing ? 1 : 0;
-  return `M${top} A${r} ${r} 0 0 ${outer} ${bot} A${Math.abs(k)} ${r} 0 0 ${inner} ${top} Z`;
+  return `M${top} A${r} ${r} 0 0 ${outer} ${bot} A${Math.abs(k).toFixed(1)} ${r} 0 0 ${inner} ${top} Z`;
 }

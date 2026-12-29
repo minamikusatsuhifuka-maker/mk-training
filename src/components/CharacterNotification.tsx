@@ -1,5 +1,7 @@
 "use client";
 
+import { BodyCharacter } from "@/components/characters/BodyCharacter";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { loadCharacterSettings } from "@/lib/portal-store";
 import {
@@ -68,6 +70,8 @@ const SVG_POOL: CharacterSvgType[] = [
   "kogumaro",
   "azaran",
   "rakkon", // 135
+  "dolphin", // 第141便
+  "blackCat",
   "scottish", // 第124便
   "golden",
   "corgi",
@@ -150,6 +154,10 @@ const SVG_MOTIONS: Record<CharacterSvgType, CharMotion> = {
   ragdoll: "trot",
   americanShorthair: "trot",
   russianBlue: "trot",
+  scottishGray: "trot", // 第141便
+  scottishBrown: "trot",
+  blackCat: "trot",
+  dolphin: "swim",
   // 専用
   star: "twinkle",
   penguin: "waddle",
@@ -472,6 +480,28 @@ export default function CharacterNotification({ news, onOpenNews }: Props) {
   );
 }
 
+// 第141便: 動物は全身のキャラクター（当院のチワワと同じタッチ）で描く。ID・保存値はそのまま
+const BODY_OF: Partial<Record<CharacterSvgType, string>> = {
+  chihuahuaCream: "chihuahuaCream",
+  golden: "golden",
+  shiba: "shiba",
+  corgi: "corgi",
+  dog: "dog",
+  cat: "scottishCream",
+  scottish: "scottishWhite",
+  scottishGray: "scottishGray",
+  scottishBrown: "scottishBrown",
+  blackCat: "blackCat",
+  rabbit: "rabbit",
+  panda: "panda",
+  kogumaro: "bear",
+  bird: "bird",
+  penguin: "penguin",
+  dolphin: "dolphin",
+  kawauso: "otter",
+  rakkon: "seaOtter",
+};
+
 // ─── SVGキャラクター ───
 export function CharacterSVG({
   type,
@@ -480,7 +510,9 @@ export function CharacterSVG({
   type: CharacterSvgType;
   size: number;
 }) {
-  const svgs: Record<CharacterSvgType, React.ReactElement> = {
+  const body = BODY_OF[type];
+  if (body) return <BodyCharacter id={body} size={Math.round(size * 0.78)} />;
+  const svgs: Partial<Record<CharacterSvgType, React.ReactElement>> = {
     // ─── 136: 既存17種の全面リデザイン（オリジナル6体テイスト: 丸・パステル・ほっぺ） ───
     cat: (
       <svg width={size} height={size} viewBox="0 0 100 100">
@@ -1120,5 +1152,5 @@ export function CharacterSVG({
       </svg>
     ),
   };
-  return svgs[type] ?? svgs.cat;
+  return svgs[type] ?? svgs.cat ?? null;
 }

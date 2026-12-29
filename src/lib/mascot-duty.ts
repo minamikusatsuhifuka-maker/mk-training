@@ -4,7 +4,7 @@
 // - 巡回は「年*12+月」を通し番号にした剰余なので、24ヶ月で一巡し同じ月内で入れ替わらない。
 // - 上書きは content_store `portal_mascot_duty` に月ごとに保存（管理者のみ・policy側で強制）。
 
-import { CHARACTER_CHOICES } from "./character-order";
+import { CHARACTER_CHOICES, RETIRED_CHARACTER_LABELS } from "./character-order";
 import { loadPortalObject, savePortalObject } from "./portal-store";
 import type { CharacterSvgType } from "@/types/portal";
 
@@ -77,5 +77,5 @@ export function mascotForYm(
 }
 
 export function mascotLabel(type: CharacterSvgType): string {
-  return CHARACTER_CHOICES.find((c) => c.type === type)?.label ?? "";
+  return CHARACTER_CHOICES.find((c) => c.type === type)?.label ?? RETIRED_CHARACTER_LABELS[type] ?? "";
 }

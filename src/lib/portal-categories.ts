@@ -120,11 +120,16 @@ export const PORTAL_CATEGORIES: { id: string; icon: string; name: string; desc: 
     id: "links",
     icon: "🔗",
     name: "外部連携",
-    desc: "Google・Chatwork",
+    desc: "Google・Chatwork・生成AI",
     tone: "bg-[#ECF0F3] border-[#CBD5DC]",
     entries: [
       // 第108便: 院内カレンダーは「日常業務」と重複していたので外した（日常業務から開く）
       { ext: "https://www.chatwork.com/", label: "💬 Chatworkを開く" },
+      // 第141便: 院内で使っている外部のサービスを、ここにまとめる（生成AI・デザイン）。患者さん・スタッフの個人情報は入れない
+      { ext: "https://www.canva.com/", label: "🎨 Canva（デザイン）" },
+      { ext: "https://gemini.google.com/", label: "✨ Gemini（生成AI）" },
+      { ext: "https://chatgpt.com/", label: "💭 ChatGPT（生成AI）" },
+      { ext: "https://claude.ai/", label: "🤖 Claude（生成AI）" },
       { soon: "Google Drive・フォーム・スプレッドシートの入口" },
     ],
   },

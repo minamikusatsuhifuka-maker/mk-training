@@ -1,0 +1,445 @@
+"use client";
+
+// 第137便（案・未公開）: 全身のキャラクター（当院のチワワの「おすわり」の形を基準に、顔だけでなく体もある）
+// - 当院のチワワ（シンボル）は PortalDog のまま変えない。ここはスタッフが選ぶキャラクター
+// - 動き（おだやか・業務の邪魔をしない・動きを控える設定の端末では止める）
+//   ふだん：まばたき・ときどき首をかしげる・しっぽを振る・ゆっくり呼吸
+//   happy：ぴょんと跳ねる＋にっこり＋ハート ／ sleep：目を閉じて Zz
+//   鳥＝羽ばたく ／ ペンギン＝よちよち ／ ラッコ＝お腹に貝をのせてぷかぷか ／ シャチ＝波の上でゆらゆら
+// - 絵は固定の部品だけ（外から入る文字は無い）
+import type React from "react";
+
+export type BodyMood = "idle" | "happy" | "sleep";
+
+type Ear = "pointyBig" | "pointy" | "corgi" | "shiba" | "tiny" | "flop" | "goldenFlop" | "fold" | "round" | "long";
+type Tail = "otter" | "thinCurl" | "plume" | "curlBack" | "stub" | "cat" | "catFluffy" | "puff" | "spikes";
+type Pattern = "" | "tabby" | "blaze" | "urajiro" | "point" | "panda" | "hedgehog" | "scarf";
+
+type Quad = {
+  kind: "quad";
+  base: string;
+  line: string;
+  belly: string;
+  inner?: string;
+  ear: Ear;
+  tail: Tail;
+  pattern?: Pattern;
+  patternColor?: string;
+  eye?: string;
+  whiskers?: boolean;
+  shortLegs?: boolean;
+  fluffy?: boolean;
+  /** 毛が濃い色のとき、口・閉じた目の線の色 */
+  ink?: string;
+  /** 首輪（色）と鈴 */
+  collar?: string;
+};
+type Special = { kind: "bird" | "penguin" | "dolphin" | "seaOtter" | "chick" };
+export type BodySpec = (Quad | Special) & { label: string };
+
+const INK = "#3a332f";
+
+export const BODY_SPECS: Record<string, BodySpec> = {
+  chihuahuaCream: { label: "チワワ（クリーム）", kind: "quad", base: "#F2D6AE", line: "#D9B98C", belly: "#FDF4E6", inner: "#F7C6CC", ear: "pointyBig", tail: "thinCurl" },
+  golden: { label: "ゴールデンレトリバー", kind: "quad", base: "#F0C98A", line: "#D8A862", belly: "#FBEBCF", ear: "goldenFlop", tail: "plume", fluffy: true },
+  shiba: { label: "しばいぬ", kind: "quad", base: "#EDB173", line: "#D29455", belly: "#FFF6EA", inner: "#F8D9C4", ear: "shiba", tail: "curlBack", pattern: "urajiro" },
+  corgi: { label: "コーギー", kind: "quad", base: "#F0B070", line: "#D99556", belly: "#FFF7EE", inner: "#F8D3C6", ear: "corgi", tail: "stub", pattern: "blaze", shortLegs: true },
+  dog: { label: "いぬ", kind: "quad", base: "#EFD3AC", line: "#DBB782", belly: "#FBF1DF", ear: "flop", tail: "thinCurl" },
+  scottishWhite: { label: "スコティッシュフォールド（白）", kind: "quad", base: "#FBF8F3", line: "#DCD4C8", belly: "#FFFFFF", ear: "fold", tail: "catFluffy", whiskers: true },
+  scottishGray: { label: "スコティッシュフォールド（グレー）", kind: "quad", base: "#C9CDD2", line: "#A8AEB5", belly: "#ECEEF0", ear: "fold", tail: "catFluffy", whiskers: true, pattern: "tabby", patternColor: "#A8AEB5" },
+  scottishCream: { label: "スコティッシュフォールド（クリーム）", kind: "quad", base: "#F4E3C6", line: "#DCC5A0", belly: "#FDF7EC", ear: "fold", tail: "catFluffy", whiskers: true, pattern: "tabby", patternColor: "#E3C896" },
+  scottishBrown: { label: "スコティッシュフォールド（茶）", kind: "quad", base: "#C9A27A", line: "#A88158", belly: "#F1E2CF", ear: "fold", tail: "catFluffy", whiskers: true, pattern: "tabby", patternColor: "#9C7550" },
+  blackCat: { label: "くろねこ", kind: "quad", base: "#3B3638", line: "#2A2628", belly: "#4A4447", inner: "#E9A8B6", ear: "pointy", tail: "cat", whiskers: true, eye: "#E9B949", ink: "#F3E7D9", collar: "#6E8F73" },
+  rabbit: { label: "うさぎ", kind: "quad", base: "#FBEFF2", line: "#EDCAD4", belly: "#FFFFFF", inner: "#F6BFCE", ear: "long", tail: "puff" },
+  panda: { label: "ぱんだ", kind: "quad", base: "#FFFDF9", line: "#E3DBD0", belly: "#FFFFFF", ear: "round", tail: "puff", pattern: "panda", patternColor: "#5E5853", fluffy: true },
+  bear: { label: "こぐまろ", kind: "quad", base: "#E2C29A", line: "#C9A57A", belly: "#F6E6CF", inner: "#F1D9B8", ear: "round", tail: "puff", pattern: "scarf", patternColor: "#5F735D" },
+  bird: { label: "とり", kind: "bird" },
+  penguin: { label: "ぺんぎん", kind: "penguin" },
+  dolphin: { label: "イルカ", kind: "dolphin" },
+  otter: { label: "カワウソ", kind: "quad", base: "#B48863", line: "#94694A", belly: "#F2E2CC", ear: "tiny", tail: "otter", whiskers: true },
+  seaOtter: { label: "ラッコ", kind: "seaOtter" },
+  chick: { label: "ひよこ", kind: "chick" },
+};
+
+/** 左右反転（座標の組 "x y" をすべて 100-x にする） */
+const mirrorX = (d: string) => d.replace(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g, (_, x: string, y: string) => `${100 - Number(x)} ${y}`);
+
+/** 目（ふだん・にっこり・ねむり）。ふだんの目は .bc-eyes でまばたき */
+function Eyes({ mood, color = INK, y = 60, dx = 10, ink = INK }: { mood: BodyMood; color?: string; y?: number; dx?: number; ink?: string }) {
+  const xs = [50 - dx, 50 + dx];
+  if (mood === "sleep")
+    return (
+      <g>
+        {xs.map((x) => (
+          <path key={x} d={`M${x - 3.6} ${y + 0.5} Q${x} ${y + 2.6} ${x + 3.6} ${y + 0.5}`} stroke={ink} strokeWidth="2" fill="none" strokeLinecap="round" />
+        ))}
+      </g>
+    );
+  if (mood === "happy")
+    return (
+      <g>
+        {xs.map((x) => (
+          <path key={x} d={`M${x - 3.8} ${y + 1} Q${x} ${y - 4} ${x + 3.8} ${y + 1}`} stroke={ink} strokeWidth="2.2" fill="none" strokeLinecap="round" />
+        ))}
+      </g>
+    );
+  return (
+    <g className="bc-eyes">
+      {xs.map((x) => (
+        <g key={x}>
+          <circle cx={x} cy={y} r="4.1" fill={color === INK ? INK : color} />
+          {color !== INK && <circle cx={x} cy={y} r="2" fill={INK} />}
+          <circle cx={x + 1.5} cy={y - 1.5} r="1.6" fill="#fff" />
+          <circle cx={x - 1.2} cy={y + 1.3} r="0.7" fill="#fff" opacity="0.8" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function Mouth({ mood, ink = INK }: { mood: BodyMood; ink?: string }) {
+  if (mood === "happy") return <path d="M46.8 70 Q50 76 53.2 70 Z" fill="#B5564F" stroke={ink} strokeWidth="1.3" strokeLinejoin="round" />;
+  return <path d="M47.5 70.5 Q50 72.5 52.5 70.5" stroke={ink} strokeWidth="1.6" fill="none" strokeLinecap="round" />;
+}
+
+function Cheeks() {
+  return (
+    <>
+      <circle cx="31" cy="65.5" r="4.4" fill="#F5A9BC" opacity="0.75" />
+      <circle cx="69" cy="65.5" r="4.4" fill="#F5A9BC" opacity="0.75" />
+    </>
+  );
+}
+
+function Ears({ s }: { s: Quad }) {
+  const inner = s.inner ?? s.belly;
+  // 第4案: 当院のチワワと同じく、耳を少し内側・下へ寄せて頭に付ける（離れて見えないように）
+  const tilt = s.ear === "fold" ? ["translate(1 2)", "translate(-1 2)"] : ["translate(6 3) rotate(8 32 36)", "translate(-6 3) rotate(-8 68 36)"];
+  const both = (d: string, fill: string, stroke = true) => (
+    <>
+      <path d={d} transform={tilt[0]} fill={fill} stroke={stroke ? s.line : "none"} strokeWidth="1.5" strokeLinejoin="round" />
+      <path d={mirrorX(d)} transform={tilt[1]} fill={fill} stroke={stroke ? s.line : "none"} strokeWidth="1.5" strokeLinejoin="round" />
+    </>
+  );
+  switch (s.ear) {
+    case "pointyBig":
+      return <g className="bc-ears">{both("M25 44 Q17 18 29 13 Q40 20 41 35 Z", s.base)}{both("M28 39 Q24 22 30 18 Q36 24 37 33 Z", inner, false)}</g>;
+    case "pointy":
+      return <g className="bc-ears">{both("M28 44 L24 20 Q36 24 42 36 Z", s.base)}{both("M30 40 L27.5 27 Q35 30 38.5 36 Z", inner, false)}</g>;
+    case "corgi":
+      // 第3案: 大きくて先の丸い耳（チワワに寄せる）
+      return <g className="bc-ears">{both("M26 45 Q18 24 24 16 Q30 12 37 22 Q42 30 43 37 Z", s.base)}{both("M29 40 Q24 26 27 20 Q31 18 35 25 Q38 31 38.5 36 Z", inner, false)}</g>;
+    case "shiba":
+      // 第3案: 小さめで先の丸い三角の耳
+      return <g className="bc-ears">{both("M28 44 Q25 30 28 24 Q31 21 36 26 Q41 31 43 38 Z", s.base)}{both("M30.5 40 Q29 31 30.5 28 Q33 27 36 30.5 Q38.5 34 39 37 Z", inner, false)}</g>;
+    case "fold":
+      return <g className="bc-ears">{both("M28 42 Q27 31 38 33 Q36 40 31 44 Z", s.base)}</g>;
+    case "round":
+      return (
+        <g className="bc-ears">
+          {[31, 69].map((x) => (
+            <g key={x}>
+              <circle cx={x} cy="43" r="8.5" fill={s.pattern === "panda" ? (s.patternColor ?? INK) : s.base} stroke={s.pattern === "panda" ? "none" : s.line} strokeWidth="1.5" />
+              {s.pattern !== "panda" && <circle cx={x} cy="43" r="4.5" fill={inner} />}
+            </g>
+          ))}
+        </g>
+      );
+    case "tiny":
+      return (
+        <g className="bc-ears">
+          {[28, 72].map((x) => (
+            <ellipse key={x} cx={x} cy="47" rx="5" ry="4.2" fill={s.line} />
+          ))}
+        </g>
+      );
+    case "long":
+      return (
+        <g className="bc-ears">
+          {[40, 60].map((x, i) => (
+            <g key={x} transform={`rotate(${i ? 7 : -7} ${x} 40)`}>
+              <ellipse cx={x} cy="24" rx="7.5" ry="19" fill={s.base} stroke={s.line} strokeWidth="1.5" />
+              <ellipse cx={x} cy="26" rx="3.4" ry="12.5" fill={inner} />
+            </g>
+          ))}
+        </g>
+      );
+    case "flop":
+      return (
+        <>
+          <ellipse cx="25" cy="52" rx="8.5" ry="16" fill={s.line} transform="rotate(16 25 52)" />
+          <ellipse cx="75" cy="52" rx="8.5" ry="16" fill={s.line} transform="rotate(-16 75 52)" />
+        </>
+      );
+    case "goldenFlop":
+      return (
+        <>
+          {[0, 1].map((i) => {
+            const d = "M31 42 Q18 42 18 56 Q18 68 26 68 Q30 66 30 60 Q31 52 35 46 Z";
+            return <path key={i} d={i ? mirrorX(d) : d} fill="#DDA45E" stroke="#C98D47" strokeWidth="1.4" strokeLinejoin="round" />;
+          })}
+        </>
+      );
+  }
+}
+
+function Tail({ s }: { s: Quad }) {
+  const st = { transformOrigin: "64px 112px" } as React.CSSProperties;
+  switch (s.tail) {
+    case "thinCurl":
+      return <g className="bc-tail" style={st}><path d="M64 112 Q80 114 82 102 Q83 93 75 95" stroke={s.base} strokeWidth="5" fill="none" strokeLinecap="round" /></g>;
+    case "plume":
+      // 第3案: ふさふさで、くるんと上を向いたしっぽ（チワワのしっぽの形をふわふわに）
+      return (
+        <g className="bc-tail" style={st}>
+          <path d="M64 112 Q80 114 83 102 Q85 93 77 94" stroke="#E2AE68" strokeWidth="10" fill="none" strokeLinecap="round" />
+          <path d="M64 112 Q79 113 81.5 102 Q83 95 77.5 95.5" stroke="#F6D6A2" strokeWidth="4.5" fill="none" strokeLinecap="round" />
+        </g>
+      );
+    case "curlBack":
+      return (
+        <g className="bc-tail" style={{ transformOrigin: "66px 104px" }}>
+          <path d="M64 106 Q82 104 81 91 Q80 82 71 85 Q66 88 70 93" stroke={s.base} strokeWidth="7" fill="none" strokeLinecap="round" />
+          <path d="M71 89 Q74 87 76 90" stroke={s.belly} strokeWidth="3" fill="none" strokeLinecap="round" />
+        </g>
+      );
+    case "stub":
+      return <g className="bc-tail" style={{ transformOrigin: "66px 114px" }}><ellipse cx="70" cy="113" rx="5" ry="4" fill={s.base} stroke={s.line} strokeWidth="1.3" /></g>;
+    case "cat":
+      return <g className="bc-tail" style={st}><path d="M64 116 Q86 118 85 100 Q84 92 79 94" stroke={s.base} strokeWidth="5.5" fill="none" strokeLinecap="round" /></g>;
+    case "catFluffy":
+      return <g className="bc-tail" style={st}><path d="M64 116 Q88 118 86 98 Q85 90 79 93" stroke={s.pattern === "point" ? (s.patternColor ?? s.line) : s.base} strokeWidth="8.5" fill="none" strokeLinecap="round" /></g>;
+    case "puff":
+      return <g className="bc-tail" style={{ transformOrigin: "70px 118px" }}><circle cx="71" cy="117" r="5.5" fill={s.belly} stroke={s.line} strokeWidth="1.2" /></g>;
+    case "spikes":
+      return null;
+    case "otter":
+      return <g className="bc-tail" style={{ transformOrigin: "62px 118px" }}><path d="M60 119 Q80 122 88 110 Q90 106 86 106 Q80 114 62 113 Z" fill={s.line} /></g>;
+  }
+}
+
+function Quadruped({ s, mood }: { s: Quad; mood: BodyMood }) {
+  const legH = s.shortLegs ? 8 : 13;
+  const legY = s.shortLegs ? 115 : 110;
+  const pc = s.patternColor ?? s.line;
+  return (
+    <>
+      <Tail s={s} />
+      {/* からだ（おすわり） */}
+      <g className="bc-body">
+        {s.pattern === "hedgehog" && (
+          <path d="M28 112 L24 100 L32 102 L32 90 L40 96 L44 84 L50 94 L56 84 L60 96 L68 90 L68 102 L76 100 L72 112 Z" fill={pc} stroke={pc} strokeWidth="4" strokeLinejoin="round" />
+        )}
+        <ellipse cx="32.5" cy="115" rx="9.5" ry="10" fill={s.base} stroke={s.line} strokeWidth="1.5" />
+        <ellipse cx="67.5" cy="115" rx="9.5" ry="10" fill={s.base} stroke={s.line} strokeWidth="1.5" />
+        <path d="M32 108 Q32 90 50 90 Q68 90 68 108 Q68 124 50 124 Q32 124 32 108 Z" fill={s.base} stroke={s.line} strokeWidth="1.5" />
+        {/* 首（頭と体をなめらかにつなぐ・なで肩） */}
+        <path d="M39 76 Q39 88 33.5 99 Q50 95 66.5 99 Q61 88 61 76 Z" fill={s.base} />
+        <path d="M39 80 Q38.6 89 33.5 99 M61 80 Q61.4 89 66.5 99" stroke={s.line} strokeWidth="1.5" fill="none" strokeLinecap="round" />
+        <path d={s.fluffy ? "M50 83 Q59 86 58 98 Q60 104 57 107 Q58 111 50 113 Q42 111 43 107 Q40 104 42 98 Q41 86 50 83 Z" : "M50 84 Q56 86 57 97 Q57 108 50 112 Q43 108 43 97 Q44 86 50 84 Z"} fill={s.belly} />
+        {s.pattern === "panda" && (
+          <>
+            <ellipse cx="32.5" cy="115" rx="9.5" ry="10" fill={pc} />
+            <ellipse cx="67.5" cy="115" rx="9.5" ry="10" fill={pc} />
+          </>
+        )}
+        <ellipse cx="28" cy="124" rx="6.5" ry="3.4" fill={s.pattern === "panda" ? pc : s.belly} />
+        <ellipse cx="72" cy="124" rx="6.5" ry="3.4" fill={s.pattern === "panda" ? pc : s.belly} />
+        {[41.5, 51].map((x) => (
+          <g key={x}>
+            <rect x={x} y={legY} width="7.5" height={legH} rx="3.75" fill={s.pattern === "panda" ? pc : s.base} stroke={s.line} strokeWidth="1.3" />
+            <ellipse cx={x + 3.7} cy={legY + legH + 0.5} rx="4.6" ry="2.8" fill={s.pattern === "panda" ? pc : s.belly} />
+          </g>
+        ))}
+        {s.pattern === "scarf" && <path d="M38 84 Q50 91 62 84 L62.5 88.5 Q50 95.5 37.5 88.5 Z" fill={pc} />}
+        {s.collar && (
+          <>
+            <path d="M39 84 Q50 90 61 84 L61.3 87.5 Q50 93.5 38.7 87.5 Z" fill={s.collar} />
+            <circle cx="50" cy="93" r="3" fill="#E8C35A" stroke="#C9A23C" strokeWidth="0.8" />
+          </>
+        )}
+      </g>
+      {/* 頭（ときどき首をかしげる） */}
+      <g className="bc-head" style={{ transformOrigin: "50px 84px" }}>
+        <Ears s={s} />
+        <ellipse cx="50" cy="62" rx={s.whiskers ? 29 : 28} ry="25" fill={s.base} stroke={s.line} strokeWidth="1.5" />
+        {s.fluffy && <path d="M40 38 Q44 33 47 38 Q50 32 53 38 Q56 33 60 38" stroke={s.line} strokeWidth="1.6" fill="none" strokeLinecap="round" />}
+        {s.pattern === "tabby" && (
+          <>
+            <path d="M43 40 Q44 45 43.5 48 M50 38.5 L50 47 M57 40 Q56 45 56.5 48" stroke={pc} strokeWidth="2.4" fill="none" strokeLinecap="round" />
+            <path d="M22.5 58 Q27 59 30 61 M22.5 64 Q27 64 30 66 M77.5 58 Q73 59 70 61 M77.5 64 Q73 64 70 66" stroke={pc} strokeWidth="1.8" fill="none" strokeLinecap="round" />
+          </>
+        )}
+        {s.pattern === "blaze" && <path d="M50 38 Q46 52 41 64 Q50 78 59 64 Q54 52 50 38 Z" fill={s.belly} />}
+        {s.pattern === "urajiro" && (
+          <>
+            <ellipse cx="34" cy="68" rx="9" ry="7" fill={s.belly} />
+            <ellipse cx="66" cy="68" rx="9" ry="7" fill={s.belly} />
+            <ellipse cx="41" cy="51" rx="3" ry="1.8" fill={s.belly} />
+            <ellipse cx="59" cy="51" rx="3" ry="1.8" fill={s.belly} />
+          </>
+        )}
+        {s.pattern === "point" && <path d="M50 52 Q34 46 28 56 Q28 68 40 70 Q46 70 50 66 Q54 70 60 70 Q72 68 72 56 Q66 46 50 52 Z" fill={pc} opacity="0.55" />}
+        {s.pattern === "panda" && (
+          <>
+            {/* 第4案: たれ目ぎみの小さめの模様で、やさしい顔に */}
+            <ellipse cx="39.5" cy="61" rx="6.2" ry="7.6" fill={pc} transform="rotate(32 39.5 61)" />
+            <ellipse cx="60.5" cy="61" rx="6.2" ry="7.6" fill={pc} transform="rotate(-32 60.5 61)" />
+          </>
+        )}
+        <ellipse cx="50" cy="69" rx={s.ear === "goldenFlop" ? 11 : 8.5} ry={s.ear === "goldenFlop" ? 8.5 : 6.5} fill={s.belly} />
+        <Eyes mood={mood} color={s.pattern === "panda" ? INK : s.eye} ink={s.ink} />
+        <ellipse cx="50" cy="66.3" rx={s.whiskers ? 2.4 : 3} ry={s.whiskers ? 1.8 : 2.2} fill={s.whiskers ? "#E58FA3" : INK} />
+        <Mouth mood={mood} ink={s.ink} />
+        {s.whiskers && <path d="M20 62 L28 63 M20 68 L28 67 M80 62 L72 63 M80 68 L72 67" stroke={s.line} strokeWidth="1.2" strokeLinecap="round" />}
+        <Cheeks />
+      </g>
+    </>
+  );
+}
+
+function SpecialBody({ k, mood }: { k: Special["kind"]; mood: BodyMood }) {
+  switch (k) {
+    case "bird":
+      return (
+        <g className="bc-body">
+          <path d="M62 104 L82 110 L80 100 Z" fill="#5FA4D6" />
+          <ellipse cx="50" cy="86" rx="30" ry="32" fill="#8EC8EE" stroke="#6BAEDC" strokeWidth="1.5" />
+          <ellipse cx="50" cy="98" rx="17" ry="17" fill="#F7F3E8" />
+          <g className="bc-wing bc-wing-l" style={{ transformOrigin: "26px 86px" }}><path d="M26 82 Q8 86 12 104 Q22 100 28 96 Z" fill="#6BAEDC" /></g>
+          <g className="bc-wing bc-wing-r" style={{ transformOrigin: "74px 86px" }}><path d="M74 82 Q92 86 88 104 Q78 100 72 96 Z" fill="#6BAEDC" /></g>
+          <path d="M44 56 Q50 46 56 56 Q53 52 50 53 Q47 52 44 56 Z" fill="#6BAEDC" />
+          <g className="bc-head" style={{ transformOrigin: "50px 90px" }}>
+            <Eyes mood={mood} y={74} dx={9} />
+            {/* 第4案: まるいくちばしで、やさしい表情に */}
+            <path d="M46.5 80 Q50 78.6 53.5 80 Q51.5 84.5 50 84.8 Q48.5 84.5 46.5 80 Z" fill="#F2B25C" />
+            <circle cx="35" cy="82" r="4" fill="#F5A9BC" opacity="0.7" />
+            <circle cx="65" cy="82" r="4" fill="#F5A9BC" opacity="0.7" />
+          </g>
+          <path d="M43 117 L43 124 M47 117 L47 124 M53 117 L53 124 M57 117 L57 124" stroke="#E8A656" strokeWidth="2" strokeLinecap="round" />
+        </g>
+      );
+    case "chick":
+      return (
+        <g className="bc-body">
+          <ellipse cx="50" cy="88" rx="30" ry="30" fill="#FBE7A9" stroke="#EAD188" strokeWidth="1.5" />
+          <g className="bc-wing bc-wing-l" style={{ transformOrigin: "24px 92px" }}><path d="M24 88 Q12 94 18 106 Q24 100 28 98 Z" fill="#F6D98A" /></g>
+          <g className="bc-wing bc-wing-r" style={{ transformOrigin: "76px 92px" }}><path d="M76 88 Q88 94 82 106 Q76 100 72 98 Z" fill="#F6D98A" /></g>
+          <path d="M46 58 Q50 50 54 58" stroke="#EAD188" strokeWidth="2" fill="none" strokeLinecap="round" />
+          <g className="bc-head" style={{ transformOrigin: "50px 92px" }}>
+            <Eyes mood={mood} y={80} dx={9} />
+            <path d="M46 86 L54 86 L50 91 Z" fill="#F2A65A" />
+            <circle cx="35" cy="88" r="4" fill="#F5A9BC" opacity="0.7" />
+            <circle cx="65" cy="88" r="4" fill="#F5A9BC" opacity="0.7" />
+          </g>
+          <path d="M44 117 L44 124 M56 117 L56 124" stroke="#E8A656" strokeWidth="2.2" strokeLinecap="round" />
+        </g>
+      );
+    case "penguin":
+      // 第4案: まんまるの体・落ち着いた紺とブルーグレー＋白・ひれは体に付ける
+      return (
+        <g className="bc-waddle" style={{ transformOrigin: "50px 124px" }}>
+          <ellipse cx="41" cy="122.5" rx="7" ry="3.4" fill="#E9A955" />
+          <ellipse cx="59" cy="122.5" rx="7" ry="3.4" fill="#E9A955" />
+          <ellipse cx="50" cy="86" rx="33" ry="35" fill="#4A5E7E" stroke="#3E5170" strokeWidth="1.5" />
+          <path d="M50 66 Q38 56 31 64 Q26 72 32 80 Q30 92 32 102 Q38 118 50 119 Q62 118 68 102 Q70 92 68 80 Q74 72 69 64 Q62 56 50 66 Z" fill="#FDFBF7" />
+          <g className="bc-wing bc-wing-l" style={{ transformOrigin: "20px 86px" }}>
+            <path d="M19 80 Q11 92 14 104 Q21 101 23 94 Z" fill="#6F83A0" />
+          </g>
+          <g className="bc-wing bc-wing-r" style={{ transformOrigin: "80px 86px" }}>
+            <path d="M81 80 Q89 92 86 104 Q79 101 77 94 Z" fill="#6F83A0" />
+          </g>
+          <g className="bc-head" style={{ transformOrigin: "50px 98px" }}>
+            <Eyes mood={mood} y={70} dx={9.5} />
+            <path d="M46 76 L54 76 L50 81.5 Z" fill="#E9A955" />
+            <circle cx="35.5" cy="78" r="4.2" fill="#F5A9BC" opacity="0.8" />
+            <circle cx="64.5" cy="78" r="4.2" fill="#F5A9BC" opacity="0.8" />
+          </g>
+        </g>
+      );
+    case "dolphin":
+      // 第4案: おすわりした、やさしい水色のイルカ（くちばし・背びれ・ひれ）
+      return (
+        <g className="bc-body">
+          <g className="bc-tail" style={{ transformOrigin: "70px 116px" }}>
+            <path d="M68 116 Q80 116 84 108 Q86 104 90 106 Q88 110 90 114 Q86 115 84 113 Q78 121 68 121 Z" fill="#7FA9CB" />
+          </g>
+          <path d="M48 52 Q53 41 60 41 Q56 47 57 54 Z" fill="#7FA9CB" />
+          <ellipse cx="50" cy="88" rx="30" ry="34" fill="#9CC3E0" stroke="#7FA9CB" strokeWidth="1.5" />
+          <ellipse cx="50" cy="104" rx="19" ry="16" fill="#EEF6FB" />
+          <g className="bc-wing bc-wing-l" style={{ transformOrigin: "24px 92px" }}><path d="M22 88 Q13 96 16 106 Q22 102 25 96 Z" fill="#7FA9CB" /></g>
+          <g className="bc-wing bc-wing-r" style={{ transformOrigin: "76px 92px" }}><path d="M78 88 Q87 96 84 106 Q78 102 75 96 Z" fill="#7FA9CB" /></g>
+          <ellipse cx="41" cy="122" rx="7" ry="3" fill="#7FA9CB" />
+          <ellipse cx="59" cy="122" rx="7" ry="3" fill="#7FA9CB" />
+          <g className="bc-head" style={{ transformOrigin: "50px 100px" }}>
+            <Eyes mood={mood} y={76} dx={10} />
+            <ellipse cx="50" cy="88" rx="9" ry="5.5" fill="#B9D7EC" stroke="#7FA9CB" strokeWidth="1.2" />
+            <path d={mood === "happy" ? "M44.5 88.5 Q50 94 55.5 88.5" : "M45 89 Q50 92.5 55 89"} stroke={INK} strokeWidth="1.5" fill="none" strokeLinecap="round" />
+            <circle cx="35" cy="84" r="4.2" fill="#F5A9BC" opacity="0.85" />
+            <circle cx="65" cy="84" r="4.2" fill="#F5A9BC" opacity="0.85" />
+          </g>
+        </g>
+      );
+    case "seaOtter":
+      // 第4案: 前のラッコの形（まるい顔・おなかに貝）で、貝をトントン・ぷかぷか
+      return (
+        <g className="bc-float" style={{ transformOrigin: "50px 120px" }}>
+          <g className="bc-tail" style={{ transformOrigin: "64px 118px" }}>
+            <path d="M62 118 Q78 122 84 114 Q86 110 82 110 Q76 116 64 113 Z" fill="#A8865F" />
+          </g>
+          <ellipse cx="50" cy="104" rx="22" ry="19" fill="#C9A882" stroke="#A8865F" strokeWidth="1.5" />
+          <ellipse cx="50" cy="106" rx="14" ry="13" fill="#EADBC6" />
+          <ellipse cx="38" cy="122" rx="6" ry="3" fill="#A8865F" />
+          <ellipse cx="62" cy="122" rx="6" ry="3" fill="#A8865F" />
+          <g className="bc-shell" style={{ transformOrigin: "50px 104px" }}>
+            <path d="M43 106 Q50 94 57 106 Z" fill="#F4C9C2" stroke="#E2A79E" strokeWidth="1" />
+            <path d="M47 105 L48.5 99.5 M50 105 L50 98.5 M53 105 L51.5 99.5" stroke="#E2A79E" strokeWidth="0.8" />
+            <ellipse cx="42" cy="104" rx="4.2" ry="3.4" fill="#A8865F" />
+            <ellipse cx="58" cy="104" rx="4.2" ry="3.4" fill="#A8865F" />
+          </g>
+          <g className="bc-head" style={{ transformOrigin: "50px 88px" }}>
+            <circle cx="31" cy="50" r="5" fill="#C9A882" stroke="#A8865F" strokeWidth="1.3" />
+            <circle cx="69" cy="50" r="5" fill="#C9A882" stroke="#A8865F" strokeWidth="1.3" />
+            <ellipse cx="50" cy="64" rx="24" ry="22" fill="#D9BE9A" stroke="#A8865F" strokeWidth="1.5" />
+            <ellipse cx="50" cy="72" rx="12" ry="8" fill="#F3E6D3" />
+            <Eyes mood={mood} y={62} dx={9} />
+            <ellipse cx="50" cy="68.5" rx="3" ry="2.2" fill={INK} />
+            <Mouth mood={mood} />
+            <path d="M36 70 L28 68 M36 73 L28 74 M64 70 L72 68 M64 73 L72 74" stroke="#A8865F" strokeWidth="1.1" strokeLinecap="round" />
+            <Cheeks />
+          </g>
+        </g>
+      );
+  }
+}
+
+/** 全身のキャラクター（横 size px・縦は 1.28 倍） */
+export function BodyCharacter({ id, mood = "idle", size = 96 }: { id: string; mood?: BodyMood; size?: number }) {
+  const s = BODY_SPECS[id];
+  if (!s) return null;
+  return (
+    <span className={`bc-root bc-${mood} bc-k-${s.kind}`} role="img" aria-label={s.label} style={{ display: "inline-block", width: size, height: Math.round(size * 1.28) }}>
+      <svg viewBox="0 0 100 128" width="100%" height="100%" overflow="visible">
+        <g className="bc-all" style={{ transformOrigin: "50px 124px" }}>
+          {s.kind === "quad" ? <Quadruped s={s} mood={mood} /> : <SpecialBody k={s.kind} mood={mood} />}
+        </g>
+        {mood === "happy" && (
+          <g className="bc-hearts" fill="#E7849A">
+            <path d="M18 30 C14 26 10 29 12 33 L18 39 L24 33 C26 29 22 26 18 30 Z" />
+            <path d="M84 24 C81 21 78 23 79.5 26 L84 30.5 L88.5 26 C90 23 87 21 84 24 Z" />
+          </g>
+        )}
+        {mood === "sleep" && (
+          <g className="bc-zz" fill="#8A93A6" fontSize="11" fontWeight="700">
+            <text x="74" y="36">z</text>
+            <text x="82" y="26" fontSize="8">z</text>
+          </g>
+        )}
+      </svg>
+    </span>
+  );
+}
+
+/** 動きの決まり（全体で1回読み込む）。動きを控える設定の端末では止める */
+/** 動きの決まりは globals.css（第141便「全身キャラクター」）。動きを控える設定の端末では止める */
+

@@ -2,7 +2,7 @@
 // 保存先: private_store（content_type "sheet_theme"・本人だけ）。端末にも写しを持ち、すぐ表示する。
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
-import { CHARACTER_CHOICES } from "@/lib/character-order";
+import { CHARACTER_CHOICES, RETIRED_CHARACTER_LABELS } from "@/lib/character-order";
 import type { CharacterSvgType } from "@/types/portal";
 import { getRecord, upsertRecord } from "@/lib/private-store-client";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
@@ -76,7 +76,8 @@ async function resolveLsKey(): Promise<string> {
 
 function normalize(v: unknown): SheetTheme {
   const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
-  const character = CHARACTER_CHOICES.some((c) => c.type === o.character) ? (o.character as SheetCharacter) : DEFAULT_SHEET_THEME.character;
+  // 第141便: 選択肢から外したキャラクターを選んでいる人も、そのまま残す
+  const character = CHARACTER_CHOICES.some((c) => c.type === o.character) || (typeof o.character === "string" && o.character in RETIRED_CHARACTER_LABELS) ? (o.character as SheetCharacter) : DEFAULT_SHEET_THEME.character;
   const raw = typeof o.color === "string" ? o.color : "";
   const color: SheetColor =
     raw in SHEET_COLORS ? (raw as SheetColor) : (LEGACY_COLOR[raw] ?? DEFAULT_SHEET_THEME.color);
