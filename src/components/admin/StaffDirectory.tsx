@@ -10,6 +10,8 @@ import { formatMonthDay, formatMonthDayW, presurveyDeadline } from "@/lib/one-on
 import { SURVEY_STATE_LABEL, type SurveyInputState } from "@/lib/needs-survey";
 import { formatPersonName } from "@/lib/staff-sheet";
 import { SAMPLE_MEMBERS } from "@/lib/staff-tasks";
+import { RegistryEditor, type RegistryTarget } from "@/components/admin/RegistryEditor";
+import type { StaffRegistry } from "@/lib/staff-registry";
 
 type Member = {
   name: string;
@@ -26,6 +28,8 @@ type Member = {
   testSeed?: boolean;
   /** 第108便: 産休・育休の今の段階（出産予定日から自動） */
   leaveLabel?: string;
+  /** 第126便: メンバーの区分（管理者だけ届く） */
+  registry?: { key: string; jobType: string; workStyle: "full" | "part"; siteName: string; noAccount: boolean; statusBadge?: string };
 };
 type Filter = "now" | "away" | "left" | "demo" | "all";
 type Sort = "name" | "next" | "todo";
@@ -46,6 +50,23 @@ export function StaffDirectory() {
   const [filter, setFilter] = useState<Filter>("now");
   const [needOnly, setNeedOnly] = useState<"" | "admin" | "self">("");
   const [sort, setSort] = useState<Sort>("todo");
+  // 第126便: 区分（職種・勤務形態・拠点）。管理者だけ読める（読めなければ出さない）
+  const [registry, setRegistry] = useState<StaffRegistry | null>(null);
+  const [editing, setEditing] = useState<RegistryTarget | null>(null);
+  const [workFilter, setWorkFilter] = useState<"" | "full" | "part">("");
+  const [siteFilter, setSiteFilter] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/admin/staff-registry", { cache: "no-store", credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: StaffRegistry | null) => alive && setRegistry(j))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [reloadKey]);
 
   useEffect(() => {
     let alive = true;
@@ -63,7 +84,7 @@ export function StaffDirectory() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [reloadKey]);
 
   const todo = (m: Member): Todo[] => {
     const out: Todo[] = [];
@@ -90,6 +111,8 @@ export function StaffDirectory() {
         return true;
       })
       .filter((m) => !n || m.name.includes(n))
+      .filter((m) => !workFilter || (m.registry?.workStyle ?? "full") === workFilter)
+      .filter((m) => !siteFilter || m.registry?.siteName === siteFilter)
       .filter((m) => !needOnly || todo(m).some((t) => t.who === needOnly))
       .sort((a, b) => {
         if (sort === "next") return (a.next ? a.next.date + a.next.time : "9999").localeCompare(b.next ? b.next.date + b.next.time : "9999");
@@ -98,7 +121,7 @@ export function StaffDirectory() {
       });
     // todo は pending に依存
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [members, q, filter, needOnly, pending, sort]);
+  }, [members, q, filter, needOnly, pending, sort, workFilter, siteFilter]);
 
   const count = (f: Filter) =>
     (members ?? []).filter((m) => {
@@ -114,6 +137,11 @@ export function StaffDirectory() {
     <section className="space-y-3" data-staff-directory>
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="mr-auto text-2xl font-bold text-[#2F3A34]">スタッフ</h1>
+        {registry && (
+          <button type="button" onClick={() => setEditing("new")} className="inline-flex min-h-[40px] items-center rounded-lg border border-[#3F5442] bg-white px-3 text-sm font-medium text-[#3F5442] hover:bg-[#F3F6F2]">
+            ＋ アカウントのない人を追加（医師・休業中など）
+          </button>
+        )}
         <Link href="/admin/staff-members?mode=edit" className="inline-flex min-h-[40px] items-center rounded-lg border border-[#DDD6CB] bg-white px-3 text-sm text-[#38443E] hover:bg-[#F4F2EE]">
           ✏️ 名簿の編集
         </Link>
@@ -189,6 +217,21 @@ export function StaffDirectory() {
           <option value="next">1on1が近い順</option>
           <option value="name">名前順</option>
         </select>
+        {registry && (
+          <select value={workFilter} onChange={(e) => setWorkFilter(e.target.value as "" | "full" | "part")} aria-label="勤務形態で絞り込む" className="min-h-[40px] rounded-lg border border-[#DDD6CB] bg-white px-2 text-sm text-[#38443E]">
+            <option value="">常勤・非常勤</option>
+            <option value="full">常勤</option>
+            <option value="part">非常勤</option>
+          </select>
+        )}
+        {registry && registry.sites.length > 1 && (
+          <select value={siteFilter} onChange={(e) => setSiteFilter(e.target.value)} aria-label="拠点で絞り込む" className="min-h-[40px] rounded-lg border border-[#DDD6CB] bg-white px-2 text-sm text-[#38443E]">
+            <option value="">すべての拠点</option>
+            {registry.sites.map((x) => (
+              <option key={x.id} value={x.name}>{x.name}</option>
+            ))}
+          </select>
+        )}
         {needOnly && (
           <button type="button" onClick={() => setNeedOnly("")} className="min-h-[40px] rounded-lg px-2 text-xs text-[#56705A] underline">
             絞り込みを解除
@@ -236,8 +279,23 @@ export function StaffDirectory() {
                           </Link>
                         ) : (
                           <span className="text-[#2F3A34]">
-                            {formatPersonName(m.name)} <span className="text-[11px] text-amber-700">（アカウント未連携）</span>
+                            {formatPersonName(m.name)}{" "}
+                            <span className="text-[11px] text-amber-700">{m.registry?.noAccount ? "（アカウントなし）" : "（アカウント未連携）"}</span>
                           </span>
+                        )}
+                        <RegistryChips m={m} multiSite={(registry?.sites.length ?? 1) > 1} />
+                        {registry && m.registry && (
+                          <button
+                            type="button"
+                            onClick={(ev) => {
+                              ev.stopPropagation();
+                              setEditing({ key: m.registry!.key, name: m.name, noAccount: m.registry!.noAccount });
+                            }}
+                            className="ml-auto min-h-[32px] rounded-md border border-[#DDD6CB] bg-white px-2 text-[11px] text-[#38443E] hover:bg-[#F4F2EE] pointer-coarse:min-h-11"
+                            title="職種・勤務形態・拠点（アカウントのない人は在籍も）"
+                          >
+                            区分
+                          </button>
                         )}
                         {m.testSeed && <span className="ml-1 rounded-full bg-violet-100 px-1.5 text-[10px] text-violet-900">🧪 デモ</span>}
                         {m.account === "disabled" && <span className="ml-1 text-[11px] text-[#8A938D]">🔒</span>}
@@ -275,6 +333,7 @@ export function StaffDirectory() {
                     <span className="flex-1 font-medium text-[#2F3A34]">
                       {formatPersonName(m.name)}
                       {m.testSeed && <span className="ml-1 rounded-full bg-violet-100 px-1.5 text-[10px] text-violet-900">🧪 デモ</span>}
+                      <RegistryChips m={m} multiSite={(registry?.sites.length ?? 1) > 1} />
                     </span>
                     <span className={`rounded-full px-2 py-0.5 text-[11px] ${e.cls}`}>{e.label}</span>
                     {h && <span className="text-[#8A938D]">›</span>}
@@ -282,6 +341,19 @@ export function StaffDirectory() {
                   {m.leaveLabel && <p className="mt-1 text-xs text-pink-800">🤱 {m.leaveLabel}</p>}
                   <p className="mt-1 text-xs text-[#5F6B64]">次の1on1：{m.next ? `${formatMonthDayW(m.next.date)} ${m.next.time}` : "未定"}</p>
                   {t.length > 0 && <div className="mt-1.5"><TodoList todos={t} base={null} /></div>}
+                  {registry && m.registry && (
+                    <button
+                      type="button"
+                      onClick={(ev) => {
+                        ev.preventDefault();
+                        ev.stopPropagation();
+                        setEditing({ key: m.registry!.key, name: m.name, noAccount: m.registry!.noAccount });
+                      }}
+                      className="mt-2 min-h-[44px] rounded-lg border border-[#DDD6CB] bg-white px-3 text-xs text-[#38443E]"
+                    >
+                      区分（職種・勤務形態・拠点）
+                    </button>
+                  )}
                 </div>
               );
               return <li key={m.name}>{h ? <Link href={h}>{inner}</Link> : inner}</li>;
@@ -289,7 +361,37 @@ export function StaffDirectory() {
           </ul>
         </>
       )}
+      {editing && registry && (
+        <RegistryEditor
+          target={editing}
+          registry={registry}
+          onClose={() => setEditing(null)}
+          onSaved={(reg) => {
+            setRegistry(reg);
+            setEditing(null);
+            setReloadKey((k) => k + 1);
+          }}
+        />
+      )}
     </section>
+  );
+}
+
+/** 第126便: 職種（アカウントのない人）・非常勤・拠点（拠点が2つ以上のとき）を小さく出す */
+function RegistryChips({ m, multiSite }: { m: Member; multiSite: boolean }) {
+  const r = m.registry;
+  if (!r) return null;
+  const chips: string[] = [];
+  if (r.noAccount && r.jobType) chips.push(r.jobType);
+  if (r.workStyle === "part") chips.push("非常勤");
+  if (multiSite) chips.push(r.siteName);
+  if (chips.length === 0) return null;
+  return (
+    <span className="ml-1 inline-flex flex-wrap gap-1 align-middle">
+      {chips.map((c) => (
+        <span key={c} className="rounded-full bg-[#EEF2F5] px-1.5 text-[10px] text-[#3A4C5B]">{c}</span>
+      ))}
+    </span>
   );
 }
 

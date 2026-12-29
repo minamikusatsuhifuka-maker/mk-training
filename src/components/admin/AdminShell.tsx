@@ -374,7 +374,7 @@ export function AdminShell({
           >
             ☰
           </button>
-          <span className="text-base md:text-lg font-bold">
+          <span className="whitespace-nowrap text-base md:text-lg font-bold">
             {/* 第123便: スマホでは短く（折り返して帯が高くならないように） */}
             <span className="hidden sm:inline">南草津皮フ科 STAFF PORTAL </span>管理画面
             {/* 第7便: 2つの画面の違いを常に見える場所に（管理画面＝設定と運営／スタッフ画面＝毎日の利用） */}
