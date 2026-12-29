@@ -50,7 +50,12 @@ export function FavoritesNavSection({
     window.addEventListener("portal:edit-favorites", open);
     return () => window.removeEventListener("portal:edit-favorites", open);
   }, []);
-  const favs = keys.map((k) => items.find((i) => i.key === k)).filter((i): i is ResolvedItem => !!i);
+  // 第137便: ホームはお気に入りのいちばん上に固定（保存しているお気に入りは変えない・重ねて出さない）
+  const favs = keys
+    .filter((k) => k !== "/")
+    .map((k) => items.find((i) => i.key === k))
+    .filter((i): i is ResolvedItem => !!i);
+  const homeActive = pathname === "/";
 
   return (
     <div data-nav-favorites>
@@ -78,6 +83,20 @@ export function FavoritesNavSection({
         />
       ) : (
         <ul className="space-y-0.5">
+          <li>
+            <Link
+              href="/"
+              onClick={onNavigate}
+              aria-current={homeActive ? "page" : undefined}
+              data-pinned-home
+              className={`flex items-center gap-1.5 rounded-md px-2 ${variant === "drawer" ? "py-2.5 min-h-[44px]" : "py-1.5"} text-sm font-semibold transition-colors ${
+                homeActive ? "bg-teal-light text-teal" : "text-foreground hover:bg-accent"
+              }`}
+            >
+              <span aria-hidden="true">🏠</span>ホーム
+              <span className="ml-auto text-[10px] font-normal text-muted-foreground" title="いつもいちばん上に出ます">固定</span>
+            </Link>
+          </li>
           {favs.map((item) => {
             if (item.gated) {
               return (

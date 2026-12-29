@@ -169,6 +169,15 @@ function DrawerNav({
         </div>
       ) : (
         <>
+      {/* 第137便: 全メニューでもホームをいちばん上に（PCの左メニューと同じ） */}
+      <Link
+        href="/"
+        onClick={onNavigate}
+        aria-current={pathname === "/" ? "page" : undefined}
+        className={`flex min-h-[44px] items-center gap-2 rounded-md px-2 text-sm font-semibold ${pathname === "/" ? "bg-teal-light text-teal" : "text-foreground hover:bg-accent"}`}
+      >
+        <span aria-hidden="true">🏠</span>ホーム
+      </Link>
       {mobileNavSections.map((section) => (
         <div key={section.id}>
           <button

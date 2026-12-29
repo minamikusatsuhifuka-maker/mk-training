@@ -177,9 +177,15 @@ export function Sidebar() {
           ) : (
             <>
               {/* 上：ホーム・お知らせなど（いつも開いている） */}
+              {/* 第137便: 全メニューでもホームをいちばん上に（どの画面からも戻れる） */}
+              {!home?.items.some((i) => i.key === "/") && (
+                <Link href="/" aria-current={pathname === "/" ? "page" : undefined} className={`mb-0.5 flex items-center gap-1 rounded-md px-2 py-1.5 text-[13.5px] ${pathname === "/" ? "bg-[#E4ECE2] font-semibold text-[#2F3A34] shadow-[inset_3px_0_0_#789480]" : "text-[#38443E] hover:bg-[#F3F1EC]"}`}>
+                  🏠 ホーム
+                </Link>
+              )}
               {home && (
                 <ul className="mb-2 space-y-0.5">
-                  {home.items.map((item) => (
+                  {[...home.items].sort((a, b) => (a.key === "/" ? -1 : b.key === "/" ? 1 : 0)).map((item) => (
                     <li key={item.key}>
                       {itemLink(item)}
                       {/* 第78便: 右上のベルをここに統合（未読の連絡があるときだけ、お知らせの下に件数） */}

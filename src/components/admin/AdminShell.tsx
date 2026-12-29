@@ -223,7 +223,9 @@ export function AdminShell({
   // 第46便: メニューを探す（名前・説明・よく使う言い方に当てる）
   const [query, setQuery] = useState("");
   const visibleItems = menu.groups.flatMap((g) => g.items);
+  // 第137便: ダッシュボードはお気に入りの最上部に固定（保存しているお気に入りは変えない・重ねて出さない）
   const favItems = fav.keys
+    .filter((k) => k !== "/admin")
     .map((k) => visibleItems.find((i) => i.key === k))
     .filter((i): i is (typeof visibleItems)[number] => !!i);
   const activeGroup = groupOfHref(menu, pathname);
@@ -311,11 +313,12 @@ export function AdminShell({
     return (
       <>
         {searchBox}
-        {menu.top && link(menu.top)}
+        {/* 第137便: 「全メニュー」だけのときもダッシュボードをいちばん上に（お気に入りでは下の欄の最上部に固定） */}
+        {!showFav && menu.top && link(menu.top)}
         {showFav && <div className="pb-2 mb-1" data-admin-favorites>
           <div className="flex items-center justify-between px-2 py-1.5">
             <span className="text-xs font-semibold text-[#56705A]">
-              ⭐ よく使う{fav.isDefault && <span className="ml-1 font-normal text-[#8A938D]">（おすすめ）</span>}
+              ⭐ お気に入り{fav.isDefault && <span className="ml-1 font-normal text-[#8A938D]">（おすすめ）</span>}
             </span>
             <button
               type="button"
@@ -333,9 +336,24 @@ export function AdminShell({
               onClose={() => setFavEditing(false)}
             />
           ) : (
-            <div className="space-y-1">{favItems.map(link)}</div>
+            <div className="space-y-1">
+              {menu.top && (
+                <Link
+                  href={menu.top.href}
+                  data-pinned-dashboard
+                  onClick={variant === "mobile" ? () => setMenuOpen(false) : undefined}
+                  className={`${linkCls(pathname === menu.top.href).replace("block ", "flex ")} items-center gap-1.5 font-semibold`}
+                >
+                  <span aria-hidden="true">📊</span>ダッシュボード
+                  <span className="ml-auto text-[10px] font-normal text-[#8A938D]" title="いつもいちばん上に出ます">固定</span>
+                </Link>
+              )}
+              {favItems.map(link)}
+            </div>
           )}
         </div>}
+        {/* スマホの管理メニューは両方を続けて出すので、全メニュー側にもダッシュボードを */}
+        {showFav && showAll && menu.top && <div className="mt-1 border-t border-[#E3DED6] pt-2">{link(menu.top)}</div>}
         {showAll && menu.groups.filter((g) => g.items.some((i) => !IN_STAFF_HUB.has(i.key))).map((g) => (
           <details
             key={g.id}
@@ -434,7 +452,7 @@ export function AdminShell({
             <div role="tablist" aria-label="メニューの切り替え" className="flex flex-1 gap-1 rounded-lg bg-[#ECE8E1] p-1">
               {(["fav", "all"] as const).map((k) => (
                 <button key={k} type="button" role="tab" aria-selected={adminTab === k} onClick={() => setAdminTabSaved(k)} className={`flex-1 rounded-md py-1 text-xs ${adminTab === k ? "bg-white font-semibold text-[#2F3A34] shadow-sm" : "text-[#5F6B64]"}`}>
-                  {k === "fav" ? "⭐ お気に入り" : "全メニュー"}
+                  {k === "fav" ? "⭐ お気に入り" : "📂 全メニュー"}
                 </button>
               ))}
             </div>
