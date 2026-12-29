@@ -21,6 +21,14 @@ export default function AssistantPage() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  // 第149便: 院長・河村には「開始」の場所を出す
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    fetch("/api/admin/my-items", { cache: "no-store", credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { isAdmin?: boolean } | null) => setIsAdmin(!!j?.isAdmin))
+      .catch(() => {});
+  }, []);
   const box = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     fetch("/api/assistant", { cache: "no-store" })
@@ -64,13 +72,14 @@ export default function AssistantPage() {
       <div className="flex items-center gap-3">
         <AiSecretary size={64} />
         <div>
-          <h1 className="text-lg font-bold text-[#2F3A34]">✨ AIアシスタント</h1>
-          <p className="mt-1 text-sm text-[#4F5A54]">日常の業務を手伝います。目的を選ぶと、質問の例が入ります。</p>
+          <h1 className="text-lg font-bold text-[#2F3A34]">✍️ 文章づくり</h1>
+          <p className="mt-1 text-sm text-[#4F5A54]">報告書・議事録・案内文・連絡文・アイデア出しを手伝います。例やひな形を押すと、入力欄に入ります。</p>
         </div>
       </div>
 
       <div className="grid gap-2 sm:grid-cols-2">
-        {PURPOSES.map((p) => {
+        {/* 第149便: ここは文章づくりだけ（AI院長・くすり・算定は「🤖 AI院長」から。未接続のものは出さない） */}
+        {PURPOSES.filter((p) => p.mode === "assistant").map((p) => {
           const href = p.href === "AI_INCHO" ? AI_INCHO_URL : p.href;
           return (
             <div key={p.id} className={`rounded-xl border p-3 ${p.mode === "soon" ? "border-dashed border-[#DDD6CB] bg-[#FAF8F4]" : "border-[#E3DED6] bg-white"}`}>
@@ -100,7 +109,17 @@ export default function AssistantPage() {
 
       <section className="rounded-2xl border border-[#E3DED6] bg-white p-3">
         {conf && !conf.enabled ? (
-          <p className="text-sm text-[#5F6B64]">{conf.reason ?? "AIアシスタントの文章づくりは準備中です。"} いまは上の「開く」から、医療・研修AIやAI院長を使えます。</p>
+          <div className="space-y-2 text-sm text-[#5F6B64]">
+            <p>{conf.reason ?? "文章づくりは準備中です。"}</p>
+            {isAdmin ? (
+              <p>
+                院長・河村へ：管理画面「✨ AIの管理」で「文章づくり（AIアシスタント）」を<b>開始</b>にすると、スタッフも使えます（月の上限額も決められます）。
+                <Link href="/admin/ai-hub" className="ml-1 font-semibold text-[#3F5442] underline">✨ AIの管理を開く →</Link>
+              </p>
+            ) : (
+              <p>院長・河村が開始すると使えます。それまでは「🤖 AI院長」で、考え方や薬・算定のことを聞けます。</p>
+            )}
+          </div>
         ) : (
           <>
             {conf && conf.templates.length > 0 && (
@@ -157,14 +176,8 @@ export default function AssistantPage() {
         )}
       </section>
       <p className="text-xs text-[#5F6B64]">
-        院長の考え方・院内方針は
-        <a href={AI_INCHO_URL} target="_blank" rel="noopener noreferrer" className="mx-1 underline">
-          AI院長
-        </a>
-        、薬・年齢制限・レセプトは
-        <Link href="/ai-chat" className="mx-1 underline">
-          医療・研修AI
-        </Link>
+        考え方・院内方針、薬・年齢制限・レセプトのことは
+        <Link href="/ask" className="mx-1 underline">🤖 AI院長</Link>
         へ。
       </p>
     </div>

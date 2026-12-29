@@ -22,9 +22,9 @@ export type AiBudgetSettings = {
 };
 
 export const FEATURE_LABEL: Record<AiFeatureKey | "other", string> = {
-  assistant: "✨ AIアシスタント",
+  assistant: "✍️ 文章づくり（AIアシスタント）",
   "air-news": "📰 A.I.R.通信（毎朝8時）",
-  other: "これまでのAI機能（医療・研修AI・文章を整える・読み取りなど）",
+  other: "これまでのAI機能（くすり・算定AI・文章を整える・読み取りなど）",
 };
 
 export const DEFAULT_BUDGET: AiBudgetSettings = {

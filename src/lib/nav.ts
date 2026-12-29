@@ -162,7 +162,8 @@ export const MASTER_ITEMS: MasterItem[] = [
   { key: "/quiz", href: "/quiz", label: "クイズ", featureId: "group_learning", categoryId: "test" },
   { key: "/progress", href: "/progress", label: "📊 学習進捗", featureId: "group_learning", categoryId: "test" },
   // 第87便: 日常業務の「✨ AIアシスタント」と分けるため、名前を「医療・研修AI」に（中身はそのまま）
-  { key: "/ai-chat", href: "/ai-chat", label: "💊 くすり・算定AI", featureId: "group_learning", categoryId: "test" },
+  // 第149便: 「🤖 AI院長」の係のひとつ。学習・テストのスイッチとは切り離して、いつも使えるように
+  { key: "/ai-chat", href: "/ai-chat", label: "💊 くすり・算定AI", categoryId: "test" },
   { key: "/case-study", href: "/case-study", label: "🏥 症例学習", featureId: "group_learning", categoryId: "test" },
   { key: "/roleplay", href: "/roleplay", label: "🎭 ロールプレイ", featureId: "group_learning", categoryId: "test" },
 ];
