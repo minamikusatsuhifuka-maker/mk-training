@@ -68,6 +68,9 @@ const SVG_POOL: CharacterSvgType[] = [
   "kogumaro",
   "azaran",
   "rakkon", // 135
+  "scottish", // 第124便
+  "golden",
+  "corgi",
 ];
 
 // ─── 133-C: キャラ固有モーション（相性で自動決定・投稿者の操作なし） ───
@@ -132,6 +135,9 @@ const SVG_MOTIONS: Record<CharacterSvgType, CharMotion> = {
   dog: "trot",
   shiba: "trot",
   chihuahua: "trot",
+  scottish: "trot", // 第124便
+  golden: "trot",
+  corgi: "trot",
   // 専用
   star: "twinkle",
   penguin: "waddle",
@@ -473,7 +479,9 @@ export function CharacterSVG({
         <ellipse cx="50" cy="60" rx="29" ry="26" fill="#F8DDC0" />
         <ellipse cx="50" cy="60" rx="29" ry="26" fill="none" stroke="#E5BE94" strokeWidth="1.5" />
         <circle cx="41" cy="56" r="3.2" fill="#4a4038" />
+        <circle cx="42.2" cy="54.8" r="1.2" fill="#ffffff" />
         <circle cx="59" cy="56" r="3.2" fill="#4a4038" />
+        <circle cx="60.2" cy="54.8" r="1.2" fill="#ffffff" />
         <ellipse cx="50" cy="61" rx="2.4" ry="1.8" fill="#E58FA3" />
         <path d="M47 64 Q48.5 66 50 64 Q51.5 66 53 64" stroke="#4a4038" strokeWidth="1.8" fill="none" strokeLinecap="round" />
         <circle cx="33" cy="64" r="4.5" fill="#F9C8CE" opacity="0.85" />
@@ -488,7 +496,9 @@ export function CharacterSVG({
         <ellipse cx="50" cy="60" rx="29" ry="26" fill="#EFD3AC" />
         <ellipse cx="50" cy="60" rx="29" ry="26" fill="none" stroke="#DBB782" strokeWidth="1.5" />
         <circle cx="41" cy="55" r="3.2" fill="#4a4038" />
+        <circle cx="42.2" cy="53.8" r="1.2" fill="#ffffff" />
         <circle cx="59" cy="55" r="3.2" fill="#4a4038" />
+        <circle cx="60.2" cy="53.8" r="1.2" fill="#ffffff" />
         <ellipse cx="50" cy="63" rx="8" ry="6" fill="#FBF1DF" />
         <ellipse cx="50" cy="61" rx="3.2" ry="2.4" fill="#4a4038" />
         <path d="M46.5 65.5 Q50 68 53.5 65.5" stroke="#4a4038" strokeWidth="1.8" fill="none" strokeLinecap="round" />
@@ -505,7 +515,9 @@ export function CharacterSVG({
         <ellipse cx="50" cy="63" rx="27" ry="24" fill="#FBEFF2" />
         <ellipse cx="50" cy="63" rx="27" ry="24" fill="none" stroke="#EDCAD4" strokeWidth="1.5" />
         <circle cx="42" cy="59" r="3.2" fill="#4a4044" />
+        <circle cx="43.2" cy="57.8" r="1.2" fill="#ffffff" />
         <circle cx="58" cy="59" r="3.2" fill="#4a4044" />
+        <circle cx="59.2" cy="57.8" r="1.2" fill="#ffffff" />
         <ellipse cx="50" cy="65" rx="2.6" ry="2" fill="#E58FA3" />
         <path d="M46.5 68.5 Q50 71 53.5 68.5" stroke="#4a4044" strokeWidth="1.8" fill="none" strokeLinecap="round" />
         <circle cx="34" cy="66" r="4.5" fill="#F9C8CE" opacity="0.85" />
@@ -520,7 +532,9 @@ export function CharacterSVG({
         <path d="M75 58 Q86 52 82 66 Q78 62 73 64 Z" fill="#B4D4EE" />
         <path d="M44 31 Q50 23 56 31 Q53 28 50 29 Q47 28 44 31 Z" fill="#B4D4EE" />
         <circle cx="42" cy="53" r="3.2" fill="#44505c" />
+        <circle cx="43.2" cy="51.8" r="1.2" fill="#ffffff" />
         <circle cx="58" cy="53" r="3.2" fill="#44505c" />
+        <circle cx="59.2" cy="51.8" r="1.2" fill="#ffffff" />
         <path d="M46 59 L54 59 L50 65 Z" fill="#F2B25C" />
         <circle cx="34" cy="61" r="4.5" fill="#F9C8CE" opacity="0.85" />
         <circle cx="66" cy="61" r="4.5" fill="#F9C8CE" opacity="0.85" />
@@ -568,7 +582,9 @@ export function CharacterSVG({
         </g>
         <circle cx="50" cy="50" r="17" fill="#FBE3EA" stroke="#F0B7C8" strokeWidth="1.5" />
         <circle cx="44" cy="48" r="2.8" fill="#4a4044" />
+        <circle cx="45.0" cy="46.9" r="1.0" fill="#ffffff" />
         <circle cx="56" cy="48" r="2.8" fill="#4a4044" />
+        <circle cx="57.0" cy="46.9" r="1.0" fill="#ffffff" />
         <path d="M46.5 54 Q50 57 53.5 54" stroke="#4a4044" strokeWidth="1.8" fill="none" strokeLinecap="round" />
         <circle cx="38" cy="53" r="3.8" fill="#F49FB6" opacity="0.8" />
         <circle cx="62" cy="53" r="3.8" fill="#F49FB6" opacity="0.8" />
@@ -584,7 +600,9 @@ export function CharacterSVG({
         <ellipse cx="50" cy="58" rx="23" ry="19" fill="#F1F8E3" />
         <ellipse cx="50" cy="58" rx="23" ry="19" fill="none" stroke="#C9E3AD" strokeWidth="1.5" />
         <circle cx="43" cy="56" r="3.2" fill="#4a5240" />
+        <circle cx="44.2" cy="54.8" r="1.2" fill="#ffffff" />
         <circle cx="57" cy="56" r="3.2" fill="#4a5240" />
+        <circle cx="58.2" cy="54.8" r="1.2" fill="#ffffff" />
         <path d="M47 62 Q50 64.5 53 62" stroke="#4a5240" strokeWidth="1.8" fill="none" strokeLinecap="round" />
         <circle cx="36" cy="62" r="4.2" fill="#F9C8CE" opacity="0.85" />
         <circle cx="64" cy="62" r="4.2" fill="#F9C8CE" opacity="0.85" />
@@ -597,7 +615,9 @@ export function CharacterSVG({
       <svg width={size} height={size} viewBox="0 0 100 100">
         <path d="M50 14 L59 36 L83 38 L64 54 L71 78 L50 64 L29 78 L36 54 L17 38 L41 36 Z" fill="#FBE7A9" stroke="#FBE7A9" strokeWidth="12" strokeLinejoin="round" />
         <circle cx="44" cy="48" r="2.8" fill="#5a4c30" />
+        <circle cx="45.0" cy="46.9" r="1.0" fill="#ffffff" />
         <circle cx="56" cy="48" r="2.8" fill="#5a4c30" />
+        <circle cx="57.0" cy="46.9" r="1.0" fill="#ffffff" />
         <path d="M46.5 54 Q50 57 53.5 54" stroke="#5a4c30" strokeWidth="1.8" fill="none" strokeLinecap="round" />
         <circle cx="38" cy="53" r="3.8" fill="#F9C8CE" opacity="0.85" />
         <circle cx="62" cy="53" r="3.8" fill="#F9C8CE" opacity="0.85" />
@@ -627,7 +647,9 @@ export function CharacterSVG({
         <ellipse cx="41" cy="48.5" rx="3" ry="1.8" fill="#F7E1C8" />
         <ellipse cx="59" cy="48.5" rx="3" ry="1.8" fill="#F7E1C8" />
         <circle cx="41" cy="54" r="3.2" fill="#4a4038" />
+        <circle cx="42.2" cy="52.8" r="1.2" fill="#ffffff" />
         <circle cx="59" cy="54" r="3.2" fill="#4a4038" />
+        <circle cx="60.2" cy="52.8" r="1.2" fill="#ffffff" />
         <ellipse cx="50" cy="62" rx="3.2" ry="2.4" fill="#4a4038" />
         <path d="M46.5 66.5 Q50 69 53.5 66.5" stroke="#4a4038" strokeWidth="1.8" fill="none" strokeLinecap="round" />
         <circle cx="31" cy="62" r="4.5" fill="#F9C8CE" opacity="0.85" />
@@ -654,15 +676,17 @@ export function CharacterSVG({
     ),
     penguin: (
       <svg width={size} height={size} viewBox="0 0 100 100">
-        <ellipse cx="24" cy="58" rx="6" ry="13" fill="#A9C3DC" stroke="#87A8C8" strokeWidth="1.5" transform="rotate(16 24 58)" />
-        <ellipse cx="76" cy="58" rx="6" ry="13" fill="#A9C3DC" stroke="#87A8C8" strokeWidth="1.5" transform="rotate(-16 76 58)" />
+        <ellipse cx="24" cy="58" rx="6" ry="13" fill="#7F90A8" stroke="#6A7B93" strokeWidth="1.5" transform="rotate(16 24 58)" />
+        <ellipse cx="76" cy="58" rx="6" ry="13" fill="#7F90A8" stroke="#6A7B93" strokeWidth="1.5" transform="rotate(-16 76 58)" />
         <ellipse cx="41" cy="86" rx="7" ry="3.5" fill="#F2B25C" />
         <ellipse cx="59" cy="86" rx="7" ry="3.5" fill="#F2B25C" />
-        <ellipse cx="50" cy="56" rx="27" ry="30" fill="#A9C3DC" />
-        <ellipse cx="50" cy="56" rx="27" ry="30" fill="none" stroke="#87A8C8" strokeWidth="1.5" />
+        <ellipse cx="50" cy="56" rx="27" ry="30" fill="#7F90A8" />
+        <ellipse cx="50" cy="56" rx="27" ry="30" fill="none" stroke="#6A7B93" strokeWidth="1.5" />
         <ellipse cx="50" cy="63" rx="18" ry="20" fill="#FDFBF7" />
         <circle cx="42" cy="46" r="3.2" fill="#3c4650" />
+        <circle cx="43.2" cy="44.8" r="1.2" fill="#ffffff" />
         <circle cx="58" cy="46" r="3.2" fill="#3c4650" />
+        <circle cx="59.2" cy="44.8" r="1.2" fill="#ffffff" />
         <path d="M46 52 L54 52 L50 58 Z" fill="#F2B25C" />
         <circle cx="34" cy="53" r="4.5" fill="#F9C8CE" opacity="0.85" />
         <circle cx="66" cy="53" r="4.5" fill="#F9C8CE" opacity="0.85" />
@@ -674,7 +698,9 @@ export function CharacterSVG({
         <ellipse cx="50" cy="60" rx="22" ry="19" fill="#F7E8D6" />
         <ellipse cx="50" cy="60" rx="22" ry="19" fill="none" stroke="#E2C9AC" strokeWidth="1.5" />
         <circle cx="43" cy="57" r="3" fill="#4a4038" />
+        <circle cx="44.1" cy="55.9" r="1.1" fill="#ffffff" />
         <circle cx="57" cy="57" r="3" fill="#4a4038" />
+        <circle cx="58.1" cy="55.9" r="1.1" fill="#ffffff" />
         <ellipse cx="50" cy="64" rx="3" ry="2.4" fill="#4a4038" />
         <path d="M46.5 68 Q50 70.5 53.5 68" stroke="#4a4038" strokeWidth="1.8" fill="none" strokeLinecap="round" />
         <circle cx="35" cy="64" r="4" fill="#F9C8CE" opacity="0.85" />
@@ -704,7 +730,9 @@ export function CharacterSVG({
         <ellipse cx="46" cy="68" rx="17" ry="14" fill="#CDBCE8" />
         <ellipse cx="46" cy="68" rx="17" ry="14" fill="none" stroke="#B9A6D9" strokeWidth="1.5" />
         <circle cx="40" cy="66" r="2.8" fill="#4c4258" />
+        <circle cx="41.0" cy="64.9" r="1.0" fill="#ffffff" />
         <circle cx="52" cy="66" r="2.8" fill="#4c4258" />
+        <circle cx="53.0" cy="64.9" r="1.0" fill="#ffffff" />
         <path d="M43 72 Q46 74.5 49 72" stroke="#4c4258" strokeWidth="1.8" fill="none" strokeLinecap="round" />
         <circle cx="33" cy="71" r="3.8" fill="#F9C8CE" opacity="0.85" />
         <circle cx="59" cy="71" r="3.8" fill="#F9C8CE" opacity="0.85" />
@@ -721,7 +749,9 @@ export function CharacterSVG({
         </g>
         <circle cx="50" cy="48" r="15" fill="#DFF2E6" stroke="#B7DFC5" strokeWidth="1.5" />
         <circle cx="44" cy="46" r="2.8" fill="#3e4a44" />
+        <circle cx="45.0" cy="44.9" r="1.0" fill="#ffffff" />
         <circle cx="56" cy="46" r="2.8" fill="#3e4a44" />
+        <circle cx="57.0" cy="44.9" r="1.0" fill="#ffffff" />
         <path d="M46.5 52 Q50 55 53.5 52" stroke="#3e4a44" strokeWidth="1.8" fill="none" strokeLinecap="round" />
         <circle cx="39" cy="51" r="3.8" fill="#F9C8CE" opacity="0.85" />
         <circle cx="61" cy="51" r="3.8" fill="#F9C8CE" opacity="0.85" />
@@ -789,7 +819,9 @@ export function CharacterSVG({
         <circle cx="50" cy="48" r="20" fill="#DCEBFB" />
         <rect x="26" y="58" width="48" height="18" rx="9" fill="#DCEBFB" />
         <circle cx="42" cy="56" r="3" fill="#4a5568" />
+        <circle cx="43.1" cy="54.9" r="1.1" fill="#ffffff" />
         <circle cx="58" cy="56" r="3" fill="#4a5568" />
+        <circle cx="59.1" cy="54.9" r="1.1" fill="#ffffff" />
         <circle cx="34" cy="63" r="4.5" fill="#F9C8CE" opacity="0.85" />
         <circle cx="66" cy="63" r="4.5" fill="#F9C8CE" opacity="0.85" />
         <path d="M46 63 Q50 67 54 63" stroke="#4a5568" strokeWidth="2" fill="none" strokeLinecap="round" />
@@ -828,6 +860,72 @@ export function CharacterSVG({
         <rect x="60" y="78" width="9" height="14" rx="4" fill="#56705A" />
       </svg>
     ),
+    // 第124便: メンバー紹介でわかった「好きな動物」から3体を追加（既存と同じ丸・パステル・ほっぺ・目の光）
+    scottish: (
+      <svg width={size} height={size} viewBox="0 0 100 100">
+        {/* 前に折れた小さな耳（スコティッシュフォールド） */}
+        <path d="M27 40 Q27 29 37 31 Q35 38 30 42 Z" fill="#D9D4CE" stroke="#BDB6AE" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M73 40 Q73 29 63 31 Q65 38 70 42 Z" fill="#D9D4CE" stroke="#BDB6AE" strokeWidth="1.5" strokeLinejoin="round" />
+        <ellipse cx="50" cy="60" rx="30" ry="27" fill="#E9E5E0" />
+        <ellipse cx="50" cy="60" rx="30" ry="27" fill="none" stroke="#C9C2BA" strokeWidth="1.5" />
+        {/* おでこのしま */}
+        <path d="M44 36 Q45 41 44.5 44 M50 34.5 L50 43 M56 36 Q55 41 55.5 44" stroke="#BDB6AE" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+        {/* まんまるの大きな目 */}
+        <circle cx="40" cy="57" r="4" fill="#4a4540" />
+        <circle cx="41.5" cy="55.5" r="1.5" fill="#ffffff" />
+        <circle cx="60" cy="57" r="4" fill="#4a4540" />
+        <circle cx="61.5" cy="55.5" r="1.5" fill="#ffffff" />
+        <ellipse cx="50" cy="63" rx="2.4" ry="1.8" fill="#E58FA3" />
+        <path d="M47 66 Q48.5 68 50 66 Q51.5 68 53 66" stroke="#4a4540" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+        <circle cx="31" cy="65" r="4.5" fill="#F9C8CE" opacity="0.85" />
+        <circle cx="69" cy="65" r="4.5" fill="#F9C8CE" opacity="0.85" />
+        <path d="M19 61 L27 62 M19 67 L27 66 M81 61 L73 62 M81 67 L73 66" stroke="#C9C2BA" strokeWidth="1.3" strokeLinecap="round" />
+      </svg>
+    ),
+    golden: (
+      <svg width={size} height={size} viewBox="0 0 100 100">
+        {/* ふさふさの垂れ耳 */}
+        <path d="M29 36 Q10 38 11 62 Q13 74 24 71 Q30 57 34 42 Z" fill="#DDA45E" stroke="#C98D47" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M71 36 Q90 38 89 62 Q87 74 76 71 Q70 57 66 42 Z" fill="#DDA45E" stroke="#C98D47" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M14 64 Q16 70 21 69 M86 64 Q84 70 79 69" stroke="#C98D47" strokeWidth="1.3" fill="none" strokeLinecap="round" />
+        <ellipse cx="50" cy="58" rx="27" ry="26" fill="#F0C98A" />
+        <ellipse cx="50" cy="58" rx="27" ry="26" fill="none" stroke="#DDAE68" strokeWidth="1.5" />
+        {/* 頭の上のふわっとした毛 */}
+        <path d="M43 33 Q47 28 50 32 Q53 28 57 33" stroke="#DDAE68" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+        <circle cx="41" cy="54" r="3.4" fill="#4a3c30" />
+        <circle cx="42.3" cy="52.7" r="1.3" fill="#ffffff" />
+        <circle cx="59" cy="54" r="3.4" fill="#4a3c30" />
+        <circle cx="60.3" cy="52.7" r="1.3" fill="#ffffff" />
+        <ellipse cx="50" cy="65" rx="11" ry="8.5" fill="#FBEBCF" />
+        <ellipse cx="50" cy="62" rx="3.6" ry="2.6" fill="#4a3c30" />
+        <path d="M46 67 Q50 70.5 54 67" stroke="#4a3c30" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+        <path d="M48.5 68.5 Q50 73 51.5 68.5 Z" fill="#F29BAE" />
+        <circle cx="32" cy="62" r="4.5" fill="#F9C8CE" opacity="0.85" />
+        <circle cx="68" cy="62" r="4.5" fill="#F9C8CE" opacity="0.85" />
+      </svg>
+    ),
+    corgi: (
+      <svg width={size} height={size} viewBox="0 0 100 100">
+        {/* 大きな三角の立ち耳 */}
+        <path d="M25 44 L23 19 Q36 23 42 34 Z" fill="#EDA766" stroke="#D68E4C" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M75 44 L77 19 Q64 23 58 34 Z" fill="#EDA766" stroke="#D68E4C" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M28 39 L27 25 Q34 27 38 34 Z" fill="#FBE6D2" />
+        <path d="M72 39 L73 25 Q66 27 62 34 Z" fill="#FBE6D2" />
+        <ellipse cx="50" cy="61" rx="29" ry="25" fill="#EDA766" />
+        <ellipse cx="50" cy="61" rx="29" ry="25" fill="none" stroke="#D68E4C" strokeWidth="1.5" />
+        {/* 白い鼻すじとマズル */}
+        <path d="M50 38 Q45 52 40 64 Q50 78 60 64 Q55 52 50 38 Z" fill="#FDF6EC" />
+        <ellipse cx="50" cy="68" rx="13" ry="9" fill="#FDF6EC" />
+        <circle cx="39" cy="56" r="3.2" fill="#4a3c30" />
+        <circle cx="40.2" cy="54.8" r="1.2" fill="#ffffff" />
+        <circle cx="61" cy="56" r="3.2" fill="#4a3c30" />
+        <circle cx="62.2" cy="54.8" r="1.2" fill="#ffffff" />
+        <ellipse cx="50" cy="64.5" rx="3.4" ry="2.5" fill="#4a3c30" />
+        <path d="M46 69 Q50 72 54 69" stroke="#4a3c30" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+        <circle cx="31" cy="64" r="4.5" fill="#F9C8CE" opacity="0.85" />
+        <circle cx="69" cy="64" r="4.5" fill="#F9C8CE" opacity="0.85" />
+      </svg>
+    ),
     azaran: (
       <svg width={size} height={size} viewBox="0 0 100 100">
         <ellipse cx="50" cy="60" rx="32" ry="25" fill="#F1F4F6" />
@@ -835,7 +933,9 @@ export function CharacterSVG({
         <ellipse cx="30" cy="76" rx="9" ry="5" fill="#E2E9ED" transform="rotate(-18 30 76)" />
         <ellipse cx="70" cy="76" rx="9" ry="5" fill="#E2E9ED" transform="rotate(18 70 76)" />
         <circle cx="41" cy="54" r="3.2" fill="#46525c" />
+        <circle cx="42.2" cy="52.8" r="1.2" fill="#ffffff" />
         <circle cx="59" cy="54" r="3.2" fill="#46525c" />
+        <circle cx="60.2" cy="52.8" r="1.2" fill="#ffffff" />
         <path d="M37 49 L41 47 M63 49 L59 47" stroke="#46525c" strokeWidth="1.6" strokeLinecap="round" />
         <ellipse cx="50" cy="61" rx="4" ry="3" fill="#46525c" />
         <path d="M46 66 Q50 69 54 66" stroke="#46525c" strokeWidth="1.8" fill="none" strokeLinecap="round" />
