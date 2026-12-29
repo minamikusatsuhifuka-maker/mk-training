@@ -30,7 +30,7 @@ import { serverGetContentRow, serverGetContentRowsByPrefix } from "@/lib/content
 import { loadProfilesIndexServer } from "@/lib/staff-growth-roster-server";
 import { matchRosterNames, normalizePersonName, formatPersonName } from "@/lib/staff-sheet";
 import { loadStaffRegistry } from "@/lib/staff-registry-server";
-import { DEFAULT_SITE, registryKeyForName, registryKeyForUser, registryStatusBadge, statusToEmployment } from "@/lib/staff-registry";
+import { DEFAULT_SITE, registryKeyForName, registryKeyForUser } from "@/lib/staff-registry";
 import { NEED_DETAIL_ITEMS, radarValuesOf, surveyCompletion, type NeedsSurvey, type SurveyInputState } from "@/lib/needs-survey";
 import { fetchAllStaffContacts } from "@/lib/staff-contacts-server";
 import { isTestSeedUser } from "@/lib/test-seed";
@@ -221,22 +221,19 @@ export async function GET() {
       } catch {
         // 連絡先テーブル未作成などでも名簿は出す
       }
-      // 第126便: メンバーの区分（管理者だけ）。アカウントのない人は在籍・入職日もここから
+      // 第126便→第128便: メンバーの区分（管理者だけ）。職種（アカウントのない人）・勤務形態・拠点だけ。
+      // 在籍・入職日・住所などは、アカウントの有無にかかわらず 📇 連絡先 が正本（ここでは持たない・重ねない）
       if (isAdmin) {
         try {
           const reg = await loadStaffRegistry();
           const siteName = (id: string) => reg.sites.find((x) => x.id === id)?.name ?? DEFAULT_SITE.name;
           for (const m of members) {
             const uid = m.userId ?? matches.find((x) => x.name === m.name)?.userId;
-            const key = uid ? registryKeyForUser(uid) : registryKeyForName(formatPersonName(m.name));
-            const e = reg.items.find((x) => x.key === key);
+            const nameKey = registryKeyForName(formatPersonName(m.name));
+            const key = uid ? registryKeyForUser(uid) : nameKey;
+            // 復職などでアカウントを作ったあとも、アカウントのない間に決めた区分を引き継ぐ（名前の行を読む）
+            const e = reg.items.find((x) => x.key === key) ?? (uid ? reg.items.find((x) => x.key === nameKey) : undefined);
             m.registry = { key, jobType: e?.jobType ?? "", workStyle: e?.workStyle ?? "full", siteName: siteName(e?.siteId ?? DEFAULT_SITE.id), noAccount: !uid };
-            if (!uid && e) {
-              if (!m.employment) m.employment = statusToEmployment(e.status);
-              if (!m.joinedOn && e.joinedOn) m.joinedOn = e.joinedOn;
-              if (e.status === "prenatal" || e.status === "childcare") m.leaveLabel = m.leaveLabel || registryStatusBadge(e.status).replace(/^\S+\s/, "");
-              m.registry.statusBadge = registryStatusBadge(e.status);
-            }
           }
         } catch {
           // 区分が読めなくても名簿は出す

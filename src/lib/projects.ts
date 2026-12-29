@@ -20,7 +20,28 @@ export const PROJECT_STATUSES: { value: ProjectStatus; label: string }[] = [
   { value: "done", label: "完了" },
 ];
 
-export type ProjectMember = { userId: string; kind: "staff" | "external"; perm: ProjectPerm };
+export type ProjectMember = { userId: string; kind: "staff" | "external" | "supporter"; perm: ProjectPerm };
+
+/**
+ * 第128便: 外部のサポートメンバー（ログインなし）。都筑さん・長谷川さん・事務長代行の神前さん・税理士・社労士など。
+ * プロジェクトの参加者として名前・所属・役割を載せて管理するだけ（アカウントは作らない・ポータルは開けない）。
+ * 参加者の userId は "s:<id>"。メモは院長・河村だけが見る
+ */
+export type Supporter = { id: string; name: string; org: string; role: string; memo: string; updatedAt: string };
+export const SUPPORTER_ROLES = ["コンサルタント", "事務長代行", "税理士", "社会保険労務士", "その他"] as const;
+export const supporterMemberId = (id: string) => `s:${id}`;
+export function normalizeSupporters(v: unknown, formatName: (s: string) => string): Supporter[] {
+  const items = (v as { supporters?: unknown } | null)?.supporters;
+  const out: Supporter[] = [];
+  for (const it of Array.isArray(items) ? items : []) {
+    const o = it && typeof it === "object" ? (it as Record<string, unknown>) : {};
+    const id = str(o.id, 40);
+    const name = formatName(str(o.name, 60));
+    if (!id || !name || out.some((x) => x.id === id)) continue;
+    out.push({ id, name, org: str(o.org, 60), role: str(o.role, 30), memo: str(o.memo, 500), updatedAt: str(o.updatedAt, 40) });
+  }
+  return out;
+}
 export type ProjectTask = { id: string; title: string; owner: string; due: string; done: boolean; updatedAt: string };
 export type ProjectPost = { id: string; userId: string; name: string; text: string; at: string };
 export type Project = {
@@ -51,7 +72,8 @@ export function normalizeProject(v: unknown): Project | null {
     const r = m && typeof m === "object" ? (m as Record<string, unknown>) : {};
     const userId = str(r.userId, 60);
     if (!userId || members.some((x) => x.userId === userId)) continue;
-    members.push({ userId, kind: r.kind === "external" ? "external" : "staff", perm: perm(r.perm) });
+    const kind = userId.startsWith("s:") ? "supporter" : r.kind === "external" ? "external" : "staff";
+    members.push({ userId, kind, perm: perm(r.perm) });
   }
   const tasks: ProjectTask[] = (Array.isArray(o.tasks) ? o.tasks : [])
     .map((t) => (t && typeof t === "object" ? (t as Record<string, unknown>) : {}))

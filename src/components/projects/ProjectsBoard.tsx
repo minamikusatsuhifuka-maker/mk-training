@@ -3,19 +3,18 @@
 // 第127便: 🤝 プロジェクト — スタッフ（/projects）と外部のサポートメンバー（/partner）が同じ画面を使う
 // - 見えるのは参加しているプロジェクトだけ（院長・河村はすべて）。判定はサーバー（/api/projects）
 // - 権限：見る／コメント／編集（やることの追加・完了）。プロジェクトの設定と参加者は管理者だけ
-// - 外部メンバーのアカウント（招待・止める）は管理者だけ（/api/admin/partners）
+// - 第128便: 外部のサポートメンバーはログインなしで登録（名前・所属・役割・メモ）し、参加者に載せる。登録・編集は院長・河村だけ
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AddButton, FormActions } from "@/components/ui/form-actions";
 import { formatPersonName } from "@/lib/staff-sheet";
-import { PROJECT_PERMS, PROJECT_STATUSES, type ProjectPerm, type ProjectStatus } from "@/lib/projects";
+import { PROJECT_PERMS, PROJECT_STATUSES, SUPPORTER_ROLES, type ProjectPerm, type ProjectStatus, type Supporter } from "@/lib/projects";
 
-type Member = { userId: string; kind: "staff" | "external"; perm: ProjectPerm; name: string; org: string };
+type Member = { userId: string; kind: "staff" | "external" | "supporter"; perm: ProjectPerm; name: string; org: string };
 type Task = { id: string; title: string; owner: string; due: string; done: boolean };
 type Post = { id: string; userId: string; name: string; text: string; at: string };
 type ProjectView = { id: string; title: string; purpose: string; status: ProjectStatus; due: string; members: Member[]; tasks: Task[]; posts: Post[]; myPerm: ProjectPerm | null; updatedAt: string };
-type Person = { userId: string; name: string; kind: "staff" | "external"; org: string; testSeed: boolean };
+type Person = { userId: string; name: string; kind: "staff" | "external" | "supporter"; org: string; testSeed: boolean };
 type Me = { userId: string; name: string; isAdmin: boolean; external: boolean };
-type Partner = { userId: string; email: string; name: string; org: string; disabled: boolean; signedIn: boolean };
 
 const card = "rounded-xl border border-[#E3DED6] bg-white p-3";
 const input = "min-h-[44px] w-full rounded-lg border border-[#DDD6CB] bg-white px-3 text-sm";
@@ -27,6 +26,7 @@ export function ProjectsBoard({ mode }: { mode: "staff" | "partner" }) {
   const [me, setMe] = useState<Me | null>(null);
   const [projects, setProjects] = useState<ProjectView[] | null>(null);
   const [people, setPeople] = useState<Person[]>([]);
+  const [supporters, setSupporters] = useState<Supporter[]>([]);
   const [openId, setOpenId] = useState("");
   const [editing, setEditing] = useState<ProjectView | "new" | null>(null);
   const [showPartners, setShowPartners] = useState(false);
@@ -34,7 +34,7 @@ export function ProjectsBoard({ mode }: { mode: "staff" | "partner" }) {
 
   const load = useCallback(async () => {
     const r = await fetch("/api/projects", { cache: "no-store", credentials: "same-origin" }).catch(() => null);
-    const j = r?.ok ? ((await r.json()) as { me: Me; projects: ProjectView[]; people?: Person[] }) : null;
+    const j = r?.ok ? ((await r.json()) as { me: Me; projects: ProjectView[]; people?: Person[]; supporters?: Supporter[] }) : null;
     if (!j) {
       setErr("読み込めませんでした");
       setProjects([]);
@@ -43,9 +43,10 @@ export function ProjectsBoard({ mode }: { mode: "staff" | "partner" }) {
     setMe(j.me);
     setProjects(j.projects);
     setPeople(j.people ?? []);
+    setSupporters(j.supporters ?? []);
   }, []);
   useEffect(() => {
-    void load();
+    void Promise.resolve().then(load);
   }, [load]);
 
   const post = async (body: Record<string, unknown>) => {
@@ -70,20 +71,20 @@ export function ProjectsBoard({ mode }: { mode: "staff" | "partner" }) {
           <p className="mt-0.5 text-sm text-[#4F5A54]">
             {mode === "partner"
               ? "南草津皮フ科と一緒に進めているプロジェクトです。参加しているものだけが見えます。"
-              : "院内の取り組みを、スタッフと外部のサポートメンバーで進めます。参加しているものだけが見えます。"}
+              : "院内の取り組みを、スタッフと外部のサポートメンバーで進めます。スタッフは参加しているものだけが見えます。"}
           </p>
         </div>
         {me?.isAdmin && mode === "staff" && (
           <>
             <button type="button" onClick={() => setShowPartners((v) => !v)} className="min-h-[44px] rounded-lg border border-[#DDD6CB] bg-white px-3 text-sm text-[#38443E]">
-              🏢 外部メンバー
+              🏢 サポートメンバー
             </button>
             <AddButton onClick={() => setEditing("new")}>プロジェクトを作る</AddButton>
           </>
         )}
       </div>
       {err && <p className="rounded-lg bg-[#FBEDEC] px-3 py-2 text-sm text-[#A9443C]">{err}</p>}
-      {showPartners && me?.isAdmin && <PartnersPanel onChanged={load} />}
+      {showPartners && me?.isAdmin && <SupportersPanel supporters={supporters} onPost={post} />}
 
       {projects === null ? (
         <p className="text-sm text-[#5F6B64]">読み込み中…</p>
@@ -168,10 +169,11 @@ function ProjectDetail({ p, me, onPost, onEdit }: { p: ProjectView; me: Me | nul
         <h3 className="text-sm font-semibold text-[#2F3A34]">参加者</h3>
         <ul className="mt-1 flex flex-wrap gap-1.5">
           {p.members.map((m) => (
-            <li key={m.userId} className={`rounded-full px-2.5 py-1 text-xs ${m.kind === "external" ? "bg-[#EEF2F5] text-[#3A4C5B]" : "bg-[#EEF3EC] text-[#3F5442]"}`}>
-              {m.kind === "external" ? "🏢 " : ""}
+            <li key={m.userId} className={`rounded-full px-2.5 py-1 text-xs ${m.kind !== "staff" ? "bg-[#EEF2F5] text-[#3A4C5B]" : "bg-[#EEF3EC] text-[#3F5442]"}`}>
+              {m.kind !== "staff" ? "🏢 " : ""}
               {formatPersonName(m.name)}
-              {m.org && <span className="opacity-75">（{m.org}）</span>}・{permLabel(m.perm)}
+              {m.org && <span className="opacity-75">（{m.org}）</span>}
+              {m.kind === "supporter" ? "" : `・${permLabel(m.perm)}`}
             </li>
           ))}
           {p.members.length === 0 && <li className="text-xs text-[#5F6B64]">まだいません</li>}
@@ -304,17 +306,20 @@ function ProjectEditor({
           </div>
           <div>
             <p className="text-[#38443E]">参加者と権限</p>
-            <p className="text-xs text-[#5F6B64]">外部メンバー（🏢）には、このプロジェクトの中身と参加者の名前だけが見えます。スタッフの個人情報・人事情報は見えません。</p>
+            <p className="text-xs text-[#5F6B64]">🏢 はサポートメンバー（ログインなし）。名前・所属・役割を参加者として載せるだけで、ポータルは開けません。権限（見る・コメント・編集）はスタッフに付けます。</p>
             <ul className="mt-2 space-y-1.5">
               {members.map((m) => {
                 const p = nameOf(m.userId);
                 return (
                   <li key={m.userId} className="flex flex-wrap items-center gap-2 rounded-lg bg-white px-2 py-1.5">
                     <span className="flex-1 text-sm">
-                      {p?.kind === "external" ? "🏢 " : ""}
+                      {p && p.kind !== "staff" ? "🏢 " : ""}
                       {p ? formatPersonName(p.name) : "（止めたアカウント）"}
                       {p?.org && <span className="text-xs text-[#5F6B64]">（{p.org}）</span>}
                     </span>
+                    {p?.kind === "supporter" ? (
+                      <span className="text-xs text-[#5F6B64]">サポート（ログインなし）</span>
+                    ) : (
                     <select
                       className="min-h-[40px] rounded-lg border border-[#DDD6CB] bg-white px-2 text-sm"
                       value={m.perm}
@@ -325,6 +330,7 @@ function ProjectEditor({
                         <option key={x.value} value={x.value}>{x.label}（{x.desc}）</option>
                       ))}
                     </select>
+                    )}
                     <button type="button" onClick={() => setMembers(members.filter((x) => x.userId !== m.userId))} className="min-h-[40px] px-2 text-xs text-[#A9443C]">
                       外す
                     </button>
@@ -339,7 +345,7 @@ function ProjectEditor({
                   .filter((x) => !members.some((m) => m.userId === x.userId))
                   .map((x) => (
                     <option key={x.userId} value={x.userId}>
-                      {x.kind === "external" ? "🏢 " : ""}
+                      {x.kind !== "staff" ? "🏢 " : ""}
                       {formatPersonName(x.name)}
                       {x.org ? `（${x.org}）` : ""}
                       {x.testSeed ? "（🧪 検証用）" : ""}
@@ -351,7 +357,7 @@ function ProjectEditor({
                 onClick={() => {
                   if (!pick) return;
                   const kind = nameOf(pick)?.kind;
-                  setMembers([...members, { userId: pick, perm: kind === "external" ? "comment" : "edit" }]);
+                  setMembers([...members, { userId: pick, perm: kind === "staff" ? "edit" : "view" }]);
                   setPick("");
                 }}
                 className="min-h-[44px] shrink-0 rounded-lg border border-[#DDD6CB] bg-white px-3 text-sm"
@@ -376,73 +382,58 @@ function ProjectEditor({
   );
 }
 
-function PartnersPanel({ onChanged }: { onChanged: () => void }) {
-  const [list, setList] = useState<Partner[] | null>(null);
-  const [f, setF] = useState({ name: "", org: "", email: "" });
-  const [msg, setMsg] = useState("");
-  const load = useCallback(async () => {
-    const r = await fetch("/api/admin/partners", { cache: "no-store", credentials: "same-origin" }).catch(() => null);
-    const j = r?.ok ? ((await r.json()) as { partners: Partner[] }) : null;
-    setList(j?.partners ?? []);
-  }, []);
-  useEffect(() => {
-    void load();
-  }, [load]);
-  const act = async (body: Record<string, unknown>) => {
-    setMsg("");
-    const r = await fetch("/api/admin/partners", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body) });
-    const j = (await r.json().catch(() => null)) as { error?: string; warning?: string } | null;
-    if (!r.ok) setMsg(j?.error ?? "できませんでした");
-    else if (j?.warning) setMsg(j.warning);
-    await load();
-    onChanged();
-    return r.ok;
-  };
+function SupportersPanel({ supporters, onPost }: { supporters: Supporter[]; onPost: (b: Record<string, unknown>) => Promise<boolean> }) {
+  const empty = { id: "", name: "", org: "", role: "コンサルタント", memo: "" };
+  const [f, setF] = useState(empty);
   return (
-    <section className={`${card} space-y-3`} aria-label="外部メンバー">
+    <section className={`${card} space-y-3`} aria-label="サポートメンバー">
       <div>
-        <h2 className="font-bold text-[#2F3A34]">🏢 外部メンバー（院長・河村だけ）</h2>
+        <h2 className="font-bold text-[#2F3A34]">🏢 サポートメンバー（院長・河村だけ）</h2>
         <p className="text-xs text-[#5F6B64]">
-          コンサルタント・事務長代行・税理士・社労士など。招待すると、パスワードを決めるメールが届きます。外部メンバーが見られるのは、参加しているプロジェクトだけです（ほかの画面・スタッフの情報は開けません）。
+          コンサルタント・事務長代行・税理士・社会保険労務士など、院外で協力してくださる方。ログインアカウントは作りません。登録すると、プロジェクトの「設定・参加者」で参加者に載せられます。
         </p>
       </div>
       <ul className="space-y-1.5">
-        {(list ?? []).map((p) => (
-          <li key={p.userId} className="flex flex-wrap items-center gap-2 rounded-lg bg-[#FAF8F4] px-2 py-1.5 text-sm">
+        {supporters.map((x) => (
+          <li key={x.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-[#FAF8F4] px-2 py-1.5 text-sm">
             <span className="flex-1">
-              🏢 {p.name}
-              {p.org && <span className="text-xs text-[#5F6B64]">（{p.org}）</span>}
-              <span className="ml-1 text-xs text-[#5F6B64]">{p.email}</span>
-              {p.disabled ? <span className="ml-1 text-xs text-[#A9443C]">止めています</span> : !p.signedIn && <span className="ml-1 text-xs text-amber-700">まだログインしていません</span>}
+              🏢 {formatPersonName(x.name)}
+              {(x.org || x.role) && <span className="text-xs text-[#5F6B64]">（{[x.org, x.role].filter(Boolean).join("・")}）</span>}
+              {x.memo && <span className="ml-1 block text-xs text-[#5F6B64]">{x.memo}</span>}
             </span>
-            {!p.signedIn && !p.disabled && (
-              <button type="button" onClick={() => void act({ action: "resend", userId: p.userId })} className="min-h-[40px] rounded-md border border-[#DDD6CB] bg-white px-2 text-xs">
-                メールを送り直す
-              </button>
-            )}
-            <button type="button" onClick={() => void act({ action: p.disabled ? "enable" : "disable", userId: p.userId })} className="min-h-[40px] rounded-md border border-[#DDD6CB] bg-white px-2 text-xs">
-              {p.disabled ? "ログインできるように戻す" : "ログインを止める"}
+            <button type="button" onClick={() => setF({ id: x.id, name: x.name, org: x.org, role: x.role || "その他", memo: x.memo })} className="min-h-[40px] rounded-md border border-[#DDD6CB] bg-white px-2 text-xs">
+              直す
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm(`${x.name} さんをサポートメンバーの一覧から消します。よろしいですか？`)) void onPost({ action: "supporter-delete", supporterId: x.id });
+              }}
+              className="min-h-[40px] rounded-md px-2 text-xs text-[#A9443C]"
+            >
+              消す
             </button>
           </li>
         ))}
-        {list?.length === 0 && <li className="text-xs text-[#5F6B64]">まだいません</li>}
+        {supporters.length === 0 && <li className="text-xs text-[#5F6B64]">まだいません</li>}
       </ul>
-      <div className="grid gap-2 sm:grid-cols-[1fr_1fr_1.4fr_auto]">
+      <div className="grid gap-2 sm:grid-cols-[1fr_1fr_10rem]">
         <input className={input} placeholder="名前（例：都筑）" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} aria-label="名前" />
-        <input className={input} placeholder="所属・役割（例：クレドメディカル）" value={f.org} onChange={(e) => setF({ ...f, org: e.target.value })} aria-label="所属" />
-        <input className={input} type="email" placeholder="メールアドレス" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} aria-label="メールアドレス" />
-        <button
-          type="button"
-          onClick={async () => {
-            if (!window.confirm(`${f.name} さん（${f.email}）を外部メンバーとして招待し、パスワードを決めるメールを送ります。よろしいですか？`)) return;
-            if (await act({ action: "invite", ...f })) setF({ name: "", org: "", email: "" });
-          }}
-          className="min-h-[44px] rounded-lg bg-[#3F5442] px-4 text-sm font-semibold text-white"
-        >
-          招待する
-        </button>
+        <input className={input} placeholder="所属（例：クレドメディカル）" value={f.org} onChange={(e) => setF({ ...f, org: e.target.value })} aria-label="所属" />
+        <select className={input} value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })} aria-label="役割">
+          {SUPPORTER_ROLES.map((r) => (
+            <option key={r} value={r}>{r}</option>
+          ))}
+        </select>
       </div>
-      {msg && <p className="text-xs text-[#A9443C]">{msg}</p>}
+      <input className={input} placeholder="メモ（院長・河村だけが見ます。連絡方法など）" value={f.memo} onChange={(e) => setF({ ...f, memo: e.target.value })} aria-label="メモ" />
+      <FormActions
+        saveLabel={f.id ? "直す" : "登録する"}
+        onCancel={f.id ? () => setF(empty) : undefined}
+        onSave={async () => {
+          if (await onPost({ action: "supporter-save", supporter: f })) setF(empty);
+        }}
+      />
     </section>
   );
 }

@@ -3,17 +3,21 @@ import { serverGetContentRow, serverPutContentRow } from "@/lib/content-store-se
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { formatPersonName } from "@/lib/staff-sheet";
 import { isExternalUser } from "@/lib/partner-role";
-import { PROJECTS_KEY, normalizeProjects, type Project } from "@/lib/projects";
+import { PROJECTS_KEY, normalizeProjects, normalizeSupporters, type Project, type Supporter } from "@/lib/projects";
 
-export async function loadProjects(): Promise<Project[]> {
+export async function loadProjectStore(): Promise<{ projects: Project[]; supporters: Supporter[] }> {
   const row = await serverGetContentRow(PROJECTS_KEY).catch(() => null);
-  return normalizeProjects(row?.data);
+  return { projects: normalizeProjects(row?.data), supporters: normalizeSupporters(row?.data, formatPersonName) };
 }
-export async function saveProjects(projects: Project[], by: string): Promise<boolean> {
-  return serverPutContentRow(PROJECTS_KEY, "admin", { projects, updatedAt: new Date().toISOString() }, by);
+export async function loadProjects(): Promise<Project[]> {
+  return (await loadProjectStore()).projects;
+}
+/** 保存はプロジェクトとサポートメンバーをいっしょに（片方だけ書いてもう片方を消さない） */
+export async function saveProjectStore(store: { projects: Project[]; supporters: Supporter[] }, by: string): Promise<boolean> {
+  return serverPutContentRow(PROJECTS_KEY, "admin", { ...store, updatedAt: new Date().toISOString() }, by);
 }
 
-export type PersonCard = { userId: string; name: string; kind: "staff" | "external"; org: string; disabled: boolean; testSeed: boolean };
+export type PersonCard = { userId: string; name: string; kind: "staff" | "external" | "supporter"; org: string; disabled: boolean; testSeed: boolean };
 
 /** 参加者の候補・表示に使う「名前と所属」だけの一覧（メール・連絡先などは入れない） */
 export async function loadPeople(): Promise<PersonCard[]> {

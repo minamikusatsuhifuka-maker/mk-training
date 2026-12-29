@@ -1,8 +1,9 @@
 "use client";
 
 // 第126便: メンバーの区分を直す・アカウントのない人を足す（院長・河村だけ）
-// - アカウントのない人（運用開始前から育休中の人・医師など）：氏名・ふりがな・職種・勤務形態・在籍・入職日・拠点・メモ
-// - アカウントのある人：勤務形態・拠点だけ（職種は本人のプロフィール、在籍は その人のページ › 基本情報 が正本）
+// - アカウントのない人（運用開始前から育休中の人・医師など）：氏名・職種・勤務形態・拠点・メモ
+// - アカウントのある人：勤務形態・拠点だけ（職種は本人のプロフィール）
+// - 第128便: 在籍（育休中など）・入職日・ふりがな・住所などは、アカウントの有無にかかわらず 📇 連絡先 が正本（ここでは入れない＝二重に持たない）
 // - 新しく足した人は、今までの名簿（タスクの担当者候補）にも同じ名前で入る（二重に入力しない）
 import { useState } from "react";
 import { FormActions } from "@/components/ui/form-actions";
@@ -10,7 +11,6 @@ import { addStaffMemberCanonical } from "@/lib/staff-tasks";
 import { formatPersonName } from "@/lib/staff-sheet";
 import {
   JOB_TYPES,
-  REGISTRY_STATUSES,
   WORK_STYLES,
   DEFAULT_SITE,
   registryKeyForName,
@@ -113,8 +113,8 @@ export function RegistryEditor({
         <h2 className="text-lg font-bold text-[#2F3A34]">{isNew ? "＋ アカウントのない人を追加" : `${formatPersonName(e.name)} さんの区分`}</h2>
         <p className="mt-1 text-xs text-[#5F6B64]">
           {noAccount
-            ? "運用開始前から休業中の人・医師など、まだポータルのアカウントがない人を名簿に入れます。あとでアカウントを作ったら、同じ名前で自動的につながります。"
-            : "職種は本人のプロフィール、在籍（産休・育休・休職・退職）は その人のページ › 基本情報 で変えます。ここでは勤務形態と拠点を決めます。"}
+            ? "運用開始前から育休中の人・医師など、アカウントがない人を名簿に入れます。住所・連絡先・在籍（育休中など）・入職日は、保存のあと 📇 連絡先 で登録します。復職などでアカウントを作ると、同じ名前で自動的につながります。"
+            : "職種は本人のプロフィール、在籍（産休・育休・休職・退職）は 📇 連絡先（その人のページ › 基本情報）で変えます。ここでは勤務形態と拠点を決めます。"}
         </p>
         <div className="mt-3 space-y-3">
           {noAccount && (
@@ -124,10 +124,6 @@ export function RegistryEditor({
                 <input className={field} value={e.name} disabled={!isNew} onChange={(ev) => setE({ ...e, name: ev.target.value })} placeholder="例：南草津花子" />
               </label>
               <label className="block text-sm">
-                <span className="text-[#38443E]">ふりがな</span>
-                <input className={field} value={e.kana} onChange={(ev) => setE({ ...e, kana: ev.target.value })} />
-              </label>
-              <label className="block text-sm">
                 <span className="text-[#38443E]">職種（必須）</span>
                 <select className={field} value={e.jobType} onChange={(ev) => setE({ ...e, jobType: ev.target.value as RegistryEntry["jobType"] })}>
                   <option value="">選んでください</option>
@@ -135,18 +131,6 @@ export function RegistryEditor({
                     <option key={j} value={j}>{j}</option>
                   ))}
                 </select>
-              </label>
-              <label className="block text-sm">
-                <span className="text-[#38443E]">在籍</span>
-                <select className={field} value={e.status} onChange={(ev) => setE({ ...e, status: ev.target.value as RegistryEntry["status"] })}>
-                  {REGISTRY_STATUSES.map((s) => (
-                    <option key={s.value} value={s.value}>{s.label}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="block text-sm">
-                <span className="text-[#38443E]">入職日</span>
-                <input type="date" className={field} value={e.joinedOn} onChange={(ev) => setE({ ...e, joinedOn: ev.target.value })} />
               </label>
             </>
           )}
@@ -185,6 +169,11 @@ export function RegistryEditor({
             </label>
           )}
         </div>
+        {noAccount && (
+          <p className="mt-3 rounded-lg bg-[#EEF3EC] px-3 py-2 text-xs text-[#3F5442]">
+            次に：<a href="/staff-contacts" className="underline">📇 連絡先</a> で「＋ 登録」→ 氏名を同じに → 在籍「産前・産後休業／育休」・住所・緊急連絡先・入職日 を入れて保存（アカウントの紐付けは空のまま）
+          </p>
+        )}
         <FormActions
           onSave={save}
           onCancel={onClose}

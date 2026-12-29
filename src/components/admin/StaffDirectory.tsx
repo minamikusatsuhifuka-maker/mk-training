@@ -88,6 +88,8 @@ export function StaffDirectory() {
 
   const todo = (m: Member): Todo[] => {
     const out: Todo[] = [];
+    // 第128便: 産休・育休・休職・退職中の人は、サーベイ・1on1・提出物などの「対応すること」の対象外（未提出として数えない）
+    if (m.employment && m.employment !== "active") return out;
     if (m.yearReview && m.yearReview.core >= m.yearReview.coreTotal && !m.yearReview.comment) out.push({ who: "admin", text: "ふりかえりを読んで、ひとこと返信する", view: "one_on_one" });
     if (m.link === "open" && m.hasContact === false) out.push({ who: "admin", text: "連絡先を登録する", view: "basic" });
     if (m.next && !m.next.answered)

@@ -6,13 +6,14 @@
 // - 返すのはプロジェクトの中身と、参加者の「名前・所属」だけ（メール・連絡先・人事の情報は返さない）
 // - コメントは「コメント・編集」の人、やることの追加・完了・削除は「編集」の人
 // - プロジェクトを作る・名前や参加者を決める・消すのは管理者だけ（外部メンバーは管理者にはならない）
+// - 第128便: 外部のサポートメンバーはログインなしで「名前・所属・役割」を登録して参加者に載せる（院長・河村だけが登録・編集）
 import { NextResponse } from "next/server";
 import { getSessionUserIncludingExternal, displayNameOf } from "@/lib/staff-profiles-server";
 import { isAdminUser } from "@/lib/admin-role";
 import { isExternalUser } from "@/lib/partner-role";
 import { formatPersonName } from "@/lib/staff-sheet";
-import { loadPeople, loadProjects, saveProjects, type PersonCard } from "@/lib/projects-server";
-import { canComment, canEdit, newId, normalizeProject, permOf, type Project } from "@/lib/projects";
+import { loadPeople, loadProjectStore, saveProjectStore, type PersonCard } from "@/lib/projects-server";
+import { canComment, canEdit, newId, normalizeProject, normalizeSupporters, permOf, supporterMemberId, type Project, type Supporter } from "@/lib/projects";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,6 +23,14 @@ async function who() {
   const { user } = await getSessionUserIncludingExternal();
   if (!user) return null;
   return { user, isAdmin: isAdminUser(user), external: isExternalUser(user), name: formatPersonName(displayNameOf(user)) };
+}
+
+/** スタッフ（アカウント）とサポートメンバー（ログインなし）を、名前・所属だけの一覧にまとめる */
+function withSupporters(people: PersonCard[], supporters: Supporter[]): PersonCard[] {
+  return [
+    ...people,
+    ...supporters.map((x) => ({ userId: supporterMemberId(x.id), name: x.name, kind: "supporter" as const, org: [x.org, x.role].filter(Boolean).join("・"), disabled: false, testSeed: false })),
+  ];
 }
 
 /** 参加者の名前だけを付けて返す（見られる人の分だけ） */
@@ -39,7 +48,9 @@ export async function GET() {
   const me = await who();
   if (!me) return NextResponse.json({ error: "ログインが必要です" }, { status: 401, headers: NO_STORE });
   try {
-    const [projects, people] = await Promise.all([loadProjects(), loadPeople()]);
+    const [store, accounts] = await Promise.all([loadProjectStore(), loadPeople()]);
+    const projects = store.projects;
+    const people = withSupporters(accounts, store.supporters);
     const visible = projects.filter((p) => permOf(p, me.user.id, me.isAdmin));
     return NextResponse.json(
       {
@@ -47,6 +58,8 @@ export async function GET() {
         projects: visible.map((p) => view(p, me, people)),
         // 参加者を選ぶための一覧は管理者だけ（名前・所属・種類だけ。検証用アカウントは院長の確かめ用に印つき）
         people: me.isAdmin ? people.filter((x) => !x.disabled) : undefined,
+        // サポートメンバーの台帳（メモを含む）は管理者だけ
+        supporters: me.isAdmin ? store.supporters : undefined,
       },
       { headers: NO_STORE }
     );
@@ -61,6 +74,8 @@ type Body = {
   project?: unknown;
   text?: string;
   task?: { id?: string; title?: string; owner?: string; due?: string; done?: boolean };
+  supporter?: unknown;
+  supporterId?: string;
 };
 
 export async function POST(req: Request) {
@@ -70,15 +85,35 @@ export async function POST(req: Request) {
   if (!body?.action) return NextResponse.json({ error: "操作が分かりません" }, { status: 400 });
   const by = me.user.email || me.user.id;
   const now = new Date().toISOString();
-  const projects = await loadProjects();
-  const people = await loadPeople().catch(() => [] as PersonCard[]);
+  const store = await loadProjectStore();
+  const projects = store.projects;
+  const people = withSupporters(await loadPeople().catch(() => [] as PersonCard[]), store.supporters);
+  const save = (next: Project[]) => saveProjectStore({ projects: next, supporters: store.supporters }, by);
+
+  // ── 第128便: サポートメンバー（ログインなし）の登録・編集・削除（管理者だけ） ──
+  if (body.action === "supporter-save" || body.action === "supporter-delete") {
+    if (!me.isAdmin) return NextResponse.json({ error: "サポートメンバーを登録するのは管理者だけです" }, { status: 403 });
+    let supporters = store.supporters;
+    if (body.action === "supporter-delete") {
+      const used = projects.some((p) => p.members.some((m) => m.userId === supporterMemberId(body.supporterId ?? "")));
+      if (used) return NextResponse.json({ error: "プロジェクトの参加者に入っています。先に各プロジェクトから外してください" }, { status: 400 });
+      supporters = supporters.filter((x) => x.id !== body.supporterId);
+    } else {
+      const raw = (body.supporter ?? {}) as Record<string, unknown>;
+      const one = normalizeSupporters({ supporters: [{ ...raw, id: (raw.id as string) || newId("sp"), updatedAt: now }] }, formatPersonName)[0];
+      if (!one) return NextResponse.json({ error: "名前を入れてください" }, { status: 400 });
+      supporters = supporters.some((x) => x.id === one.id) ? supporters.map((x) => (x.id === one.id ? one : x)) : [...supporters, one];
+    }
+    if (!(await saveProjectStore({ projects, supporters }, by))) return NextResponse.json({ error: "保存できませんでした" }, { status: 500 });
+    return NextResponse.json({ ok: true });
+  }
 
   // ── 管理者だけ：作る・直す（名前・目的・状態・期限・参加者）・消す ──
   if (body.action === "save" || body.action === "delete") {
     if (!me.isAdmin) return NextResponse.json({ error: "プロジェクトを決めるのは管理者だけです" }, { status: 403 });
     if (body.action === "delete") {
       const next = projects.filter((p) => p.id !== body.projectId);
-      if (!(await saveProjects(next, by))) return NextResponse.json({ error: "消せませんでした" }, { status: 500 });
+      if (!(await save(next))) return NextResponse.json({ error: "消せませんでした" }, { status: 500 });
       return NextResponse.json({ ok: true });
     }
     const raw = (body.project ?? {}) as Record<string, unknown>;
@@ -99,7 +134,7 @@ export async function POST(req: Request) {
       .filter((m) => people.some((x) => x.userId === m.userId))
       .map((m) => ({ ...m, kind: people.find((x) => x.userId === m.userId)?.kind ?? "staff" }));
     const next = old ? projects.map((p) => (p.id === merged.id ? merged : p)) : [...projects, merged];
-    if (!(await saveProjects(next, by))) return NextResponse.json({ error: "保存できませんでした" }, { status: 500 });
+    if (!(await save(next))) return NextResponse.json({ error: "保存できませんでした" }, { status: 500 });
     return NextResponse.json({ project: view(merged, me, people) });
   }
 
@@ -132,6 +167,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "操作が分かりません" }, { status: 400 });
   }
   p.updatedAt = now;
-  if (!(await saveProjects(projects, by))) return NextResponse.json({ error: "保存できませんでした" }, { status: 500 });
+  if (!(await save(projects))) return NextResponse.json({ error: "保存できませんでした" }, { status: 500 });
   return NextResponse.json({ project: view(p, me, people) });
 }
