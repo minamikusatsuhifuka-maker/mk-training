@@ -90,7 +90,7 @@ export async function POST(req: Request) {
       if (!it.shared) return NextResponse.json({ error: "共有された提案だけです" }, { status: 403 });
       it.likes = it.likes.includes(user.id) ? it.likes.filter((x) => x !== user.id) : [...it.likes, user.id];
     } else if (b?.action === "manage") {
-      if (!admin) return NextResponse.json({ error: "院長・河村だけができます" }, { status: 403 });
+      if (!admin) return NextResponse.json({ error: "担当だけができます" }, { status: 403 });
       const before = { status: it.status, reply: it.reply, shared: it.shared, meeting: it.meeting, meetingResult: it.meetingResult };
       const [n] = normalizeIdeas({ items: [{ ...it, status: b.status, assignee: b.assignee, priority: b.priority, due: b.due, reply: b.reply, category: b.category ?? it.category, meeting: b.meeting ?? it.meeting, meetingResult: b.meetingResult ?? it.meetingResult }] });
       if (!n) return NextResponse.json({ error: "内容を確かめてください" }, { status: 400 });

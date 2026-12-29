@@ -3,6 +3,7 @@
 // 第133便: どの画面からでも 💡 改善提案（右下の丸いボタン）。押すと、いま開いている画面の名前つきで提案できる
 // 医療安全の緊急の報告は 🚨 ヒヤリハットへ案内する（ここでは受けない）
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { FormActions } from "@/components/ui/form-actions";
@@ -28,13 +29,15 @@ export function IdeaForm({ onClose, onSent, screen, screenLabel }: { onClose: ()
     setDone(true);
     onSent?.();
   };
-  return (
-    <div role="dialog" aria-modal="true" aria-label="改善提案" className="fixed inset-0 z-[55] flex items-end justify-center bg-black/30 sm:items-center sm:p-4" onClick={onClose}>
+  // 第152便: 左のメニューの中から開くと、ホームの部屋やタイルの下に隠れていた → body の直下に出す
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label="改善提案" className="fixed inset-0 z-[120] flex items-end justify-center bg-black/30 sm:items-center sm:p-4" onClick={onClose}>
       <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-[#FAF8F4] p-4 sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
         <h2 className="text-lg font-bold text-[#2F3A34]">💡 みんなの声</h2>
         {done ? (
           <div className="mt-3 space-y-3">
-            <p className="rounded-lg bg-[#EEF3EC] px-3 py-3 text-sm text-[#2F3A34]">ありがとうございます。担当に届きました。{visibility === "all" ? "「🌟 みんなの提案」に名前つきで出ます。" : "院長・河村だけが見られます。"}対応状況や返事は「💡 みんなの声」の「🙋 わたしの声」で見られ、変わるとホームの通知でもお知らせします。</p>
+            <p className="rounded-lg bg-[#EEF3EC] px-3 py-3 text-sm text-[#2F3A34]">ありがとうございます。担当に届きました。{visibility === "all" ? "「🌟 みんなの提案」に名前つきで出ます。" : "担当だけが見られます。"}対応状況や返事は「💡 みんなの声」の「🙋 わたしの声」で見られ、変わるとホームの通知でもお知らせします。</p>
             <div className="flex justify-end gap-2">
               <Link href="/ideas" onClick={onClose} className="inline-flex min-h-[44px] items-center rounded-lg border border-[#DDD6CB] bg-white px-4 text-sm">私の提案を見る</Link>
               <button type="button" onClick={onClose} className="min-h-[44px] rounded-lg bg-[#3F5442] px-4 text-sm font-semibold text-white">閉じる</button>
@@ -56,7 +59,7 @@ export function IdeaForm({ onClose, onSent, screen, screenLabel }: { onClose: ()
               <textarea className={`${input} min-h-[96px] py-2`} placeholder="くわしく（困っていること・アイデア・期待できること）。患者さんの名前などは書かないでください" value={body} onChange={(e) => setBody(e.target.value)} aria-label="くわしく" />
             </div>
             {kind === "consult" ? (
-              <p className="mt-3 rounded-lg bg-[#F4F2EE] px-3 py-2 text-xs text-[#4F5A54]">💬 相談は、院長・河村だけが見られます。</p>
+              <p className="mt-3 rounded-lg bg-[#F4F2EE] px-3 py-2 text-xs text-[#4F5A54]">💬 相談は、担当だけが見られます。</p>
             ) : (
             <fieldset className="mt-3 text-sm">
               <legend className="text-xs text-[#5F6B64]">だれに見せますか</legend>
@@ -64,7 +67,7 @@ export function IdeaForm({ onClose, onSent, screen, screenLabel }: { onClose: ()
                 {(
                   [
                     ["all", "🌟 みんなに見せる（おすすめ）", "名前と内容をスタッフ全員で分かち合い、いいね👍できます"],
-                    ["admins", "🔒 院長・河村だけ", "個人的な相談・機密のとき。ほかのスタッフには見えません"],
+                    ["admins", "🔒 担当だけ", "個人的な相談・機密のとき。ほかのスタッフには見えません"],
                   ] as const
                 ).map(([v, l, d]) => (
                   <button key={v} type="button" aria-pressed={visibility === v} onClick={() => setVisibility(v)} className={`min-h-[56px] rounded-lg border px-3 py-2 text-left ${visibility === v ? "border-[#3F5442] bg-[#E4ECE2]" : "border-[#DDD6CB] bg-white"}`}>
@@ -83,7 +86,7 @@ export function IdeaForm({ onClose, onSent, screen, screenLabel }: { onClose: ()
         )}
       </div>
     </div>
-  );
+  , document.body);
 }
 
 /**

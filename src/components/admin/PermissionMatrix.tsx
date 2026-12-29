@@ -80,7 +80,7 @@ export function PermissionMatrix() {
   const cols = person ? people.filter((p) => p.userId === person) : people;
   const cell = (i: Item, p: Person) => {
     if (p.isAdmin) return <span title="すべて（見る・登録・直す・承認・公開・任せる）" className="text-[#3F5442]">◎</span>;
-    if (!i.delegable) return <span title="院長・河村だけ" className="text-[#A0A7A2]">🔒</span>;
+    if (!i.delegable) return <span title="管理者だけ" className="text-[#A0A7A2]">🔒</span>;
     if (i.userIds.includes(p.userId)) return <span title="任されている（見る・登録・直す）">🤝</span>;
     return <span className="text-[#C9CFCB]">—</span>;
   };
@@ -95,9 +95,9 @@ export function PermissionMatrix() {
         </p>
       </header>
       <div className="flex flex-wrap gap-3 rounded-xl border border-[#E3DED6] bg-white p-3 text-xs text-[#38443E]">
-        <span><b className="text-[#3F5442]">◎</b> 管理者（院長・河村）：見る・登録・直す・承認・公開・任せる</span>
+        <span><b className="text-[#3F5442]">◎</b> 管理者：見る・登録・直す・承認・公開・任せる</span>
         <span><b>🤝</b> 任されている：その画面の中の見る・登録・直す</span>
-        <span><b>🔒</b> 院長・河村だけ（任せられない機能）</span>
+        <span><b>🔒</b> 管理者だけ（任せられない機能）</span>
         <span>承認（休暇・講座・資格）・公開の設定・任せる設定は、管理者だけです。判定はサーバーでも行っています。</span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -116,7 +116,7 @@ export function PermissionMatrix() {
         </select>
         <select value={kind} onChange={(e) => setKind(e.target.value as Kind)} aria-label="種類で絞り込む" className="min-h-[44px] rounded-lg border border-[#DDD6CB] bg-white px-2 text-sm">
           <option value="">すべての種類</option>
-          <option value="locked">🔒 院長・河村だけ</option>
+          <option value="locked">🔒 管理者だけ</option>
           <option value="delegable">任せられる機能</option>
           <option value="delegated">🤝 だれかに任せているもの</option>
         </select>

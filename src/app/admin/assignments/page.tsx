@@ -83,7 +83,7 @@ export default function AssignmentsPage() {
           ))}
         </div>
       </div>
-      <p className="text-sm text-[#5F6B64]">だれに何を任せるかは、ここだけで見る・任せる・外すができます。管理者（院長・河村さん）はすべて開けるので、ここには出しません。</p>
+      <p className="text-sm text-[#5F6B64]">だれに何を任せるかは、ここだけで見る・任せる・外すができます。管理者はすべて開けるので、ここには出しません。</p>
       <div className="flex flex-wrap gap-1.5">
         {KIND_ORDER.map((k) => (
           <span key={k} className={`rounded-full px-2 py-0.5 text-[11px] ${KIND_LABEL[k].cls}`} title={KIND_LABEL[k].desc}>

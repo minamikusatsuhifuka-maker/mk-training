@@ -75,7 +75,7 @@ export function IdeasBoard() {
       <div className="flex flex-wrap items-center gap-2">
         <div className="mr-auto">
           <h1 className="text-xl font-bold text-[#2F3A34]">💡 みんなの声</h1>
-          <p className="mt-0.5 text-sm text-[#4F5A54]">どの画面からも 💡（スマホ・タブレットは右下、PCは左のメニューの下）で出せます。改善したい・やってみたい・ほしい・相談、なんでもどうぞ。名前と内容はスタッフ全員に見えます（分かち合い）。相談・機密は「院長・河村だけ」。毎月{MEETING_DEADLINE_DAY}日までの声は、その月の全体ミーティングの議題の候補です。</p>
+          <p className="mt-0.5 text-sm text-[#4F5A54]">どの画面からも 💡（スマホ・タブレットは右下、PCは左のメニューの下）で出せます。改善したい・やってみたい・ほしい・相談、なんでもどうぞ。名前と内容はスタッフ全員に見えます（分かち合い）。相談・機密は「担当だけ」。毎月{MEETING_DEADLINE_DAY}日までの声は、その月の全体ミーティングの議題の候補です。</p>
         </div>
         <button type="button" onClick={() => setWriting(true)} className="inline-flex min-h-[44px] items-center rounded-lg bg-[#3F5442] px-4 text-sm font-semibold text-white">
           ＋ 声を出す
@@ -117,7 +117,7 @@ export function IdeasBoard() {
           </p>
           {isAdmin && suggestions.length > 0 && (
             <div className="mt-2">
-              <p className="text-xs font-semibold text-[#4B445C]">🦉 議題のおすすめ（AIの目安・優先度・いいね・種類から選びました。決めるのは院長・河村です）</p>
+              <p className="text-xs font-semibold text-[#4B445C]">🦉 議題のおすすめ（AIの目安・優先度・いいね・種類から選びました。決めるのは担当です）</p>
               <ul className="mt-1 space-y-1">
                 {suggestions.map(({ i }) => (
                   <li key={i.id} className="flex items-center gap-2 rounded-lg bg-white px-2 py-1.5">
@@ -151,7 +151,7 @@ export function IdeasBoard() {
                 <span className="rounded-full bg-[#FFF8DF] px-2 py-0.5 text-[11px] text-[#7A5B1E]">{kindLabel(i.kind)}</span>
                 <span className="rounded-full bg-[#F4F2EE] px-2 py-0.5 text-[11px] text-[#4F5A54]" title={i.autoTagged ? "内容から自動で付けたジャンルです" : undefined}>{categoryLabel(i.category)}</span>
                 {i.meeting && <span className="rounded-full bg-[#EAE6F2] px-2 py-0.5 text-[11px] text-[#4B445C]">📅 {Number(i.meeting.slice(5))}月の議題</span>}
-                {i.visibility === "admins" && <span className="rounded-full bg-[#F1EEE8] px-2 py-0.5 text-[11px] text-[#5F6B64]">🔒 院長・河村だけ</span>}
+                {i.visibility === "admins" && <span className="rounded-full bg-[#F1EEE8] px-2 py-0.5 text-[11px] text-[#5F6B64]">🔒 担当だけ</span>}
                 <span className="flex-1 font-semibold text-[#2F3A34]">{i.title}</span>
                 <span className="text-xs text-[#5F6B64]">{i.authorName}・{md(i.createdAt)}</span>
               </div>
@@ -186,7 +186,7 @@ export function IdeasBoard() {
                     onClick={() => void post({ action: "visibility", id: i.id, visibility: i.visibility === "admins" ? "all" : "admins" })}
                     className="min-h-[40px] rounded-lg border border-[#DDD6CB] bg-white px-3 text-sm"
                   >
-                    {i.visibility === "admins" ? "🌟 みんなに見せる" : "🔒 院長・河村だけにする"}
+                    {i.visibility === "admins" ? "🌟 みんなに見せる" : "🔒 担当だけにする"}
                   </button>
                 )}
                 {i.mine && i.status === "new" && (
@@ -258,7 +258,7 @@ function ManagePanel({ i, onSave, onCancel }: { i: View; onSave: (b: Record<stri
         </label>
       </div>
       <textarea className={`${input} min-h-[72px] py-2`} placeholder="返事・お礼・対応結果（本人に通知され、みんなにも見えます）" value={f.reply} onChange={(e) => setF({ ...f, reply: e.target.value })} aria-label="返事" />
-      <p className="text-xs text-[#5F6B64]">{i.visibility === "admins" ? "🔒 出した人が「院長・河村だけ」を選んだ提案です（ほかのスタッフには見えません）。" : "🌟 スタッフ全員が見られます。「実施済み」にして返事を書くと、対応結果としてみんなに共有されます。"}</p>
+      <p className="text-xs text-[#5F6B64]">{i.visibility === "admins" ? "🔒 出した人が「担当だけ」を選んだ提案です（ほかのスタッフには見えません）。" : "🌟 スタッフ全員が見られます。「実施済み」にして返事を書くと、対応結果としてみんなに共有されます。"}</p>
       <label className="flex min-h-[44px] items-center gap-2">
         <input type="checkbox" className="h-5 w-5" checked={!!f.meeting} onChange={(e) => setF({ ...f, meeting: e.target.checked ? f.meeting || month : "" })} />
         📅 {Number((f.meeting || month).slice(5))}月の全体ミーティングで話す

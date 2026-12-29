@@ -388,7 +388,7 @@ function SupportersPanel({ supporters, onPost }: { supporters: Supporter[]; onPo
   return (
     <section className={`${card} space-y-3`} aria-label="サポートメンバー">
       <div>
-        <h2 className="font-bold text-[#2F3A34]">🏢 サポートメンバー（院長・河村だけ）</h2>
+        <h2 className="font-bold text-[#2F3A34]">🏢 サポートメンバー（担当だけ）</h2>
         <p className="text-xs text-[#5F6B64]">
           コンサルタント・事務長代行・税理士・社会保険労務士など、院外で協力してくださる方。ログインアカウントは作りません。登録すると、プロジェクトの「設定・参加者」で参加者に載せられます。
         </p>
@@ -426,7 +426,7 @@ function SupportersPanel({ supporters, onPost }: { supporters: Supporter[]; onPo
           ))}
         </select>
       </div>
-      <input className={input} placeholder="メモ（院長・河村だけが見ます。連絡方法など）" value={f.memo} onChange={(e) => setF({ ...f, memo: e.target.value })} aria-label="メモ" />
+      <input className={input} placeholder="メモ（担当だけが見ます。連絡方法など）" value={f.memo} onChange={(e) => setF({ ...f, memo: e.target.value })} aria-label="メモ" />
       <FormActions
         saveLabel={f.id ? "直す" : "登録する"}
         onCancel={f.id ? () => setF(empty) : undefined}
