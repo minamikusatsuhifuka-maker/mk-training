@@ -43,6 +43,18 @@ export default function AiChatPage() {
     ? [...quickQuestions, ...hrQuickQuestions]
     : quickQuestions;
 
+  // 第148便: 「🤖 AI院長」から来たとき（?q=…）は、その質問ですぐ聞く
+  const askedRef = useRef(false);
+  useEffect(() => {
+    if (askedRef.current) return;
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q) {
+      askedRef.current = true;
+      void Promise.resolve().then(() => sendMessage(q));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     scrollRef.current?.scrollTo({
       top: scrollRef.current.scrollHeight,

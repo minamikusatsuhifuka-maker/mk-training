@@ -35,7 +35,7 @@ export async function GET() {
   return NextResponse.json({ items: items.reverse().map((i) => view(i, user.id, admin)), isAdmin: admin }, { headers: NO_STORE });
 }
 
-type Body = { category?: string; action?: string; id?: string; title?: string; body?: string; screen?: string; screenLabel?: string; status?: string; assignee?: string; priority?: string; due?: string; reply?: string; shared?: boolean; visibility?: string };
+type Body = { kind?: string; meeting?: string; meetingResult?: string; category?: string; action?: string; id?: string; title?: string; body?: string; screen?: string; screenLabel?: string; status?: string; assignee?: string; priority?: string; due?: string; reply?: string; shared?: boolean; visibility?: string };
 
 export async function POST(req: Request) {
   const { user } = await getSessionUser();
@@ -49,7 +49,7 @@ export async function POST(req: Request) {
 
   if (b?.action === "add") {
     const [one] = normalizeIdeas({
-      items: [{ id: `id_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, title: b.title, body: b.body, screen: b.screen, screenLabel: b.screenLabel, authorId: user.id, authorName: name, status: "new", visibility: b.visibility === "admins" ? "admins" : "all", shared: b.visibility !== "admins", category: suggestCategory(`${b.title ?? ""} ${b.body ?? ""}`), priority: suggestPriority(`${b.title ?? ""} ${b.body ?? ""}`), autoTagged: true, createdAt: now, updatedAt: now }],
+      items: [{ id: `id_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, title: b.title, body: b.body, screen: b.screen, screenLabel: b.screenLabel, authorId: user.id, authorName: name, status: "new", kind: b.kind, visibility: b.visibility === "admins" || b.kind === "consult" ? "admins" : "all", shared: b.visibility !== "admins" && b.kind !== "consult", category: suggestCategory(`${b.title ?? ""} ${b.body ?? ""}`), priority: suggestPriority(`${b.title ?? ""} ${b.body ?? ""}`), autoTagged: true, createdAt: now, updatedAt: now }],
     });
     if (!one) return NextResponse.json({ error: "提案の内容を入れてください" }, { status: 400 });
     if (!one.title) one.title = one.body.slice(0, 40);
@@ -78,16 +78,18 @@ export async function POST(req: Request) {
       it.likes = it.likes.includes(user.id) ? it.likes.filter((x) => x !== user.id) : [...it.likes, user.id];
     } else if (b?.action === "manage") {
       if (!admin) return NextResponse.json({ error: "院長・河村だけができます" }, { status: 403 });
-      const before = { status: it.status, reply: it.reply, shared: it.shared };
-      const [n] = normalizeIdeas({ items: [{ ...it, status: b.status, assignee: b.assignee, priority: b.priority, due: b.due, reply: b.reply, category: b.category ?? it.category }] });
+      const before = { status: it.status, reply: it.reply, shared: it.shared, meeting: it.meeting, meetingResult: it.meetingResult };
+      const [n] = normalizeIdeas({ items: [{ ...it, status: b.status, assignee: b.assignee, priority: b.priority, due: b.due, reply: b.reply, category: b.category ?? it.category, meeting: b.meeting ?? it.meeting, meetingResult: b.meetingResult ?? it.meetingResult }] });
       if (!n) return NextResponse.json({ error: "内容を確かめてください" }, { status: 400 });
       const tagChanged = n.category !== it.category || n.priority !== it.priority;
-      Object.assign(it, { status: n.status, assignee: formatPersonName(n.assignee), priority: n.priority, due: n.due, reply: n.reply, category: n.category, autoTagged: it.autoTagged && !tagChanged, shared: it.visibility !== "admins", updatedAt: now });
+      Object.assign(it, { status: n.status, assignee: formatPersonName(n.assignee), priority: n.priority, due: n.due, reply: n.reply, category: n.category, meeting: n.meeting, meetingResult: n.meetingResult, autoTagged: it.autoTagged && !tagChanged, shared: it.visibility !== "admins", updatedAt: now });
       if (n.reply !== before.reply) it.replyBy = name;
       const changes: string[] = [];
       if (n.status !== before.status) changes.push(`対応状況が「${statusLabel(n.status)}」になりました`);
       if (n.reply && n.reply !== before.reply) changes.push("返事が届きました");
       if (n.shared && !before.shared) changes.push("みんなに共有されました");
+      if (n.meeting && n.meeting !== before.meeting) changes.push(`${Number(n.meeting.slice(5))}月の全体ミーティングで話し合うことになりました`);
+      if (n.meetingResult && n.meetingResult !== before.meetingResult) changes.push("ミーティングで話し合った結果が届きました");
       if (changes.length && it.authorId !== user.id) {
         const thanks = n.status === "done" ? "ありがとうございました。あなたの提案でクリニックがよくなりました。" : "";
         notify = { to: it.authorId, text: `💡 改善提案「${it.title}」：${changes.join("・")}。${thanks}` };

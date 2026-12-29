@@ -28,6 +28,11 @@ export default function AssistantPage() {
       .then((j: { enabled?: boolean; reason?: string | null; templates?: AiTemplate[] } | null) => setConf({ enabled: !!j?.enabled, reason: j?.reason, templates: j?.templates ?? [] }))
       .catch(() => setConf({ enabled: false, templates: [] }));
   }, []);
+  // 第148便: 「🤖 AI院長」から来たとき（?q=…）は、入力欄に入れておく（送る前に確かめられるように）
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q) void Promise.resolve().then(() => setInput(q));
+  }, []);
   const put = (t: string) => {
     setInput(t);
     setTimeout(() => box.current?.focus(), 0);

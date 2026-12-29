@@ -25,7 +25,8 @@ export const PORTAL_CATEGORIES: { id: string; icon: string; name: string; desc: 
     desc: "経費・申請など",
     tone: "bg-[#F3EEEA] border-[#DCCFC6]",
     // 第123便: 休暇の申請（第122便）をここに。経費はLINE・物品は物品検索アプリ（アドレスがそろったらリンクに）
-    entries: ["/requests", { soon: "チームボード" }, { soon: "経費精算（今はLINEの経費申請）" }, { soon: "物品の発注（今は物品検索アプリ）" }, { soon: "ロッカー・下駄箱の抽選" }, { soon: "院内アプリの登録（管理画面から足せるようにします）" }],
+    // 第148便: 休暇の申請は freee人事労務（院内で使っているもの）へ
+    entries: [{ ext: "https://p.secure.freee.co.jp/", label: "📝 休暇の申請（freee人事労務）" }, { soon: "チームボード" }, { soon: "経費精算（今はLINEの経費申請）" }, { soon: "物品の発注（今は物品検索アプリ）" }, { soon: "ロッカー・下駄箱の抽選" }, { soon: "院内アプリの登録（管理画面から足せるようにします）" }],
   },
   {
     id: "growth",
@@ -67,8 +68,6 @@ export const PORTAL_CATEGORIES: { id: string; icon: string; name: string; desc: 
     tone: "bg-[#F4F0E8] border-[#E0D6C3]",
     entries: [
       "/learn",
-      "ai-incho",
-      "/ai-chat",
       "/drugs",
       "/contraindications",
       "/interactions",
@@ -146,7 +145,7 @@ export const PORTAL_CATEGORIES: { id: string; icon: string; name: string; desc: 
 
 /** 左のメニューのいちばん上に固定する共通の項目（ホーム・お知らせ・連絡・予定） */
 // 第77便: 左のメニューの上はホームとお知らせだけ（連絡・カレンダーなどは「毎日の仕事」へ）
-export const NAV_HOME_KEYS = ["/", "/notices", "/my-roles", "/roles", "/assistant"];
+export const NAV_HOME_KEYS = ["/", "/notices", "/my-roles", "/roles", "/ask", "/assistant"];
 
 /** 左のメニューでの所属（ホーム固定 → 9カテゴリーの最初に出てくるところ → 見つからなければ fallback） */
 export function navCategoryOf(key: string, fallback: string): string {

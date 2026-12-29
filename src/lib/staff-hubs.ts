@@ -55,6 +55,11 @@ export const HIDDEN_IN_STAFF_NAV = new Set<string>([
   ...LEARN_SHELVES.flatMap((s) => s.keys).filter((k) => !KEEP_IN_NAV.has(k)),
   // 第109便: ありがとうカードは紙飛行機にまとめた（ホームの「✈️ 紙飛行機」から。みんなに見せるもの選べる）
   "/thanks",
+  // 第148便: AIは「🤖 AI院長」ひとつから（係の画面は残す）。休暇の申請は freee人事労務へ
+  "/assistant",
+  "/ai-chat",
+  "ai-incho",
+  "/requests",
 ]);
 
 export function hubOf(pathname: string): StaffHub | null {

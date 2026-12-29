@@ -54,7 +54,9 @@ export const MASTER_ITEMS: MasterItem[] = [
   // 第89便: 📰 A.I.R.通信（毎朝8時・AIの要約と当院との関連・全員に共通の内容）
   { key: "/air-news", href: "/air-news", label: "📰 A.I.R.通信", categoryId: "research" },
   // 第87便: ✨ AIアシスタント（どのカテゴリーからでも使う共通の業務支援）
-  { key: "/assistant", href: "/assistant", label: "✨ AIアシスタント", categoryId: "home" },
+  // 第148便: AIの入口は「🤖 AI院長」ひとつ（中で、答える係を自動で選ぶ）
+  { key: "/ask", href: "/ask", label: "🤖 AI院長", categoryId: "home" },
+  { key: "/assistant", href: "/assistant", label: "✍️ 文章づくり（AI）", categoryId: "home" },
   // 第84便: みんなの担当・役割（誰が何を担当しているか・相談先）
   { key: "/roles", href: "/roles", label: "🧑‍🤝‍🧑 みんなの担当・役割", categoryId: "home" },
   // オンボーディングチェックリスト（指示書113。スタッフ向け表示名はやわらかく「はじめてガイド」）
@@ -116,14 +118,15 @@ export const MASTER_ITEMS: MasterItem[] = [
   // 第40便: 連絡（全体・職種・グループ・1対1・進捗の共有）
   { key: "/messages", href: "/messages", label: "📨 連絡", categoryId: "work" },
   // 第122便: 休暇の申請（出す → 管理者が「✅ 承認」で承認すると確定）
-  { key: "/requests", href: "/requests", label: "📝 休暇の申請", categoryId: "work" },
+  // 第148便: 休暇の申請は freee人事労務 で行うので、メニューからは外す（画面・データは残す）
+  { key: "/requests", href: "/requests", label: "📝 休暇の申請（旧）", categoryId: "work" },
   // 第127便: 院内の取り組みを、スタッフと外部のサポートメンバー（参加者だけ）で進める
   { key: "/projects", href: "/projects", label: "🤝 プロジェクト", categoryId: "work" },
   { key: "/tasks", href: "/tasks", label: "📋 みんなのタスク", featureId: "page_tasks", categoryId: "work" },
   { key: "/goals", href: "/goals", label: "🎯 クリニック目標", featureId: "page_goals", categoryId: "work" },
   { key: "/news-history", href: "/news-history", label: "📜 お知らせ履歴", featureId: "page_news_history", categoryId: "work" },
   // 日々の気づき投稿（指示書104）。フラグOFFの間はナビ非表示（featureId 連動・指示書103）
-  { key: "/ideas", href: "/ideas", label: "💡 改善提案", categoryId: "work" },
+  { key: "/ideas", href: "/ideas", label: "💡 みんなの声", categoryId: "work" },
   // 第133便: 💡 は「改善提案」にそろえる（日々の気づきは 🍀）
   { key: "/kizuki", href: "/kizuki", label: "🍀 日々の気づき", categoryId: "work", featureId: "kizuki" },
   // サンクスカード全件一覧（指示書105・A案=既存 portal_thankyou を核に拡張）
@@ -159,7 +162,7 @@ export const MASTER_ITEMS: MasterItem[] = [
   { key: "/quiz", href: "/quiz", label: "クイズ", featureId: "group_learning", categoryId: "test" },
   { key: "/progress", href: "/progress", label: "📊 学習進捗", featureId: "group_learning", categoryId: "test" },
   // 第87便: 日常業務の「✨ AIアシスタント」と分けるため、名前を「医療・研修AI」に（中身はそのまま）
-  { key: "/ai-chat", href: "/ai-chat", label: "🤖 医療・研修AI", featureId: "group_learning", categoryId: "test" },
+  { key: "/ai-chat", href: "/ai-chat", label: "💊 くすり・算定AI", featureId: "group_learning", categoryId: "test" },
   { key: "/case-study", href: "/case-study", label: "🏥 症例学習", featureId: "group_learning", categoryId: "test" },
   { key: "/roleplay", href: "/roleplay", label: "🎭 ロールプレイ", featureId: "group_learning", categoryId: "test" },
 ];

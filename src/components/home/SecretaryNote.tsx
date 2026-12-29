@@ -2,7 +2,7 @@
 
 // 第131便→第135便: ホームの「🦉 AI秘書からの案内」（段階1：AIは使わない・無料・外部AIに何も送らない）
 // スタッフ一人ひとりに、自分の「担当・役割」「今日の予定」「締切（自分の担当のタスク・7日以内）」「やること（今日まで・期限切れ）」を1行で。
-// 押すと詳しく開く（名前の一覧）。院長・河村には「院長への相談の返事待ち」「改善提案の新着」も。
+// 押すと詳しく開く（名前の一覧）。院長・河村には「院長への相談の返事待ち」「みんなの声の新着」も。
 // 今日やることの中身・院内全体の予定と締切は、すぐ下のカードにあるので、ここは「自分の分」の要約に絞る
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -132,7 +132,7 @@ export function SecretaryNote() {
   if (mine.now.length) parts.push(`今日まで・期限切れ ${mine.now.length}件`);
   if (myIdeas.answered) parts.push(`あなたの提案に返事・対応 ${myIdeas.answered}件`);
   if (admin?.inbox) parts.push(`相談の返事待ち ${admin.inbox}件`);
-  if (admin?.ideas) parts.push(`改善提案の新着 ${admin.ideas}件`);
+  if (admin?.ideas) parts.push(`みんなの声の新着 ${admin.ideas}件`);
   const busy = mine.now.length > 0 || (admin?.inbox ?? 0) > 0;
   const tomorrow = ymdJst(new Date(Date.parse(`${today}T12:00:00+09:00`) + 86400000));
   const evText = (e: Ev) => `${e.allDay ? "終日" : e.start.slice(11, 16)} ${e.title}`;
@@ -154,11 +154,11 @@ export function SecretaryNote() {
       const lines = [
         ...mine.now.filter((x) => x.left < 0).map((x) => `・期限切れのタスク：${x.title}`),
         ...(admin?.inbox ? [`・院長への相談の返事待ち：${admin.inbox}件`] : []),
-        ...(admin?.ideas ? [`・改善提案の新着（受付のまま）：${admin.ideas}件`] : []),
+        ...(admin?.ideas ? [`・みんなの声の新着（受付のまま）：${admin.ideas}件`] : []),
       ];
       return lines.length ? `対応が必要なことです。\n${lines.join("\n")}` : "いま対応が遅れていることはありません。";
     }
-    const w = [...(admin?.inbox ? [`・院長への相談：${admin.inbox}件（管理ダッシュボードで返事）`] : []), ...(admin?.ideas ? [`・改善提案の新着：${admin.ideas}件（💡 改善提案で対応）`] : [])];
+    const w = [...(admin?.inbox ? [`・院長への相談：${admin.inbox}件（管理ダッシュボードで返事）`] : []), ...(admin?.ideas ? [`・みんなの声の新着：${admin.ideas}件（💡 みんなの声で対応）`] : [])];
     return w.length ? `返事待ちの案件です。\n${w.join("\n")}` : "返事待ちの案件はありません。";
   };
 
@@ -211,13 +211,13 @@ export function SecretaryNote() {
             {mine.now.length > 0 && <Link href="/tasks?mine=1" className="ml-1 whitespace-nowrap text-[#3F5442] underline">みんなのタスク →</Link>}
           </p>
           <p>
-            <b className="font-semibold">💡 あなたの改善提案：</b>
+            <b className="font-semibold">💡 あなたの声：</b>
             {myIdeas.total ? `${myIdeas.total}件（返事・対応あり ${myIdeas.answered}件）` : "まだありません"}
-            <Link href="/ideas" className="ml-1 whitespace-nowrap text-[#3F5442] underline">改善提案 →</Link>
+            <Link href="/ideas" className="ml-1 whitespace-nowrap text-[#3F5442] underline">みんなの声 →</Link>
           </p>
           <p>
             <b className="font-semibold">✨ 聞きたいこと・相談：</b>
-            <Link href="/assistant" className="text-[#3F5442] underline">AIアシスタント</Link>
+            <Link href="/ask" className="text-[#3F5442] underline">🤖 AI院長</Link>
             <span className="text-[#5F6B64]">（使えるかどうかは担当の設定によります）</span>
             <span className="mx-1 text-[#C9CFCB]">｜</span>
             <Link href="/guide" className="text-[#3F5442] underline">❓ 使い方</Link>
@@ -247,7 +247,7 @@ export function SecretaryNote() {
             <p>
               <b className="font-semibold">🔒 担当へ：</b>
               {admin.inbox > 0 && <Link href="/admin" className="mr-2 text-[#3F5442] underline">相談の返事待ち {admin.inbox}件</Link>}
-              {admin.ideas > 0 && <Link href="/ideas" className="text-[#3F5442] underline">改善提案の新着 {admin.ideas}件</Link>}
+              {admin.ideas > 0 && <Link href="/ideas" className="text-[#3F5442] underline">みんなの声の新着 {admin.ideas}件</Link>}
             </p>
           )}
         </div>

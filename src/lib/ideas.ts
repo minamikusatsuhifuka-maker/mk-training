@@ -60,6 +60,31 @@ export function suggestPriority(text: string): Exclude<IdeaPriority, ""> {
   return "mid";
 }
 
+// 第148便: 声の種類（改善したい／やってみたい／ほしい／相談）。相談は院長・河村だけ
+export const IDEA_KINDS = [
+  { value: "improve", label: "🔧 改善したい" },
+  { value: "try", label: "🌱 やってみたい" },
+  { value: "want", label: "🎁 こんなものがほしい" },
+  { value: "consult", label: "💬 相談したい" },
+] as const;
+export type IdeaKind = (typeof IDEA_KINDS)[number]["value"];
+export const kindLabel = (k: string) => IDEA_KINDS.find((x) => x.value === k)?.label ?? "🔧 改善したい";
+
+/** 第148便: 月1回の全体ミーティング。議題のしめきりは毎月20日（21日以降に出た声は翌月の議題） */
+export const MEETING_DEADLINE_DAY = 20;
+export function meetingMonthOf(iso: string): string {
+  const d = new Date(new Date(iso).toLocaleString("en-US", { timeZone: "Asia/Tokyo" }));
+  const y = d.getFullYear();
+  const m = d.getMonth() + (d.getDate() > MEETING_DEADLINE_DAY ? 1 : 0);
+  const dt = new Date(y, m, 1);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`;
+}
+/** 議題のおすすめ度（AIは使わない）：優先度・いいね・種類・新しさ。院長・河村が最後に決める */
+export function agendaScore(i: { priority: string; likes: number; kind: string; status: string }): number {
+  if (i.status === "done" || i.status === "declined") return -1;
+  return (i.priority === "high" ? 30 : i.priority === "mid" ? 15 : 5) + i.likes * 6 + (i.kind === "try" || i.kind === "want" ? 6 : 0) + (i.status === "new" ? 4 : 0);
+}
+
 export type Idea = {
   id: string;
   title: string;
@@ -75,6 +100,10 @@ export type Idea = {
   /** 第140便: ジャンル・自動で付けたままか（院長・河村が変えたら false） */
   category: IdeaCategory;
   autoTagged: boolean;
+  /** 第148便: 声の種類・全体ミーティングの議題（YYYY-MM。空＝議題にしていない）・話し合いの結果 */
+  kind: IdeaKind;
+  meeting: string;
+  meetingResult: string;
   due: string;
   reply: string;
   replyBy: string;
@@ -106,6 +135,9 @@ export function normalizeIdeas(v: unknown): Idea[] {
       priority: (IDEA_PRIORITIES.some((p) => p.value === o.priority) ? o.priority : "") as IdeaPriority,
       category: (IDEA_CATEGORIES.some((c) => c.value === o.category) ? o.category : suggestCategory(`${str(o.title, 100)} ${str(o.body, 2000)}`)) as IdeaCategory,
       autoTagged: o.autoTagged !== false,
+      kind: (IDEA_KINDS.some((k) => k.value === o.kind) ? o.kind : "improve") as IdeaKind,
+      meeting: typeof o.meeting === "string" && /^\d{4}-\d{2}$/.test(o.meeting) ? o.meeting : "",
+      meetingResult: str(o.meetingResult, 2000),
       due: ymd(o.due),
       reply: str(o.reply, 2000),
       replyBy: str(o.replyBy, 60),
