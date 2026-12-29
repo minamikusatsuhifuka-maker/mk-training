@@ -12,6 +12,7 @@ const input = "min-h-[44px] w-full rounded-lg border border-[#DDD6CB] bg-white p
 export function IdeaForm({ onClose, onSent, screen, screenLabel }: { onClose: () => void; onSent?: () => void; screen: string; screenLabel: string }) {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [visibility, setVisibility] = useState<"all" | "admins">("all");
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState("");
   const [done, setDone] = useState(false);
@@ -19,7 +20,7 @@ export function IdeaForm({ onClose, onSent, screen, screenLabel }: { onClose: ()
     if (!title.trim() && !body.trim()) return setMsg("提案の内容を入れてください");
     setSaving(true);
     setMsg("");
-    const r = await fetch("/api/ideas", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ action: "add", title, body, screen, screenLabel }) }).catch(() => null);
+    const r = await fetch("/api/ideas", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ action: "add", title, body, screen, screenLabel, visibility }) }).catch(() => null);
     setSaving(false);
     if (!r?.ok) return setMsg(((await r?.json().catch(() => null)) as { error?: string } | null)?.error ?? "送れませんでした");
     setDone(true);
@@ -31,7 +32,7 @@ export function IdeaForm({ onClose, onSent, screen, screenLabel }: { onClose: ()
         <h2 className="text-lg font-bold text-[#2F3A34]">💡 改善提案</h2>
         {done ? (
           <div className="mt-3 space-y-3">
-            <p className="rounded-lg bg-[#EEF3EC] px-3 py-3 text-sm text-[#2F3A34]">ありがとうございます。院長・河村に届きました。対応状況は「💡 改善提案」の「私の提案」で見られます。</p>
+            <p className="rounded-lg bg-[#EEF3EC] px-3 py-3 text-sm text-[#2F3A34]">ありがとうございます。院長・河村に届きました。{visibility === "all" ? "「🌟 みんなの共有」にも出ます。" : "院長・河村だけが見られます。"}対応状況や返事は「💡 改善提案」の「🙋 私の提案」で見られ、変わるとホームの通知でもお知らせします。</p>
             <div className="flex justify-end gap-2">
               <Link href="/ideas" onClick={onClose} className="inline-flex min-h-[44px] items-center rounded-lg border border-[#DDD6CB] bg-white px-4 text-sm">私の提案を見る</Link>
               <button type="button" onClick={onClose} className="min-h-[44px] rounded-lg bg-[#3F5442] px-4 text-sm font-semibold text-white">閉じる</button>
@@ -45,6 +46,22 @@ export function IdeaForm({ onClose, onSent, screen, screenLabel }: { onClose: ()
               <input className={input} placeholder="ひとことで（例：予約表の文字を大きく）" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="ひとことで" />
               <textarea className={`${input} min-h-[96px] py-2`} placeholder="くわしく（困っていること・アイデア・期待できること）。患者さんの名前などは書かないでください" value={body} onChange={(e) => setBody(e.target.value)} aria-label="くわしく" />
             </div>
+            <fieldset className="mt-3 text-sm">
+              <legend className="text-xs text-[#5F6B64]">だれに見せますか</legend>
+              <div className="mt-1 grid gap-2 sm:grid-cols-2">
+                {(
+                  [
+                    ["all", "🌟 みんなに見せてよい", "スタッフ全員が見られ、いいね👍できます"],
+                    ["admins", "🔒 院長・河村だけ", "ほかのスタッフには見えません"],
+                  ] as const
+                ).map(([v, l, d]) => (
+                  <button key={v} type="button" aria-pressed={visibility === v} onClick={() => setVisibility(v)} className={`min-h-[56px] rounded-lg border px-3 py-2 text-left ${visibility === v ? "border-[#3F5442] bg-[#E4ECE2]" : "border-[#DDD6CB] bg-white"}`}>
+                    <span className="block font-semibold text-[#2F3A34]">{l}</span>
+                    <span className="block text-[11px] text-[#5F6B64]">{d}</span>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
             <p className="mt-2 rounded-lg border border-[#F1C9C4] bg-[#FBEDEC] px-3 py-2 text-xs text-[#7A2F28]">
               🚨 医療安全にかかわる緊急のことは、こちらではなく <Link href="/hiyari-report" onClick={onClose} className="font-semibold underline">ヒヤリハット報告</Link> へ。
             </p>

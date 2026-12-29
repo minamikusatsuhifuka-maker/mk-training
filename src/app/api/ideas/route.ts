@@ -1,9 +1,10 @@
 // 第133便: 💡 改善提案のAPI（判定はすべてここ）
 // GET: 見られる提案だけ（本人の分・共有された分・管理者は全部）。ほかの人の非共有の提案は返さない
 // POST action:
-//   add（ログインしたスタッフ）／edit（本人・受付のうち）／withdraw（本人・受付のうち）
+//   add（ログインしたスタッフ。公開範囲 visibility：all＝みんなに見せてよい（すぐ共有）／admins＝院長・河村だけ）
+//   edit（本人・受付のうち）／withdraw（本人・受付のうち）／visibility（本人がいつでも。院長・河村だけにすると共有も外れる）
 //   like（共有された提案に「いいね」）
-//   manage（管理者だけ：対応状況・担当・優先度・期限・返事・共有）→ 本人にホームの通知
+//   manage（管理者＝院長・河村：対応状況・担当・優先度・期限・返事・共有）→ 本人にホームの通知。「院長・河村だけ」の提案は共有できない
 import { NextResponse } from "next/server";
 import { getSessionUser, displayNameOf } from "@/lib/staff-profiles-server";
 import { isAdminUser } from "@/lib/admin-role";
@@ -34,7 +35,7 @@ export async function GET() {
   return NextResponse.json({ items: items.reverse().map((i) => view(i, user.id, admin)), isAdmin: admin }, { headers: NO_STORE });
 }
 
-type Body = { action?: string; id?: string; title?: string; body?: string; screen?: string; screenLabel?: string; status?: string; assignee?: string; priority?: string; due?: string; reply?: string; shared?: boolean };
+type Body = { action?: string; id?: string; title?: string; body?: string; screen?: string; screenLabel?: string; status?: string; assignee?: string; priority?: string; due?: string; reply?: string; shared?: boolean; visibility?: string };
 
 export async function POST(req: Request) {
   const { user } = await getSessionUser();
@@ -48,7 +49,7 @@ export async function POST(req: Request) {
 
   if (b?.action === "add") {
     const [one] = normalizeIdeas({
-      items: [{ id: `id_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, title: b.title, body: b.body, screen: b.screen, screenLabel: b.screenLabel, authorId: user.id, authorName: name, status: "new", createdAt: now, updatedAt: now }],
+      items: [{ id: `id_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, title: b.title, body: b.body, screen: b.screen, screenLabel: b.screenLabel, authorId: user.id, authorName: name, status: "new", visibility: b.visibility === "admins" ? "admins" : "all", shared: b.visibility !== "admins", createdAt: now, updatedAt: now }],
     });
     if (!one) return NextResponse.json({ error: "提案の内容を入れてください" }, { status: 400 });
     if (!one.title) one.title = one.body.slice(0, 40);
@@ -64,6 +65,12 @@ export async function POST(req: Request) {
         if (!n) return NextResponse.json({ error: "提案の内容を入れてください" }, { status: 400 });
         Object.assign(it, { title: n.title || n.body.slice(0, 40), body: n.body, updatedAt: now });
       }
+    } else if (b?.action === "visibility") {
+      if (it.authorId !== user.id) return NextResponse.json({ error: "変えられるのは出した人だけです" }, { status: 403 });
+      it.visibility = b.visibility === "admins" ? "admins" : "all";
+      if (it.visibility === "admins") it.shared = false;
+      else if (b.visibility === "all") it.shared = true;
+      it.updatedAt = now;
     } else if (b?.action === "like") {
       if (!it.shared) return NextResponse.json({ error: "共有された提案だけです" }, { status: 403 });
       it.likes = it.likes.includes(user.id) ? it.likes.filter((x) => x !== user.id) : [...it.likes, user.id];
@@ -72,6 +79,7 @@ export async function POST(req: Request) {
       const before = { status: it.status, reply: it.reply, shared: it.shared };
       const [n] = normalizeIdeas({ items: [{ ...it, status: b.status, assignee: b.assignee, priority: b.priority, due: b.due, reply: b.reply, shared: b.shared }] });
       if (!n) return NextResponse.json({ error: "内容を確かめてください" }, { status: 400 });
+      if (n.shared && it.visibility === "admins") return NextResponse.json({ error: "出した人が「院長・河村だけ」を選んだ提案は、共有できません" }, { status: 400 });
       Object.assign(it, { status: n.status, assignee: formatPersonName(n.assignee), priority: n.priority, due: n.due, reply: n.reply, shared: n.shared, updatedAt: now });
       if (n.reply !== before.reply) it.replyBy = name;
       const changes: string[] = [];

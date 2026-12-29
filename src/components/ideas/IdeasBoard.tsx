@@ -12,7 +12,7 @@ import { IDEA_PRIORITIES, IDEA_STATUSES, type IdeaPriority, type IdeaStatus } fr
 
 type View = {
   id: string; title: string; body: string; screen: string; screenLabel: string; authorName: string; status: IdeaStatus; assignee: string; priority: IdeaPriority;
-  due: string; reply: string; replyBy: string; shared: boolean; likeCount: number; liked: boolean; mine: boolean; createdAt: string;
+  due: string; reply: string; replyBy: string; shared: boolean; visibility: "all" | "admins"; likeCount: number; liked: boolean; mine: boolean; createdAt: string;
 };
 type Tab = "shared" | "mine" | "all";
 const input = "min-h-[44px] w-full rounded-lg border border-[#DDD6CB] bg-white px-3 text-sm";
@@ -59,7 +59,7 @@ export function IdeasBoard() {
       <div className="flex flex-wrap items-center gap-2">
         <div className="mr-auto">
           <h1 className="text-xl font-bold text-[#2F3A34]">💡 改善提案</h1>
-          <p className="mt-0.5 text-sm text-[#4F5A54]">気づき・アイデアを気軽にどうぞ。どの画面からも右下の 💡 で出せます。良いアイデアはみんなで共有します。</p>
+          <p className="mt-0.5 text-sm text-[#4F5A54]">気づき・アイデアを気軽にどうぞ。どの画面からも 💡（スマホ・タブレットは右下、PCは左のメニューの下）で出せます。「みんなに見せてよい」か「院長・河村だけ」を選べます。</p>
         </div>
         <button type="button" onClick={() => setWriting(true)} className="inline-flex min-h-[44px] items-center rounded-lg bg-[#3F5442] px-4 text-sm font-semibold text-white">
           ＋ 提案する
@@ -100,6 +100,7 @@ export function IdeasBoard() {
               <div className="flex flex-wrap items-center gap-2">
                 <StatusChip s={i.status} />
                 {i.shared && <span className="rounded-full bg-[#FFF8DF] px-2 py-0.5 text-[11px] text-[#7A5B1E]">🌟 共有</span>}
+                {i.visibility === "admins" && <span className="rounded-full bg-[#F1EEE8] px-2 py-0.5 text-[11px] text-[#5F6B64]">🔒 院長・河村だけ</span>}
                 <span className="flex-1 font-semibold text-[#2F3A34]">{i.title}</span>
                 <span className="text-xs text-[#5F6B64]">{i.authorName}・{md(i.createdAt)}</span>
               </div>
@@ -120,6 +121,15 @@ export function IdeasBoard() {
                 {i.shared && (
                   <button type="button" onClick={() => void post({ action: "like", id: i.id })} aria-pressed={i.liked} className={`min-h-[40px] rounded-lg border px-3 text-sm ${i.liked ? "border-[#E8D9A6] bg-[#FFF8DF]" : "border-[#DDD6CB] bg-white"}`}>
                     👍 いいね {i.likeCount}
+                  </button>
+                )}
+                {i.mine && (
+                  <button
+                    type="button"
+                    onClick={() => void post({ action: "visibility", id: i.id, visibility: i.visibility === "admins" ? "all" : "admins" })}
+                    className="min-h-[40px] rounded-lg border border-[#DDD6CB] bg-white px-3 text-sm"
+                  >
+                    {i.visibility === "admins" ? "🌟 みんなに見せる" : "🔒 院長・河村だけにする"}
                   </button>
                 )}
                 {i.mine && i.status === "new" && (
@@ -181,10 +191,14 @@ function ManagePanel({ i, onSave, onCancel }: { i: View; onSave: (b: Record<stri
         </label>
       </div>
       <textarea className={`${input} min-h-[72px] py-2`} placeholder="提案した人への返事・お礼（本人に通知されます）" value={f.reply} onChange={(e) => setF({ ...f, reply: e.target.value })} aria-label="返事" />
-      <label className="flex min-h-[44px] items-center gap-2">
-        <input type="checkbox" className="h-5 w-5" checked={f.shared} onChange={(e) => setF({ ...f, shared: e.target.checked })} />
-        🌟 みんなに共有する（スタッフ全員が見られ、いいね👍できます）
-      </label>
+      {i.visibility === "admins" ? (
+        <p className="text-xs text-[#5F6B64]">🔒 出した人が「院長・河村だけ」を選んでいるので、共有はできません。</p>
+      ) : (
+        <label className="flex min-h-[44px] items-center gap-2">
+          <input type="checkbox" className="h-5 w-5" checked={f.shared} onChange={(e) => setF({ ...f, shared: e.target.checked })} />
+          🌟 みんなに共有する（スタッフ全員が見られ、いいね👍できます）
+        </label>
+      )}
       <FormActions saving={saving} onCancel={onCancel} onSave={async () => { setSaving(true); await onSave(f); setSaving(false); }} />
     </div>
   );

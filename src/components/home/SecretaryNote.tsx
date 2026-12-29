@@ -24,6 +24,8 @@ export function SecretaryNote() {
   const [tasks, setTasks] = useState<StaffTask[]>([]);
   const [myName, setMyName] = useState("");
   const [admin, setAdmin] = useState<{ inbox: number; ideas: number } | null>(null);
+  // 第136便: 自分の改善提案のうち、返事か対応状況の変化があったもの（受付のままでないもの）
+  const [myIdeas, setMyIdeas] = useState<{ total: number; answered: number }>({ total: 0, answered: 0 });
   const [open, setOpen] = useState(false);
   const today = ymdJst(new Date());
 
@@ -59,13 +61,19 @@ export function SecretaryNote() {
         if (alive) setMyName(formatPersonName(meta.display_name ?? ""));
       })
       .catch(() => {});
+    const ideasP = fetch("/api/ideas", { cache: "no-store", credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    void ideasP.then((j: { items?: { mine: boolean; status: string; reply: string }[] } | null) => {
+      if (!alive || !j?.items) return;
+      const mine = j.items.filter((x) => x.mine);
+      setMyIdeas({ total: mine.length, answered: mine.filter((x) => x.reply || x.status !== "new").length });
+    });
     fetch("/api/admin/my-items", { cache: "no-store", credentials: "same-origin" })
       .then((r) => (r.ok ? r.json() : null))
       .then(async (j: { isAdmin?: boolean } | null) => {
         if (!j?.isAdmin) return;
         const [ib, id] = await Promise.all([
           fetch("/api/admin/director-inbox", { cache: "no-store", credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-          fetch("/api/ideas", { cache: "no-store", credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+          ideasP,
         ]);
         if (!alive) return;
         setAdmin({
@@ -97,6 +105,7 @@ export function SecretaryNote() {
   parts.push(`今日の予定 ${events.length}件`);
   if (mine.due.length) parts.push(`あなたの締切 ${mine.due.length}件`);
   if (mine.now.length) parts.push(`今日まで・期限切れ ${mine.now.length}件`);
+  if (myIdeas.answered) parts.push(`あなたの提案に返事・対応 ${myIdeas.answered}件`);
   if (admin?.inbox) parts.push(`相談の返事待ち ${admin.inbox}件`);
   if (admin?.ideas) parts.push(`改善提案の新着 ${admin.ideas}件`);
   const busy = mine.now.length > 0 || (admin?.inbox ?? 0) > 0;
@@ -132,6 +141,18 @@ export function SecretaryNote() {
             <b className="font-semibold">❗ 今日まで・期限切れ：</b>
             {mine.now.length ? mine.now.slice(0, 4).map((x) => x.title).join("・") : "ありません"}
             {mine.now.length > 0 && <Link href="/tasks?mine=1" className="ml-1 whitespace-nowrap text-[#3F5442] underline">みんなのタスク →</Link>}
+          </p>
+          <p>
+            <b className="font-semibold">💡 あなたの改善提案：</b>
+            {myIdeas.total ? `${myIdeas.total}件（返事・対応あり ${myIdeas.answered}件）` : "まだありません"}
+            <Link href="/ideas" className="ml-1 whitespace-nowrap text-[#3F5442] underline">改善提案 →</Link>
+          </p>
+          <p>
+            <b className="font-semibold">✨ 聞きたいこと・相談：</b>
+            <Link href="/assistant" className="text-[#3F5442] underline">AIアシスタント</Link>
+            <span className="text-[#5F6B64]">（使えるかどうかは院長・河村の設定によります）</span>
+            <span className="mx-1 text-[#C9CFCB]">｜</span>
+            <Link href="/guide" className="text-[#3F5442] underline">❓ 使い方</Link>
           </p>
           {admin && (admin.inbox > 0 || admin.ideas > 0) && (
             <p>

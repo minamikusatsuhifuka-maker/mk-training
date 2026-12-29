@@ -1,6 +1,7 @@
 // 第133便: 💡 改善提案 — スタッフ一人ひとりが、どの画面からでも気づき・アイデアを提案できる（型と純関数）
 //
-// - 見られる人：出した本人／院長・河村（管理者）／「みんなに共有」になった提案はログインしたスタッフ全員
+// - 見られる人：出した本人／院長・河村（管理者・11月の決定どおり同等）／「みんなに共有」になった提案はログインしたスタッフ全員
+// - 第136便: 出す人が「みんなに見せてよい」か「院長・河村だけ」を選ぶ。「院長・河村だけ」の提案は、だれも共有できない（本人がいつでも切り替えられる）
 // - 院長・河村が：対応状況（受付・検討中・実施予定・実施済み・見送り）・担当・優先度・期限・返事・共有 を決める
 // - 本人には、対応状況や返事が変わるとホームの通知で知らせる。実施したら感謝も伝わる
 // - 医療安全の緊急の報告は 🚨 ヒヤリハットへ（ここでは受けない）
@@ -39,6 +40,8 @@ export type Idea = {
   reply: string;
   replyBy: string;
   shared: boolean;
+  /** 第136便: 出した人が選ぶ公開範囲。all＝みんなに見せてよい／admins＝院長・河村だけ */
+  visibility: "all" | "admins";
   likes: string[];
   createdAt: string;
   updatedAt: string;
@@ -65,7 +68,8 @@ export function normalizeIdeas(v: unknown): Idea[] {
       due: ymd(o.due),
       reply: str(o.reply, 2000),
       replyBy: str(o.replyBy, 60),
-      shared: o.shared === true,
+      visibility: (o.visibility === "admins" ? "admins" : "all") as "all" | "admins",
+      shared: o.shared === true && o.visibility !== "admins",
       likes: Array.isArray(o.likes) ? Array.from(new Set(o.likes.filter((x): x is string => typeof x === "string"))).slice(0, 500) : [],
       createdAt: str(o.createdAt, 40),
       updatedAt: str(o.updatedAt, 40),
