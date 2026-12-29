@@ -8,6 +8,7 @@
 //   ログインしていない）」場合に限り許可（初期セットアップ救済）。
 //   誰か1人でもログイン履歴があれば 401。
 
+import { isExternalUser } from "@/lib/partner-role";
 import { randomInt } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
@@ -69,7 +70,7 @@ export async function POST(req: NextRequest) {
       admin.auth.admin.listUsers({ page: 1, perPage: 500 }),
     ]);
     if (listed.error) throw new Error(listed.error.message);
-    const users = listed.data.users;
+    const users = listed.data.users.filter((x) => !isExternalUser(x)); // 第127便: 外部メンバーは対象外
 
     // 認可（指示書39で厳格化）:
     // - 管理者が存在する場合は管理者のみ。

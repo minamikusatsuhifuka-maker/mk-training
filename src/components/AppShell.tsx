@@ -41,7 +41,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // 195: 印刷用の表示（/…/print）はサイドメニューなどの外枠を出さない
   const isPrint = pathname === "/my-growth/print" || /^\/staff-growth\/[^/]+\/print$/.test(pathname);
-  if (isAdmin || isPublic || isPrint) {
+  // 第127便: 外部のサポートメンバーの入口（/partner）は、スタッフ用の外枠（メニューの名前）を一切読み込まない
+  const isPartner = pathname === "/partner" || pathname.startsWith("/partner/");
+  if (isAdmin || isPublic || isPrint || isPartner) {
     return <>{children}</>;
   }
 

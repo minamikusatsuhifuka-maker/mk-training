@@ -11,6 +11,7 @@
 // 委任できない項目（delegable: false）は、送られてきても保存しない。
 // 担当スタッフに幹部自身は入れない（自分のカルテは見られない・A-2）。
 
+import { isExternalUser } from "@/lib/partner-role";
 import { formatPersonName } from "@/lib/staff-sheet";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
@@ -42,7 +43,7 @@ async function loadRoster(): Promise<Roster> {
   try {
     const admin = createSupabaseAdminClient();
     const { data } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-    for (const u of data?.users ?? []) {
+    for (const u of (data?.users ?? []).filter((x) => !isExternalUser(x))) {
       const meta = u.user_metadata as Record<string, unknown> | null;
       const app = u.app_metadata as Record<string, unknown> | null;
       const until = (u as { banned_until?: string | null }).banned_until;

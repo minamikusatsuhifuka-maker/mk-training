@@ -9,6 +9,7 @@
 //   ・「注力」「現況」はどちらでも渡さない（182・277 §1。原本で確かめる）。
 // 【読むだけ】この画面からは何も書かない。判定も保存しない。
 
+import { isExternalUser } from "@/lib/partner-role";
 import type { User } from "@supabase/supabase-js";
 import { getSessionUser } from "./staff-profiles-server";
 import { isDirectorUser } from "./people-training-server";
@@ -124,7 +125,7 @@ export async function loadNeedsOverviewList(a: NeedsOverviewAuth): Promise<Needs
   const people = new Map<string, NeedsPersonRow>();
   const { data: usersData, error: usersErr } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
   if (usersErr) throw new Error(usersErr.message);
-  for (const u of usersData.users) {
+  for (const u of usersData.users.filter((x) => !isExternalUser(x))) {
     if (isBanned(u)) continue;
     const meta = u.user_metadata as Record<string, unknown> | null;
     const name = typeof meta?.display_name === "string" ? meta.display_name.trim() : "";

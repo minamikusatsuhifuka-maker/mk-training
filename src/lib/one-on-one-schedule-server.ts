@@ -6,6 +6,7 @@
 //
 // クライアントから import しないこと。
 
+import { isExternalUser } from "@/lib/partner-role";
 import { createSupabaseAdminClient } from "./supabase-admin";
 import { serverGetContentRow } from "./content-store-server";
 import { STAFF_PROFILES_INDEX_KEY } from "./staff-profiles";
@@ -142,7 +143,7 @@ export async function loadPeople(admin: GrowthAdminClient): Promise<Map<string, 
   const byId = new Map<string, PersonName>();
   try {
     const { data } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-    for (const u of data?.users ?? []) {
+    for (const u of (data?.users ?? []).filter((x) => !isExternalUser(x))) {
       const until = (u as { banned_until?: string | null }).banned_until;
       if (until && new Date(until).getTime() > Date.now()) continue; // 無効化済みは候補に出さない
       const meta = u.user_metadata as Record<string, unknown> | null;

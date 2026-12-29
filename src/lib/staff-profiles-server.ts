@@ -3,6 +3,7 @@
 // 読み書きは service-role を優先（RLS構成に依存しない）。未設定時は
 // cookie付きサーバークライアントにフォールバックする。
 
+import { isExternalUser } from "@/lib/partner-role";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "./supabase-server";
 import { createSupabaseAdminClient } from "./supabase-admin";
@@ -20,6 +21,18 @@ export async function getSessionUser(): Promise<{
   user: User | null;
   db: SupabaseClient;
 }> {
+  const db = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await db.auth.getUser();
+  // 第127便: 外部のサポートメンバーは、スタッフ用のAPIからは「ログインしていない人」として扱う（proxy の関門と二重の守り）。
+  // 外部メンバーを通してよいのは 🤝 プロジェクトのAPIだけで、そこは getSessionUserIncludingExternal を使う
+  if (isExternalUser(user)) return { user: null, db };
+  return { user, db };
+}
+
+/** 第127便: 🤝 プロジェクトのAPI専用。外部メンバーも含めて、ログインしている人を返す */
+export async function getSessionUserIncludingExternal(): Promise<{ user: User | null; db: SupabaseClient }> {
   const db = await createSupabaseServerClient();
   const {
     data: { user },

@@ -117,6 +117,8 @@ export const MASTER_ITEMS: MasterItem[] = [
   { key: "/messages", href: "/messages", label: "📨 連絡", categoryId: "work" },
   // 第122便: 休暇の申請（出す → 管理者が「✅ 承認」で承認すると確定）
   { key: "/requests", href: "/requests", label: "📝 休暇の申請", categoryId: "work" },
+  // 第127便: 院内の取り組みを、スタッフと外部のサポートメンバー（参加者だけ）で進める
+  { key: "/projects", href: "/projects", label: "🤝 プロジェクト", categoryId: "work" },
   { key: "/tasks", href: "/tasks", label: "📋 みんなのタスク", featureId: "page_tasks", categoryId: "work" },
   { key: "/goals", href: "/goals", label: "🎯 クリニック目標", featureId: "page_goals", categoryId: "work" },
   { key: "/news-history", href: "/news-history", label: "📜 お知らせ履歴", featureId: "page_news_history", categoryId: "work" },

@@ -20,6 +20,7 @@
 //
 // クライアントから import しないこと。
 
+import { isExternalUser } from "@/lib/partner-role";
 import {
   GROWTH_TABLE,
   GrowthTableMissingError,
@@ -422,7 +423,7 @@ export async function fetchBookings(admin: GrowthAdminClient, periodId?: string)
 /** 院長の userId（予定の相手に入れる） */
 export async function findDirectorId(admin: GrowthAdminClient): Promise<string> {
   const { data } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-  for (const u of data?.users ?? []) {
+  for (const u of (data?.users ?? []).filter((x) => !isExternalUser(x))) {
     const app = (u.app_metadata ?? {}) as Record<string, unknown>;
     if (app.role === "admin") return u.id;
   }

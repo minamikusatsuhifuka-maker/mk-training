@@ -8,6 +8,7 @@
 //   未ログインでも招待を許可する（最初の管理者アカウントのブートストラップ用）。
 // - 自分自身の無効化は不可（ロックアウト防止）。
 
+import { isExternalUser } from "@/lib/partner-role";
 import { normName } from "@/lib/text-normalize";
 import { NextRequest, NextResponse } from "next/server";
 import type { User } from "@supabase/supabase-js";
@@ -88,7 +89,9 @@ async function listAllUsers(admin: ReturnType<typeof createSupabaseAdminClient>)
     perPage: 500,
   });
   if (error) throw new Error(error.message);
-  return data.users;
+  // 第127便: 外部のサポートメンバーはスタッフのアカウント一覧に出さない（ここから管理者にする・仮パスワードを出す などをさせない）。
+  // 外部メンバーのアカウントは 🤝 プロジェクト › 外部メンバー（/api/admin/partners）で扱う
+  return data.users.filter((u) => !isExternalUser(u));
 }
 
 // 招待メールの戻り先URL（Vercel/ローカル両対応）

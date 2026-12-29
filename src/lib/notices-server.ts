@@ -11,6 +11,7 @@
 // 【置き場所】clinic_events（RLS有効・ポリシー0件）に record_type を足す（lib/notices.ts の冒頭）。
 //   貼ったものは非公開バケット event-photos の notices/<お知らせid>/ 配下。リンクは見るときだけ短い時間で出す。
 
+import { isExternalUser } from "@/lib/partner-role";
 import type { User } from "@supabase/supabase-js";
 import { createSupabaseAdminClient, ServiceRoleMissingError } from "./supabase-admin";
 import { getSessionUser, displayNameOf } from "./staff-profiles-server";
@@ -156,7 +157,7 @@ export async function loadAccounts(admin: NoticesAdmin): Promise<Account[]> {
   if (accountsCache && Date.now() - accountsCache.at < ACCOUNTS_TTL) return accountsCache.list;
   const { data, error } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
   if (error) throw new Error(error.message);
-  const users = data?.users ?? [];
+  const users = (data?.users ?? []).filter((x) => !isExternalUser(x)); // 第127便: 外部メンバーには院内のお知らせを配らない
   const names = await resolveDisplayNames(users.map((u) => u.id));
   const list = users.map((u) => ({
     id: u.id,

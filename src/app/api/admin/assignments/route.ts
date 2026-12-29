@@ -3,6 +3,7 @@
 //   POST → 任せる／外す（1件ずつ）。保存先は menu_access に1つ（担当業務は みんなの担当・役割、その他の任せごとは assignment_notes）
 // 各機能の判定はこれまでどおり（同じ保存場所を読む）。確かめ（🔒の項目は任せない・人材育成研修は院長だけ・
 // 育成の担当に自分は入れない・検証用と実在を混ぜない・連絡先は操作した管理者を残す）は、ここでも同じに行う。
+import { isExternalUser } from "@/lib/partner-role";
 import { formatPersonName } from "@/lib/staff-sheet";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
@@ -30,7 +31,7 @@ async function loadRoster(): Promise<RosterRow[]> {
   try {
     const admin = createSupabaseAdminClient();
     const { data } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-    for (const u of data?.users ?? []) {
+    for (const u of (data?.users ?? []).filter((x) => !isExternalUser(x))) {
       const meta = u.user_metadata as Record<string, unknown> | null;
       const app = u.app_metadata as Record<string, unknown> | null;
       const until = (u as { banned_until?: string | null }).banned_until;

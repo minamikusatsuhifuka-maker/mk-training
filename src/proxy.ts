@@ -24,6 +24,8 @@ import { NextResponse, type NextRequest } from "next/server";
 // ここで独自に user_metadata だけを見ると、app_metadata.role で管理者になっている
 // アカウントを締め出してしまう。
 import { isAdminUser } from "@/lib/admin-role";
+// 第127便: 外部のサポートメンバー（app_metadata.role = "external"）は 🤝 プロジェクトだけ
+import { isExternalUser, partnerCanCall, partnerCanOpen, PARTNER_PAGE } from "@/lib/partner-role";
 // 183: 幹部への項目別委任。指名は content_store の menu_access（サーバー専用キー）にあり、
 // JWT には入れない（無効化・指名変更を即時反映するため）。読めないときは委任なし（fail-close）。
 import { loadMenuAccess } from "@/lib/menu-access-server";
@@ -200,6 +202,19 @@ export async function proxy(request: NextRequest) {
     if (request.cookies.get(FONT_COOKIE)?.value !== token) {
       response.cookies.set(FONT_COOKIE, token, FONT_COOKIE_OPTIONS);
     }
+  }
+
+  // 第127便: 外部のサポートメンバーは、🤝 プロジェクト（/partner と /api/projects）とログイン関係だけ。
+  // ほかのページは /partner へ、ほかのAPIは実在しないAPIと同じ応答（スタッフの情報・機能の名前を一切見せない）
+  if (user && isExternalUser(user)) {
+    if (isApi) {
+      if (partnerCanCall(pathname)) return response;
+      return withSession(response, NextResponse.rewrite(new URL(HIDDEN_API_PATH, request.url)));
+    }
+    if (partnerCanOpen(pathname) || isPublicPath(pathname)) return response;
+    const to = NextResponse.redirect(new URL(PARTNER_PAGE, request.url));
+    to.headers.set("Cache-Control", "no-store, must-revalidate");
+    return withSession(response, to);
   }
 
   // API（161）: 明示した例外以外は、未ログインなら一律401でここで止める。

@@ -13,6 +13,7 @@
 //     ここで独自に判定を緩めたり広げたりしない
 // 家族構成（D）は**一切集めない**（年表・検索・絞り込みのどこにも出さない）。
 
+import { isExternalUser } from "@/lib/partner-role";
 import type { User } from "@supabase/supabase-js";
 import { serverGetContentRow, serverGetContentRowsByPrefix } from "./content-store-server";
 import { STAFF_PROFILES_INDEX_KEY, emptyProfile, type StaffProfile } from "./staff-profiles";
@@ -102,7 +103,7 @@ async function loadRoster(
   try {
     const { data, error } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
     if (!error && data?.users) {
-      for (const u of data.users) {
+      for (const u of data.users.filter((x) => !isExternalUser(x))) {
         const meta = u.user_metadata as Record<string, unknown> | null;
         const name = typeof meta?.display_name === "string" ? meta.display_name.trim() : "";
         byId.set(u.id, {
