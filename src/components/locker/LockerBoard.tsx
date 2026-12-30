@@ -213,7 +213,7 @@ function CellEdit({ e, roster, run, onClose }: { e: { p: LockerPlace; c: LockerC
   );
 }
 
-type Preview = { places: { legacyId: string; name: string; cols: number; rows: number; used: number; off: number; exists: boolean }[]; campaigns: number; unknown: { oldId: string; name: string }[] };
+type Preview = { places: { legacyId: string; name: string; cols: number; rows: number; used: number; off: number; exists: boolean }[]; campaigns: number; unknown: { oldId: string; name: string }[]; diff?: string[] };
 function LockerImport({ run, roster }: { run: (b: Record<string, unknown>, ok?: string) => Promise<Record<string, unknown> | null>; roster: Person[] }) {
   const [data, setData] = useState<unknown>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -256,6 +256,9 @@ function LockerImport({ run, roster }: { run: (b: Record<string, unknown>, ok?: 
               </p>
             ))}
             <p>場所の移動の募集の記録：{preview.campaigns}件</p>
+            {preview.diff && preview.places.some((p) => p.exists) && (
+              <p className="rounded-lg border border-[#CCD8CA] bg-[#F4F7F2] p-2">🔁 旧アプリとの差分：{preview.diff.length ? `${preview.diff.length}マス（${preview.diff.join("・")}）を旧アプリに合わせます` : "ありません"}</p>
+            )}
             {preview.unknown.length > 0 && (
               <div className="rounded-lg border border-amber-300 bg-amber-50 p-2">
                 <p className="font-semibold text-amber-900">名簿と名前が合わない人</p>

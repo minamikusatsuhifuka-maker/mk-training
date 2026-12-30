@@ -384,8 +384,20 @@ function ImportBox({ d, run }: { d: YData; run: Run }) {
                 ))}
               </div>
             )}
+            {preview.diff && preview.events.some((e) => e.exists) && (
+              <div className="rounded-lg border border-[#CCD8CA] bg-[#F4F7F2] p-2 text-xs">
+                <p className="font-semibold">🔁 取り込み済みの企画との差分（旧アプリで増えた・変わったもの）</p>
+                {preview.diff.length === 0 && <p>差分はありません</p>}
+                {preview.diff.map((x, i) => (
+                  <p key={i}>
+                    {x.title}：{x.changes.join("・")}
+                  </p>
+                ))}
+                <p className="mt-1 text-[#5F6B64]">公開の状態（したく中・受付中）としめきりはポータルのまま。ポータルで付いた希望・✓も残ります。</p>
+              </div>
+            )}
             <div className="flex justify-end">
-              <button type="button" className={btnMain} disabled={!preview.events.some((e) => !e.exists)} onClick={async () => { const r = await run({ action: "importApply", data, mapping }, "取り込みました"); if (r?.preview) setPreview(r.preview as YImportPreview); }}>
+              <button type="button" className={btnMain} disabled={!preview.events.some((e) => !e.exists) && !(preview.diff ?? []).length} onClick={async () => { const r = await run({ action: "importApply", data, mapping }, "取り込みました"); if (r?.preview) setPreview(r.preview as YImportPreview); }}>
                 この内容で取り込む
               </button>
             </div>

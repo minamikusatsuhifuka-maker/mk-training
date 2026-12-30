@@ -251,3 +251,79 @@ export function verifyTeams(all: Record<string, unknown>, plan: TeamPlan) {
     return { name: String(b.name ?? ""), found: !!t, items: items.map(([label, old, now]) => ({ label, old, now, ok: old === now })) };
   });
 }
+
+/** 第174便: 差分の取り込み（切り替え直前）— 旧アプリの id（legacyId）で見分けて、増えたものは足し、変わったものは旧アプリの内容で直す。
+ *  ポータルでだけ足したもの・ファイルの置き場所（path）は残す。二重には入らない */
+export type MergeReport = { name: string; isNew: boolean; added: Record<string, number>; updated: Record<string, number> };
+export function mergeTeams(cur: TTeam[], conv: TTeam[]): { teams: TTeam[]; report: MergeReport[] } {
+  const teams = cur.map((t) => ({ ...t }));
+  const report: MergeReport[] = [];
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  for (const c of conv) {
+    const t = teams.find((x) => x.legacyId && x.legacyId === c.legacyId);
+    if (!t) {
+      teams.push(c);
+      report.push({ name: c.name, isNew: true, added: { チーム: 1 }, updated: {} });
+      continue;
+    }
+    const added: Record<string, number> = {};
+    const updated: Record<string, number> = {};
+    const bump = (m: Record<string, number>, k: string) => (m[k] = (m[k] ?? 0) + 1);
+    // チームの項目
+    const head = ["name", "kind", "goal", "vision", "startsOn", "endsOn", "color", "archived"] as const;
+    if (head.some((k) => !same(t[k], c[k]))) {
+      for (const k of head) (t as Record<string, unknown>)[k] = c[k];
+      bump(updated, "チーム");
+    }
+    // 旧アプリの id → ポータルの id（取り組み・タスク・声）
+    const idMap = new Map<string, string>();
+    const mapList = <T extends { id: string; legacyId: string }>(label: string, mine: T[], theirs: T[], fix: (x: T) => T, keep: (old: T, next: T) => T = (_o, n) => n) => {
+      const out = [...mine];
+      for (const x of theirs) {
+        const i = out.findIndex((y) => y.legacyId && y.legacyId === x.legacyId);
+        if (i < 0) {
+          idMap.set(x.id, x.id);
+          out.push(fix(x));
+          bump(added, label);
+        } else {
+          idMap.set(x.id, out[i].id);
+          const next = keep(out[i], { ...fix(x), id: out[i].id });
+          if (!same({ ...out[i] }, next)) {
+            out[i] = next;
+            bump(updated, label);
+          }
+        }
+      }
+      return out;
+    };
+    const M = (id: string) => (id ? idMap.get(id) ?? id : "");
+    t.initiatives = mapList("取り組み", t.initiatives, c.initiatives, (x) => x);
+    t.tasks = mapList("タスク", t.tasks, c.tasks, (x) => ({ ...x, initiativeId: M(x.initiativeId) }));
+    // 声は親より先に id を決める（返信の parentId を付け替えるため）
+    for (const m of c.messages) {
+      const hit = t.messages.find((y) => y.legacyId && y.legacyId === m.legacyId);
+      idMap.set(m.id, hit?.id ?? m.id);
+    }
+    t.messages = mapList("チームの声", t.messages, c.messages, (x) => ({ ...x, parentId: M(x.parentId) }));
+    t.links = mapList("リンク", t.links, c.links, (x) => ({ ...x, initiativeId: M(x.initiativeId), taskId: M(x.taskId) }));
+    t.files = mapList("資料", t.files, c.files, (x) => ({ ...x, initiativeId: M(x.initiativeId) }), (o, n) => ({ ...n, path: o.path }));
+    t.schedules = mapList("予定", t.schedules, c.schedules, (x) => ({ ...x, initiativeId: M(x.initiativeId) }));
+    // メンバー（id がないので人で見分ける）
+    for (const m of c.members) {
+      const i = t.members.findIndex((y) => y.uid === m.uid && (y.leftOn === "" || y.joinedOn === m.joinedOn));
+      if (i < 0) {
+        t.members = [...t.members, m];
+        bump(added, "メンバー");
+      } else if (!same(t.members[i], m)) {
+        t.members = t.members.map((y, j) => (j === i ? m : y));
+        bump(updated, "メンバー");
+      }
+    }
+    if (!same(t.likes, c.likes)) {
+      t.likes = c.likes;
+      bump(updated, "👍");
+    }
+    if (Object.keys(added).length || Object.keys(updated).length) report.push({ name: t.name, isNew: false, added, updated });
+  }
+  return { teams, report };
+}

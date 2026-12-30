@@ -584,7 +584,7 @@ function TeamForm({ t, run, onDone }: { t?: TTeam; run: Run; onDone?: (id: strin
   );
 }
 
-type Preview = { teams: { legacyId: string; name: string; kind: string; members: number; initiatives: number; tasks: number; steps: number; messages: number; links: number; files: number; schedules: number; archived: boolean; exists: boolean }[]; unknown: { oldId: string; name: string }[] };
+type Preview = { teams: { legacyId: string; name: string; kind: string; members: number; initiatives: number; tasks: number; steps: number; messages: number; links: number; files: number; schedules: number; archived: boolean; exists: boolean }[]; unknown: { oldId: string; name: string }[]; diff?: { name: string; isNew: boolean; added: Record<string, number>; updated: Record<string, number> }[] };
 type Verify = { name: string; found: boolean; items: { label: string; old: number; now: number; ok: boolean }[] }[];
 function TeamsImport({ run, roster }: { run: Run; roster: Person[] }) {
   const [data, setData] = useState<unknown>(null);
@@ -647,6 +647,18 @@ function TeamsImport({ run, roster }: { run: Run; roster: Person[] }) {
                     </select>
                   </div>
                 ))}
+              </div>
+            )}
+            {preview.diff && (
+              <div className="rounded-lg border border-[#CCD8CA] bg-[#F4F7F2] p-2">
+                <p className="font-semibold">🔁 旧アプリとの差分（取り込むと、こうなります）</p>
+                {preview.diff.length === 0 && <p>差分はありません（すべて取り込み済み・同じ内容です）</p>}
+                {preview.diff.map((x, i) => (
+                  <p key={i}>
+                    {x.name}：{x.isNew ? "新しいチーム" : [Object.entries(x.added).map(([k, n]) => `${k} ＋${n}`).join("・"), Object.entries(x.updated).map(([k, n]) => `${k} 変更${n}`).join("・")].filter(Boolean).join("／")}
+                  </p>
+                ))}
+                <p className="mt-1 text-[#5F6B64]">増えたものは足し、変わったものは旧アプリの内容で直します。ポータルでだけ足したもの・資料のファイルは残ります。二重には入りません。</p>
               </div>
             )}
             <div className="flex justify-end">

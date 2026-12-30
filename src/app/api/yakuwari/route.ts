@@ -26,6 +26,7 @@ import {
   appointedIds,
   buildPersonMap,
   convertOldEvent,
+  mergeYEvent,
   drawLottery,
   isAppointOnly,
   lotteryRoles,
@@ -348,12 +349,29 @@ export async function POST(req: Request) {
       events: converted.map(({ e }) => ({ legacyId: e.legacyId, title: e.title, heldOn: e.heldOn, status: e.status, exists: plan.events.some((p) => p.legacyId && p.legacyId === e.legacyId), roles: e.roles.length, appointed: Object.values(e.appoint).flat().length, wishes: Object.keys(e.wishes).length, todos: Object.values(e.todos).flat().length })),
       unknownStaff,
       templates: old.templates.length,
+      // 第174便: 取り込み済みの企画との差分（切り替え直前の確認）
+      diff: converted
+        .map(({ e }) => {
+          const cur = plan.events.find((p) => p.legacyId && p.legacyId === e.legacyId);
+          return cur ? { title: e.title, changes: mergeYEvent(cur, e).changes } : null;
+        })
+        .filter((x): x is { title: string; changes: string[] } => !!x && x.changes.length > 0),
     };
     if (action === "importPreview") return NextResponse.json({ ok: true, preview }, { headers: NO_STORE });
     // 取り込み：まだ無い企画だけ足す（ポータルで直した企画は上書きしない）。ひな形は名前で重ならないものだけ
     let added = 0;
+    let merged = 0;
     for (const { e } of converted) {
-      if (e.legacyId && plan.events.some((p) => p.legacyId === e.legacyId)) continue;
+      const i = e.legacyId ? plan.events.findIndex((p) => p.legacyId === e.legacyId) : -1;
+      if (i >= 0) {
+        // 取り込み済み：差分だけ重ねる（公開の状態・しめきりはポータルのまま）
+        const m = mergeYEvent(plan.events[i], e);
+        if (m.changes.length) {
+          plan.events[i] = { ...m.e, updatedAt: now, log: [{ at: now, by: myName, what: `旧アプリから差分：${m.changes.join("・")}` }, ...m.e.log].slice(0, 100) };
+          merged++;
+        }
+        continue;
+      }
       plan.events.push(e);
       added++;
     }
@@ -364,9 +382,10 @@ export async function POST(req: Request) {
       plan.templates.push({ id: t.id, name: t["名前"], desc: t["内容"] ?? "", mode: t["決め方"] === "抽選" ? "lottery" : "appoint", capacity: Math.max(1, Number(t["定員"]) || 1) });
     }
     plan.events.sort((a, b2) => (b2.heldOn || "9999").localeCompare(a.heldOn || "9999"));
-    plan.importLog = [{ at: now, by: myName, summary: `旧アプリから ${added}件の企画を取り込み（名簿にいない人 ${unknownStaff.length}人）` }, ...plan.importLog].slice(0, 50);
+    plan.importLog = [{ at: now, by: myName, summary: `旧アプリから ${added}件の企画を取り込み・${merged}件に差分を重ねた（名簿にいない人 ${unknownStaff.length}人）` }, ...plan.importLog].slice(0, 50);
     preview.events = preview.events.map((x) => ({ ...x, exists: plan.events.some((p) => p.legacyId && p.legacyId === x.legacyId) }));
-    return save({ added, preview });
+    preview.diff = [];
+    return save({ added, merged, preview });
   }
   return bad("中身が正しくありません");
 }

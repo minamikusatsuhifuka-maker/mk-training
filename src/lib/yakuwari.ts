@@ -281,6 +281,7 @@ export type YImportPreview = {
   events: { legacyId: string; title: string; heldOn: string; status: EventStatus; exists: boolean; roles: number; appointed: number; wishes: number; todos: number }[];
   unknownStaff: { oldId: string; name: string }[];
   templates: number;
+  diff?: { title: string; changes: string[] }[];
 };
 
 /** 旧アプリの人（id）→ ポータルの userId。名前が合わない人は "n:名前"（あとで付け替えられる） */
@@ -401,4 +402,73 @@ export function verifyAgainst(plan: YakuwariPlan, converted: YEvent[], photoCoun
     ];
     return { title: c.title, heldOn: c.heldOn, found: true, checks };
   });
+}
+
+/** 第174便: 切り替え直前の差分の取り込み — 旧アプリで出された希望・変わった指名・やることの✓・新しい役割を、取り込み済みの企画に重ねる。
+ *  ポータルで決めた公開の状態（したく中・受付中・受付開始・しめきり）と、ポータルで付いた希望・✓は残す。二重には入らない */
+export function mergeYEvent(cur: YEvent, inc: YEvent): { e: YEvent; changes: string[] } {
+  const changes: string[] = [];
+  const e: YEvent = JSON.parse(JSON.stringify(cur));
+  // 役割：旧アプリで増えた役割を足す・名前や定員の変更を写す
+  for (const r of inc.roles) {
+    const i = e.roles.findIndex((x) => x.id === r.id);
+    if (i < 0) {
+      e.roles.push(r);
+      changes.push(`役割＋${r.name}`);
+    } else if (JSON.stringify(e.roles[i]) !== JSON.stringify(r)) {
+      e.roles[i] = r;
+      changes.push(`役割の変更 ${r.name}`);
+    }
+  }
+  // 指名：旧アプリの内容にそろえる（旧アプリで指名している間は、旧アプリが正）
+  for (const [rid, ids] of Object.entries(inc.appoint)) {
+    if (JSON.stringify(e.appoint[rid] ?? []) !== JSON.stringify(ids)) {
+      e.appoint[rid] = ids;
+      changes.push(`指名の変更 ${e.roles.find((r) => r.id === rid)?.name ?? rid}`);
+    }
+  }
+  // 希望：旧アプリの希望のほうが新しい（またはポータルに無い）ときだけ写す
+  let w = 0;
+  for (const [uid, wish] of Object.entries(inc.wishes)) {
+    const mine = e.wishes[uid];
+    if (!mine || (wish.at && wish.at > (mine.at ?? "") && JSON.stringify({ ...mine, at: "" }) !== JSON.stringify({ ...wish, at: "" }))) {
+      e.wishes[uid] = wish;
+      w++;
+    }
+  }
+  if (w) changes.push(`希望 ${w}件`);
+  // やること：文で見分けて足す。✓はどちらかで付いていれば付ける
+  let td = 0;
+  for (const [rid, list] of Object.entries(inc.todos)) {
+    const mine = e.todos[rid] ?? [];
+    for (const t of list) {
+      const hit = mine.find((x) => x.id === t.id || x.text === t.text);
+      if (!hit) {
+        mine.push(t);
+        td++;
+      } else if (t.done && !hit.done) {
+        hit.done = true;
+        hit.by = t.by;
+        hit.at = t.at;
+        td++;
+      }
+    }
+    e.todos[rid] = mine;
+  }
+  if (td) changes.push(`やること ${td}件`);
+  // 抽選の結果：ポータルにまだ無いときだけ写す
+  if (!e.result && inc.result) {
+    e.result = inc.result;
+    changes.push("抽選の結果");
+  }
+  // 写真：旧アプリで増えた写真の記録を足す（中身は写真の取り込みで入れる）
+  for (const p of inc.photos) if (p.legacyId && !e.photos.some((x) => x.legacyId === p.legacyId)) {
+    e.photos.push(p);
+    changes.push(`写真＋1`);
+  }
+  if (inc.note && inc.note !== e.note) {
+    e.note = inc.note;
+    changes.push("連絡事項");
+  }
+  return { e, changes };
 }

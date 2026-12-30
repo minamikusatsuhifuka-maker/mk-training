@@ -17,7 +17,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { EVENT_PHOTOS_BUCKET } from "@/lib/events-server";
 import { signBucketPaths } from "@/lib/storage-signed";
 import { legacyPersonMap, readLegacyAll } from "@/lib/legacy-import";
-import { guideFromOld, historyFromOld, isLeader, isMember, newTId, normalizeTeam, normalizeTeamPlan, TEAM_HISTORY_KEY, teamsFromOld, verifyTeams, TEAMS_FEATURE, TEAMS_ITEM_KEY, TEAMS_KEY, type TeamPlan, type TStatus } from "@/lib/teams";
+import { guideFromOld, historyFromOld, isLeader, mergeTeams, isMember, newTId, normalizeTeam, normalizeTeamPlan, TEAM_HISTORY_KEY, teamsFromOld, verifyTeams, TEAMS_FEATURE, TEAMS_ITEM_KEY, TEAMS_KEY, type TeamPlan, type TStatus } from "@/lib/teams";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -83,18 +83,20 @@ export async function POST(req: Request) {
     const preview = {
       teams: conv.map((t) => ({ legacyId: t.legacyId, name: t.name, kind: t.kind, members: t.members.length, initiatives: t.initiatives.length, tasks: t.tasks.length, steps: t.tasks.reduce((n, x) => n + x.steps.length, 0), messages: t.messages.length, links: t.links.length, files: t.files.length, schedules: t.schedules.length, archived: t.archived, exists: plan.teams.some((x) => x.legacyId === t.legacyId) })),
       history: Array.isArray(all.team_board_events) ? all.team_board_events.length : 0,
+      // 第174便: 差分（増える・変わる件数）。取り込み済みなら、これが切り替え直前の確認になる
+      diff: mergeTeams(plan.teams, conv).report,
       unknown: [...pm.unknown].map(([oldId, name]) => ({ oldId, name })),
     };
     if (action === "importPreview") return NextResponse.json({ ok: true, preview }, { headers: NO_STORE });
-    let added = 0;
-    for (const t of conv) {
-      if (plan.teams.some((x) => x.legacyId === t.legacyId)) continue; // すでにあるチームは上書きしない
-      plan.teams.push({ ...t, updatedAt: now });
-      added++;
-    }
+    // 第174便: 差分の取り込み — 増えたものは足し、変わったものは旧アプリの内容で直す（ポータルでだけ足したもの・資料の置き場所は残す）
+    const merged = mergeTeams(plan.teams, conv.map((t) => ({ ...t, updatedAt: now })));
+    plan.teams = merged.teams;
+    const added = merged.report.filter((r) => r.isNew).length;
+    const changed = merged.report.filter((r) => !r.isNew).length;
     if (!plan.guide.usage && !plan.guide.cautions) plan.guide = guideFromOld(all);
-    plan.importLog = [{ at: now, by: myName, summary: `旧アプリからチーム ${added}件を取り込み（全 ${conv.length}件）` }, ...plan.importLog].slice(0, 50);
+    plan.importLog = [{ at: now, by: myName, summary: `旧アプリから：新しいチーム ${added}件・増えた/変わった内容のあるチーム ${changed}件（全 ${conv.length}件）` }, ...plan.importLog].slice(0, 50);
     preview.teams = preview.teams.map((x) => ({ ...x, exists: true }));
+    preview.diff = [];
     return save({ preview });
   }
 
@@ -110,7 +112,8 @@ export async function POST(req: Request) {
     const pm = legacyPersonMap(all, roster);
     const rowsH = historyFromOld(all, (id) => pm.personOf(id, (b.mapping ?? {}) as Record<string, string>));
     const cur = (await serverGetContentRow(TEAM_HISTORY_KEY).catch(() => null))?.data as { rows?: unknown[] } | null;
-    if (cur?.rows?.length) return NextResponse.json({ ok: true, history: cur.rows.length, already: true }, { headers: NO_STORE }); // 2回目は重ねない
+    // 2回目以降：旧アプリの記録は増える一方なので、新しい書き出しのほうが多いときだけ入れ替える（重ならない）
+    if (cur?.rows?.length && cur.rows.length >= rowsH.length) return NextResponse.json({ ok: true, history: cur.rows.length, already: true }, { headers: NO_STORE });
     if (!(await serverPutContentRow(TEAM_HISTORY_KEY, "admin", { rows: rowsH, importedAt: now, by: myName }, g.user.email || me))) return bad("保存できませんでした", 500);
     plan.importLog = [{ at: now, by: myName, summary: `旧アプリの変更の記録 ${rowsH.length}件を残しました` }, ...plan.importLog].slice(0, 50);
     return save({ history: rowsH.length });

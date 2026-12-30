@@ -93,17 +93,45 @@ export async function POST(req: Request) {
       places: conv.places.map((p) => ({ legacyId: p.legacyId, name: p.name, cols: p.cols, rows: p.rows, used: p.cells.filter((c) => c.holder).length, off: p.cells.filter((c) => !c.enabled).length, exists: plan.places.some((x) => x.legacyId === p.legacyId) })),
       campaigns: conv.campaigns.length,
       unknown: [...pm.unknown].map(([oldId, name]) => ({ oldId, name })),
+      // 第174便: 取り込み済みの置き場との差分（使う人・番号・使う／使わないが変わったマス）
+      diff: conv.places.flatMap((p) => {
+        const cur = plan.places.find((x) => x.legacyId === p.legacyId);
+        if (!cur) return [];
+        return p.cells.filter((c) => {
+          const m = cur.cells.find((x) => x.id === c.id);
+          return !m || m.holder !== c.holder || m.label !== c.label || m.enabled !== c.enabled;
+        }).map((c) => `${p.name} ${c.label || `${c.row + 1}段${c.col + 1}列`}`);
+      }),
     };
     if (action === "importPreview") return NextResponse.json({ ok: true, preview }, { headers: NO_STORE });
     let added = 0;
+    let changed = 0;
     for (const p of conv.places) {
-      if (plan.places.some((x) => x.legacyId === p.legacyId)) continue;
+      const cur = plan.places.find((x) => x.legacyId === p.legacyId);
+      if (cur) {
+        // 取り込み済み：旧アプリのマス（同じ id）に合わせる。ポータルで足したマスは残す
+        for (const c of p.cells) {
+          const i = cur.cells.findIndex((x) => x.id === c.id);
+          if (i < 0) {
+            if (c.row < cur.rows && c.col < cur.cols && !cur.cells.some((x) => x.row === c.row && x.col === c.col && (x.holder || x.label))) {
+              cur.cells = cur.cells.filter((x) => !(x.row === c.row && x.col === c.col));
+              cur.cells.push(c);
+              changed++;
+            }
+          } else if (cur.cells[i].holder !== c.holder || cur.cells[i].label !== c.label || cur.cells[i].enabled !== c.enabled) {
+            cur.cells[i] = { ...cur.cells[i], holder: c.holder, label: c.label, enabled: c.enabled, note: c.note || cur.cells[i].note };
+            changed++;
+          }
+        }
+        continue;
+      }
       plan.places.push({ ...p, order: plan.places.length });
       added++;
     }
     for (const c of conv.campaigns) if (!plan.campaigns.some((x) => x.legacyId === c.legacyId)) plan.campaigns.push(c);
-    plan.importLog = [{ at: now, by: myName, summary: `旧アプリから置き場 ${added}か所・募集の記録 ${conv.campaigns.length}件を取り込み` }, ...plan.importLog].slice(0, 50);
+    plan.importLog = [{ at: now, by: myName, summary: `旧アプリから置き場 ${added}か所・変わったマス ${changed}・募集の記録 ${conv.campaigns.length}件` }, ...plan.importLog].slice(0, 50);
     preview.places = preview.places.map((x) => ({ ...x, exists: plan.places.some((p) => p.legacyId === x.legacyId) }));
+    preview.diff = [];
     return save({ preview });
   }
   return bad("中身が正しくありません");
