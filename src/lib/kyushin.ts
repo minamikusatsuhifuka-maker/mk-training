@@ -37,7 +37,9 @@ export const scoreOf = (v: number) => SCORES.find((x) => x.v === v);
 export type ChangeReq = { choice: Choice; part: Part; note: string; at: string; status: "open" | "ok" | "ng"; reply: string };
 export type Wish = { choice: Choice; part: Part; purpose: string; consult: string; note: string; at: string; leaveApplied: boolean; change: ChangeReq | null };
 export type Final = { status: "work" | "off"; part: Part; note: string };
-export type DayRecord = { from: string; to: string; score: number; purpose: string; review: string; handover: string; at: string; likes: string[] };
+// 第171便: comments＝記録へのコメント（旧アプリ kyu_report_comments から。省略可）
+export type RecordComment = { by: string; text: string; at: string };
+export type DayRecord = { from: string; to: string; score: number; purpose: string; review: string; handover: string; at: string; likes: string[]; comments?: RecordComment[] };
 export type Job = { id: string; title: string; start: string; end: string; leadId: string; withIds: string[]; done: boolean; afterMemo: string };
 export type DayEvent = { title: string; start: string; end: string; people: string[] };
 export type KyushinDay = {
@@ -94,6 +96,8 @@ function normWish(v: unknown): Wish | null {
 function normRecord(v: unknown): DayRecord | null {
   const o = obj(v);
   const r: DayRecord = { from: hm(o.from), to: hm(o.to), score: [1, 2, 3].includes(Number(o.score)) ? Number(o.score) : 0, purpose: s(o.purpose, 300), review: s(o.review, 2000), handover: s(o.handover, 1000), at: s(o.at, 40), likes: ids(o.likes) };
+  const cm = (Array.isArray(o.comments) ? o.comments : []).map((c) => { const x = (c ?? {}) as Record<string, unknown>; return { by: s(x.by, 120), text: s(x.text, 1000), at: s(x.at, 40) }; }).filter((c) => c.text);
+  if (cm.length) r.comments = cm;
   return r.review || r.score || r.from || r.handover ? r : null;
 }
 
@@ -293,7 +297,7 @@ export function remapPerson(plan: KyushinPlan, from: string, to: string): { plan
     events: d.events.map((e) => ({ ...e, people: uniq(e.people) })),
     wishes: moveKey(d.wishes),
     final: moveKey(d.final),
-    records: Object.fromEntries(Object.entries(moveKey(d.records)).map(([k, r]) => [k, { ...r, likes: uniq(r.likes) }])),
+    records: Object.fromEntries(Object.entries(moveKey(d.records)).map(([k, r]) => [k, { ...r, likes: uniq(r.likes), ...(r.comments ? { comments: r.comments.map((c) => ({ ...c, by: swap(c.by) })) } : {}) }])),
     jobs: d.jobs.map((j) => ({ ...j, leadId: swap(j.leadId), withIds: uniq(j.withIds) })),
     decidedBy: swap(d.decidedBy),
   }));

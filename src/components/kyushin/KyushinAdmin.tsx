@@ -253,6 +253,17 @@ export function ImportBox({ data, onSaved }: { data: KyData; onSaved: Saved }) {
         continue;
       }
       const o = (r.data && typeof r.data === "object" ? r.data : {}) as Record<string, unknown>;
+      // 第171便: 旧院内アプリの全データ（院内アプリ_全データ_….json）は、これ1つで取り込める（休診日の表と名簿だけを送る）
+      const allData = (Array.isArray(r.data) ? (r.data[0] as Record<string, unknown>)?.all_data : o.all_data) as Record<string, unknown> | undefined;
+      if (allData && Array.isArray(allData.kyu_days)) {
+        const slim = { all_data: Object.fromEntries(Object.entries(allData).filter(([k]) => k === "staff" || (k.startsWith("kyu_") && k !== "kyu_settings" && k !== "kyu_changes"))) };
+        const set = (Array.isArray(allData.kyu_settings) ? allData.kyu_settings[0] : null) as Record<string, unknown> | null;
+        // 調整役だけを渡す（カレンダーの鍵などは送らない）
+        if (set) (slim.all_data as Record<string, unknown>).kyu_settings = [{ coordinator_staff_id: set.coordinator_staff_id ?? null }];
+        next.backup = { name: f.name, data: slim, days: allData.kyu_days.length };
+        next.names = { name: f.name, data: null, people: Array.isArray(allData.staff) ? allData.staff.length : 0 };
+        continue;
+      }
       if (Array.isArray(o.kyu_days) || (o.backup && typeof o.backup === "object")) next.backup = { name: f.name, data: r.data, days: Array.isArray(o.kyu_days) ? o.kyu_days.length : 0 };
       else if (o.kind === "kyushin-names" || Array.isArray(o.staff)) next.names = { name: f.name, data: r.data, people: Array.isArray(o.staff) ? o.staff.length : 0 };
       else errs.push(`「${f.name}」：休診日アプリのバックアップでも、名前の対応ファイルでもないようです`);
@@ -288,7 +299,7 @@ export function ImportBox({ data, onSaved }: { data: KyData; onSaved: Saved }) {
     <div className="space-y-2 rounded-xl border border-[#E3DED6] bg-white p-3">
       <h2 className="text-sm font-semibold text-[#2F3A34]">📦 今の休診日アプリから取り込む（担当）</h2>
       <p className="text-xs text-[#5F6B64]">
-        ダウンロードフォルダの <b>kyushin-kinmu-（日付）.json</b>（今のアプリのバックアップ）と <b>kyushin-names-20261230.json</b>（名前の対応）の2つを、いっしょに選んでください（Ctrlを押しながら2つ目を押す）。取り込む前に中身と数を見比べられます。何度取り込んでも重なりません。今のアプリのデータは変わりません。
+        <b>院内アプリ_全データ_20261230.json</b>（旧院内アプリの全データ）なら、これ1つで取り込めます（記録への👍・コメントも）。または、ダウンロードフォルダの <b>kyushin-kinmu-（日付）.json</b>（今のアプリのバックアップ）と <b>kyushin-names-20261230.json</b>（名前の対応）の2つを、いっしょに選んでください（Ctrlを押しながら2つ目を押す）。取り込む前に中身と数を見比べられます。何度取り込んでも重なりません。今のアプリのデータは変わりません。
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <label className={`${btn} inline-flex cursor-pointer items-center`}>

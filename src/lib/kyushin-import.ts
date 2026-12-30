@@ -28,7 +28,25 @@ export type ImportPreview = {
  * 第155便の1つにまとめた形 { backup, staff, members, handovers, coordinator } も読める
  */
 export function readLegacy(input: unknown) {
-  const files = Array.isArray(input) ? input.map(o) : [o(input)];
+  // 第171便: 旧院内アプリの全データ（[{ all_data: {...} }] または { all_data }）も、そのまま読める
+  const unwrap = (x: O): O => (x.all_data && typeof x.all_data === "object" ? o(x.all_data) : x);
+  const files = (Array.isArray(input) ? input.map(o) : [o(input)]).map(unwrap);
+  for (const x of files) {
+    if (!x.kyu_days || !Array.isArray(x.staff)) continue;
+    // 全データの形 → 名前の対応（staff.name）・勤務曜日と対象（kyu_staff_info）・引継ぎの状態（kyu_handover_states）・調整役（kyu_settings）を組み立てる
+    // ※ kyu_settings の合言葉・カレンダーの鍵（feed_token・gcal_ics_url）は読まない
+    const info = a(x.kyu_staff_info);
+    const set = a(x.kyu_settings)[0] ?? {};
+    return {
+      backup: x,
+      staff: a(x.staff).map((p) => ({ id: s(p.id), name: s(p.name) })).filter((p) => p.id && p.name),
+      members: info.map((m) => ({ id: s(m.staff_id), 勤務曜日: Array.isArray(m.work_days) ? m.work_days : [], 対象: m.excluded !== true })),
+      handovers: [] as O[],
+      handoverStatus: new Map(a(x.kyu_handover_states).map((h) => [s(h.source), s(h.status)])),
+      coordinator: { id: s(set.coordinator_staff_id) } as O,
+      exportedAt: "",
+    };
+  }
   const f: O = {};
   for (const x of files) {
     if (x.backup) Object.assign(f, x);
@@ -124,7 +142,14 @@ export function importLegacy(
         review: [s(r.result), s(r.review)].filter(Boolean).join("\n"),
         handover: s(r.handover),
         at: s(r.updated_at),
-        likes: old?.records[id]?.likes ?? [],
+        // 第171便: 👍（kyu_report_likes）とコメント（kyu_report_comments）も移す。ポータルで付いた👍は残す
+        likes: Array.from(new Set([...(old?.records[id]?.likes ?? []), ...a(L.backup.kyu_report_likes).filter((l) => s(l.report_id) === s(r.id)).map((l) => pid(l.staff_id)).filter(Boolean)])),
+        ...(() => {
+          const cm = a(L.backup.kyu_report_comments).filter((c) => s(c.report_id) === s(r.id)).map((c) => ({ by: pid(c.staff_id), text: s(c.body), at: s(c.created_at) }));
+          const prev = old?.records[id]?.comments ?? [];
+          const all = [...prev, ...cm.filter((c) => !prev.some((p) => p.at === c.at && p.text === c.text))];
+          return all.length ? { comments: all } : {};
+        })(),
       };
       // 記録はあるが確定に入っていない人（予定外に出勤した人）は、出勤として残す
       if (decided && !fin[id]) fin[id] = { status: "work", part: "all", note: "予定外に出勤" };
@@ -204,7 +229,9 @@ export function importLegacy(
   // 照らし合わせ
   const legacyDays = new Set(days.map((d) => s(d.id)));
   const mine = plan.days.filter((d) => legacyDays.has(d.legacyId));
-  const before = { 休診日: days.length, 希望: wishes.length, 出勤の記録: reports.length, 立ち会い: visits.length, 予定: events.length, 引継ぎ: L.handovers.filter((h) => s(h["本文"])).length };
+  const likesOld = a(L.backup.kyu_report_likes).filter((l) => reports.some((r) => s(r.id) === s(l.report_id))).length;
+  const commentsOld = a(L.backup.kyu_report_comments).length;
+  const before = { 休診日: days.length, 希望: wishes.length, 出勤の記録: reports.length, 立ち会い: visits.length, 予定: events.length, 引継ぎ: L.handovers.filter((h) => s(h["本文"])).length, ...(likesOld || commentsOld ? { "記録への👍": likesOld, "記録へのコメント": commentsOld } : {}) };
   const after = {
     休診日: mine.length,
     希望: mine.reduce((n, d) => n + Object.keys(d.wishes).filter((k) => wishes.some((w) => s(w.day_id) === d.legacyId && pid(w.staff_id) === k)).length, 0),
@@ -212,6 +239,13 @@ export function importLegacy(
     立ち会い: mine.reduce((n, d) => n + d.jobs.filter((j) => j.id.startsWith("legacy_")).length, 0),
     予定: mine.reduce((n, d) => n + d.events.length, 0),
     引継ぎ: plan.handovers.filter((h) => h.legacyKey).length,
+    ...(likesOld || commentsOld
+      ? {
+          // 旧アプリから来た👍の数（ポータルで付いた分は数えない）
+          "記録への👍": mine.reduce((n, d) => n + reports.filter((r) => s(r.day_id) === d.legacyId).reduce((m, r) => m + a(L.backup.kyu_report_likes).filter((l) => s(l.report_id) === s(r.id) && (d.records[pid(r.staff_id)]?.likes ?? []).includes(pid(l.staff_id))).length, 0), 0),
+          "記録へのコメント": mine.reduce((n, d) => n + Object.values(d.records).reduce((m, r) => m + (r.comments?.length ?? 0), 0), 0),
+        }
+      : {}),
   };
   const perDay = days.map((d) => {
     const lid = s(d.id);

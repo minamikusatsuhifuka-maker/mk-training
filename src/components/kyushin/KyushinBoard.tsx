@@ -2,6 +2,7 @@
 
 // 第155便: 🗓️ 休診日（第1段）— スタッフの画面
 // いちばん上に「わたしのやること」。タブは 🗓️ 休診日／📝 みんなの記録／🔁 引継ぎ（第158便：管理は管理画面「🗓️ 休診日管理」へ）
+import { VendorDirectory } from "@/components/kyushin/VendorDirectory";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { jstToday, nameOf, scoreOf, dayLabel, stageOf, type KyushinPlan, type Todo } from "@/lib/kyushin";
@@ -140,6 +141,8 @@ export function KyushinBoard() {
         </p>
       )}
 
+      <VendorDirectory />
+
       <p className="text-xs text-[#5F6B64]">
         いまの休診日アプリ（点検・修理・清掃・関係先への連絡）は、ポータルへ移し終わるまで{" "}
         <a href="https://kyushin-dandori.vercel.app/" target="_blank" rel="noopener noreferrer" className="underline">
@@ -179,6 +182,11 @@ function Records({ data, onSaved }: { data: KyData; onSaved: (p: { plan: Kyushin
               {r.purpose && <p className="text-xs text-[#5F6B64]">目的：{r.purpose}</p>}
               <p className="mt-1 whitespace-pre-wrap text-[#4F5A54]">{r.review}</p>
               {r.handover && <p className="mt-1 whitespace-pre-wrap text-xs text-[#5F6B64]">引継ぎ：{r.handover}</p>}
+              {(r.comments ?? []).map((c, i) => (
+                <p key={i} className="mt-1 whitespace-pre-wrap rounded bg-[#F7F5F0] px-2 py-1 text-xs text-[#5F6B64]">
+                  💬 {nameOf(c.by, roster)}：{c.text}
+                </p>
+              ))}
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 {uid === me ? (
                   <span className="text-xs text-[#5F6B64]">👍 {r.likes.length}{r.likes.length > 0 && `（${r.likes.map((x) => nameOf(x, roster)).join("・")}）`}</span>

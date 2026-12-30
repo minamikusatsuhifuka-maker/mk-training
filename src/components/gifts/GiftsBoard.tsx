@@ -9,6 +9,7 @@ import { loadStaffMembers } from "@/lib/staff-tasks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ContactForm } from "@/components/gifts/GiftContactForm";
+import { GiftsEquipment, KyushinVendorImport } from "@/components/gifts/GiftsExtras";
 import {
   GIFT_KINDS,
   SEED_CONTACTS,
@@ -77,6 +78,8 @@ function blankContact(): GiftContact {
     howToContact: "",
     staffInCharge: "",
     past: [],
+    staffVisible: false,
+    legacyId: "",
   };
 }
 
@@ -693,6 +696,8 @@ export function GiftsBoard() {
           )}
         </div>
       )}
+      {canManage && <GiftsEquipment book={book} commit={commit} staffNames={staffNames} />}
+      {canManage && <KyushinVendorImport onDone={() => void load()} />}
     </div>
   );
 }

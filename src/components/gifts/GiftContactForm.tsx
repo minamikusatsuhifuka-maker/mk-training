@@ -243,6 +243,11 @@ export function ContactForm({
           </select>
         </label>
         {field("連絡のしかた", "howToContact", "例：注文はFAX、急ぎは携帯")}
+        {/* 第171便: スタッフ全員に連絡先を見せる（休診日の画面の「📞 関係先・設備」） */}
+        <label className="flex min-h-[44px] items-center gap-2 text-xs text-slate-600 sm:col-span-3">
+          <input type="checkbox" checked={c.staffVisible} onChange={(e) => set({ staffVisible: e.target.checked })} />
+          スタッフにも連絡先を見せる（会社名・お名前・電話・メール・用件・連絡のしかた・院内の担当だけ。住所・メモ・贈り物の記録は見せません）
+        </label>
         {value.name && !handed && (
           <div className="sm:col-span-3">
             <button

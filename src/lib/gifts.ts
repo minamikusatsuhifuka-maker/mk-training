@@ -62,7 +62,13 @@ export type GiftContact = {
   howToContact: string; // 連絡のしかた（例：注文はFAX、急ぎは携帯）
   staffInCharge: string; // 院内の担当（スタッフ名簿の名前）
   past: PastPerson[]; // 先方の前の担当
+  // 第171便: スタッフ全員に連絡先を見せるか（会社名・お名前・電話・メール・用件・連絡のしかた・院内の担当だけ。住所・メモ・贈り物の記録は見せない）
+  staffVisible: boolean;
+  legacyId: string; // 旧院内アプリ（休診日の段取り）の id。取り込みで重ねないため
 };
+
+/** 第171便: 院内の設備・機器（点検・修理の連絡先とひもづけ）。スタッフ全員が見られる */
+export type GiftEquipment = { id: string; name: string; model: string; place: string; contactId: string; staffInCharge: string; note: string; archived: boolean; legacyId: string };
 
 export type GiftRecord = {
   id: string;
@@ -79,7 +85,7 @@ export type GiftRecord = {
 /** 第47便: 注文に使うサイト（お歳暮・お中元はサイトから直接送っている） */
 export type GiftShop = { id: string; kind: GiftKind; label: string; url: string };
 
-export type GiftBook = { contacts: GiftContact[]; records: GiftRecord[]; shops: GiftShop[]; updatedAt: string; updatedBy: string };
+export type GiftBook = { contacts: GiftContact[]; records: GiftRecord[]; shops: GiftShop[]; equipment: GiftEquipment[]; updatedAt: string; updatedBy: string };
 
 /** https:// のアドレスだけ通す（それ以外は空） */
 export function safeShopUrl(v: unknown): string {
@@ -147,7 +153,17 @@ export function normalizeContact(v: unknown): GiftContact | null {
       })
       .filter((x) => x.name || x.dept)
       .slice(0, 30),
+    staffVisible: o.staffVisible === true,
+    legacyId: str(o.legacyId, 80),
   };
+}
+
+export function normalizeEquipment(v: unknown): GiftEquipment | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const name = normText(str(o.name, 120));
+  if (!name) return null;
+  return { id: str(o.id, 40) || newId("eq"), name, model: normText(str(o.model, 120)), place: normText(str(o.place, 120)), contactId: str(o.contactId, 40), staffInCharge: str(o.staffInCharge, 120), note: str(o.note, 2000), archived: o.archived === true, legacyId: str(o.legacyId, 80) };
 }
 
 export function normalizeRecord(v: unknown): GiftRecord | null {
@@ -175,7 +191,8 @@ export function normalizeBook(v: unknown): GiftBook {
   const contacts = (Array.isArray(o.contacts) ? o.contacts : []).map(normalizeContact).filter((c): c is GiftContact => !!c).slice(0, 1000);
   const records = (Array.isArray(o.records) ? o.records : []).map(normalizeRecord).filter((r): r is GiftRecord => !!r).slice(0, 20000);
   const shops = (Array.isArray(o.shops) ? o.shops : []).map(normalizeShop).filter((x): x is GiftShop => !!x).slice(0, 20);
-  return { contacts, records, shops, updatedAt: str(o.updatedAt, 40), updatedBy: str(o.updatedBy, 120) };
+  const equipment = (Array.isArray(o.equipment) ? o.equipment : []).map(normalizeEquipment).filter((x): x is GiftEquipment => !!x).slice(0, 1000);
+  return { contacts, records, shops, equipment, updatedAt: str(o.updatedAt, 40), updatedBy: str(o.updatedBy, 120) };
 }
 
 /** 第60便: 保存されている名簿の表記が、そろえた形とちがうか（ちがえば、読んだときに自動でそろえて保存し直す） */
@@ -246,6 +263,8 @@ export const SEED_CONTACTS: Omit<GiftContact, "id">[] = [
   howToContact: "",
   staffInCharge: "",
   past: [],
+  staffVisible: false,
+  legacyId: "",
 }));
 
 /** 第49便: 先方の担当が変わった — 今の方を「前の担当」に移し、新しい方を入れる欄を空ける（会社の電話・住所はそのまま） */
@@ -310,4 +329,71 @@ table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:5p
 th{background:#eee;font-size:9.5pt}.n{width:2em;text-align:right}.z{white-space:nowrap}.c{width:3em;text-align:center;font-size:13pt}.miss{color:#b00}
 tr{page-break-inside:avoid}</style></head><body><h1>${esc(title)}</h1><p>${list.length}件・済んだら□に✓</p>
 <table><thead><tr><th>#</th><th>宛名</th><th>郵便番号</th><th>住所</th><th>済</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
+}
+
+/** 第171便: スタッフに見せる形（住所・メモ・贈り物の記録・名刺の日付は外す） */
+export type StaffContact = { id: string; category: string; org: string; name: string; dept: string; tel: string; mobile: string; email: string; whatFor: string; howToContact: string; staffInCharge: string };
+export function staffDirectory(book: GiftBook): { contacts: StaffContact[]; equipment: GiftEquipment[] } {
+  const contacts = book.contacts
+    .filter((c) => c.staffVisible && !c.archived)
+    .map((c) => ({ id: c.id, category: c.category, org: c.org, name: c.name, dept: c.dept, tel: c.tel, mobile: c.mobile, email: c.email, whatFor: c.whatFor, howToContact: c.howToContact, staffInCharge: c.staffInCharge }));
+  const ok = new Set(contacts.map((c) => c.id));
+  return { contacts, equipment: book.equipment.filter((e) => !e.archived).map((e) => ({ ...e, contactId: ok.has(e.contactId) ? e.contactId : "" })) };
+}
+
+/** 第171便: 旧院内アプリ（休診日の段取り）の関係先・連絡先・設備を、関係先の名簿へ。名前は旧名簿 id → 名前。何度やっても重ならない（legacyId） */
+export function kyushinVendorsFromOld(all: Record<string, unknown>, nameOfStaff: (oldId: string) => string, book: GiftBook) {
+  const rows = (k: string) => (Array.isArray(all[k]) ? (all[k] as Record<string, unknown>[]) : []);
+  const t = (v: unknown, max = 300) => (typeof v === "string" ? v.slice(0, max) : "");
+  const names = (ids: unknown) => (Array.isArray(ids) ? ids.map((x) => nameOfStaff(String(x))).filter(Boolean) : []);
+  const next: GiftBook = { ...book, contacts: [...book.contacts], equipment: [...book.equipment] };
+  const idOfLegacy = new Map(next.contacts.filter((c) => c.legacyId).map((c) => [c.legacyId, c.id]));
+  const vendors = rows("kyu_vendors");
+  const add = (legacyId: string, c: Partial<GiftContact>) => {
+    if (idOfLegacy.has(legacyId)) return false;
+    const n = normalizeContact({ id: newId("c"), category: "設備・保守", sends: emptySends(), past: [], staffVisible: true, legacyId, ...c });
+    if (!n) return false;
+    next.contacts.push(n);
+    idOfLegacy.set(legacyId, n.id);
+    return true;
+  };
+  let addedV = 0, addedC = 0, addedE = 0;
+  for (const v of vendors) {
+    const memo = [t(v.note, 800), v.fax ? `FAX ${t(v.fax, 30)}` : ""].filter(Boolean).join("\n");
+    if (add(`kyu_vendor:${t(v.id, 60)}`, { org: t(v.name, 120), name: t(v.person, 60), tel: t(v.phone, 30), email: t(v.email, 120), memo, whatFor: "休診日の点検・修理・清掃など", staffInCharge: names(v.staff_ids).join("・").slice(0, 60), archived: v.is_active === false })) addedV++;
+  }
+  for (const c of rows("kyu_vendor_contacts")) {
+    const v = vendors.find((x) => x.id === c.vendor_id);
+    const what = [t(c.kinds, 100).replace(/,/g, "・"), t(c.scope, 100)].filter(Boolean).join("／");
+    if (add(`kyu_contact:${t(c.id, 60)}`, { org: t(v?.name, 120), name: t(c.name, 60), tel: t(c.phone, 30), email: t(c.email, 120), memo: t(c.note, 800), whatFor: what || "休診日の点検・修理など", archived: c.is_active === false })) addedC++;
+  }
+  const karte = rows("kyu_karte_notes");
+  const eqLegacy = new Set(next.equipment.map((e) => e.legacyId));
+  for (const e of rows("kyu_equipment")) {
+    const legacyId = `kyu_equipment:${t(e.id, 60)}`;
+    if (eqLegacy.has(legacyId)) continue;
+    const notes = [t(e.note, 1000), ...karte.filter((k) => k.equipment_id === e.id).map((k) => `【${t(k.created_at, 10)} ${nameOfStaff(String(k.staff_id ?? ""))}】${t(k.body, 800)}`)].filter(Boolean).join("\n");
+    const n = normalizeEquipment({ id: newId("eq"), name: t(e.name, 120), model: t(e.model, 120), place: t(e.place, 120), contactId: e.vendor_id ? idOfLegacy.get(`kyu_vendor:${t(e.vendor_id, 60)}`) ?? "" : "", staffInCharge: names(e.staff_ids).join("・"), note: notes, archived: e.is_active === false, legacyId });
+    if (n) {
+      next.equipment.push(n);
+      addedE++;
+    }
+  }
+  // 関係先にひもづくカルテのメモ（設備でないもの）は、その関係先のメモに足す
+  for (const k of karte.filter((x) => !x.equipment_id && x.vendor_id)) {
+    const id = idOfLegacy.get(`kyu_vendor:${t(k.vendor_id, 60)}`);
+    const c = next.contacts.find((x) => x.id === id);
+    const line = `【${t(k.created_at, 10)} ${nameOfStaff(String(k.staff_id ?? ""))}】${t(k.body, 800)}`;
+    if (c && !c.memo.includes(line)) c.memo = [c.memo, line].filter(Boolean).join("\n").slice(0, 1000);
+  }
+  const count = (p: string) => next.contacts.filter((c) => c.legacyId.startsWith(p)).length;
+  return {
+    book: next,
+    added: { vendors: addedV, contacts: addedC, equipment: addedE },
+    verify: [
+      { label: "関係先（会社）", old: vendors.length, now: count("kyu_vendor:") },
+      { label: "先方の担当者", old: rows("kyu_vendor_contacts").length, now: count("kyu_contact:") },
+      { label: "設備", old: rows("kyu_equipment").length, now: next.equipment.filter((e) => e.legacyId.startsWith("kyu_equipment:")).length },
+    ].map((x) => ({ ...x, ok: x.old === x.now })),
+  };
 }
