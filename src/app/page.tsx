@@ -1,5 +1,6 @@
 "use client";
 
+import { KyushinHomeEntry } from "@/components/kyushin/KyushinHomeEntry";
 import { WeeklyStepHomeCard } from "@/components/growth-actions/WeeklyStepHomeCard";
 import { MySheetHomeCard } from "@/components/MySheetHomeCard";
 import { SurveyHomeEntry } from "@/components/SurveyHomeEntry";
@@ -580,6 +581,8 @@ export default function PortalHome() {
         <div className="mt-2 empty:hidden">
           <SurveyHomeEntry />
         </div>
+        {/* 第155便: 休診日のやること（希望の締切・記録・確定待ち） */}
+        <KyushinHomeEntry />
         <ScheduleReminderBanner />
         <PresurveyAlertBanner />
         {/* 228: お知らせ・イベント（未読・出欠の締切前の未回答） */}

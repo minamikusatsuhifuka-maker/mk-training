@@ -7,6 +7,7 @@
 // - 学びの記録は管理者がここから追加・編集できる（B-4）
 // 家族構成はここに出さない（APIも返さない）。
 
+import { KyushinPortfolio } from "@/components/kyushin/KyushinPortfolio";
 import { GrowthAnalysisCard } from "@/components/GrowthAnalysisCard";
 import { EntryRecordsCard } from "@/components/EntryRecordsCard";
 import { GOAL_LEVELS } from "@/lib/staff-growth";
@@ -784,6 +785,10 @@ export function StaffGrowthDetail({ userId, embedTab }: { userId: string; embedT
 
       {tab === "learning" && (
         <div data-tab-panel="learning">
+      {/* 第155便: 休診日の出勤の目的とふりかえり */}
+      <div className="mb-3">
+        <KyushinPortfolio userId={userId} />
+      </div>
       {/* 学びの記録（管理者は追加・編集できる・B-4） */}
       <section id="learning" className="space-y-2">
         <h2 className="text-sm font-medium text-gray-900">📚 学びの記録（全件）</h2>

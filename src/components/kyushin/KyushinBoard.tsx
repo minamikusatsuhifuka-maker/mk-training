@@ -1,320 +1,298 @@
 "use client";
 
-// 第153便: 🗓️ 休診日の段取り（📅 予定／🙋 立ち会い・出勤／📇 関係先）
-// - スタッフ全員：予定と関係先を見る・立ち会いの希望を出す
-// - 担当（管理者・任された人）：予定を登録・直す・消す、希望を見て決める（決まった人にホームの通知）
+// 第155便: 🗓️ 休診日（第1段）— スタッフの画面
+// いちばん上に「わたしのやること」。タブは 🗓️ 休診日／📝 みんなの記録／🔁 引継ぎ／⚙️ 調整・管理（調整役と担当だけ）
 import { useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
-import Link from "next/link";
-import { AddButton, FormActions } from "@/components/ui/form-actions";
-import { KYUSHIN_KINDS, dateLabel, kindLabel, looksClosed, type KyushinEvent, type KyushinKind, type KyushinPlan, type PublicContact } from "@/lib/kyushin";
+import { jstToday, nameOf, scoreOf, dayLabel, stageOf, type KyushinPlan, type Todo } from "@/lib/kyushin";
+import { FeatureUnavailable } from "@/components/FeatureGate";
+import { DayCard } from "./DayCard";
+import { KyushinAdmin } from "./KyushinAdmin";
+import { btn, input, inputInline, kyPost, type KyData } from "./kyushin-client";
 
-type Tab = "plan" | "attend" | "contacts";
-type Person = { userId: string; name: string };
-type Data = { plan: KyushinPlan; contacts: PublicContact[]; canManage: boolean; canEditBook?: boolean; me?: Person; staff?: Person[] };
-
-const input = "min-h-[44px] w-full rounded-lg border border-[#DDD6CB] bg-white px-3 text-sm";
-const todayYmd = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
-
-function when(e: KyushinEvent) {
-  return `${dateLabel(e.date)}${e.start ? ` ${e.start}${e.end ? `〜${e.end}` : ""}` : ""}`;
-}
-
-function ContactLine({ c, compact = false }: { c: PublicContact; compact?: boolean }) {
-  return (
-    <div className="min-w-0 text-sm">
-      <p className="font-semibold text-[#2F3A34]">
-        {c.org || c.name}
-        {c.org && c.name && <span className="ml-1 font-normal text-[#4F5A54]">{c.name}{c.dept ? `（${c.dept}）` : ""}</span>}
-      </p>
-      {!compact && c.whatFor && <p className="text-xs text-[#5F6B64]">{c.whatFor}</p>}
-      <p className="mt-0.5 flex flex-wrap gap-x-3 gap-y-1 text-xs">
-        {c.tel && <a href={`tel:${c.tel}`} className="text-[#2F5D8A] underline">☎ {c.tel}</a>}
-        {c.mobile && <a href={`tel:${c.mobile}`} className="text-[#2F5D8A] underline">📱 {c.mobile}</a>}
-        {c.email && <a href={`mailto:${c.email}`} className="text-[#2F5D8A] underline">✉ {c.email}</a>}
-        {c.staffInCharge && <span className="text-[#4F5A54]">院内の担当：{c.staffInCharge}</span>}
-      </p>
-      {!compact && c.howToContact && <p className="text-xs text-[#5F6B64]">連絡のしかた：{c.howToContact}</p>}
-    </div>
-  );
-}
-
-function EventForm({ init, contacts, onClose, onSaved }: { init: Partial<KyushinEvent>; contacts: PublicContact[]; onClose: () => void; onSaved: (d: Data) => void }) {
-  const [e, setE] = useState<Partial<KyushinEvent>>({ date: todayYmd(), start: "", end: "", kind: "visit", title: "", contactId: "", need: 1, note: "", ...init });
-  const [saving, setSaving] = useState(false);
-  const [msg, setMsg] = useState("");
-  const set = (p: Partial<KyushinEvent>) => setE((x) => ({ ...x, ...p }));
-  const post = async (body: unknown) => {
-    setSaving(true);
-    setMsg("");
-    const r = await fetch("/api/kyushin", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body) }).catch(() => null);
-    const j = (await r?.json().catch(() => null)) as (Data & { error?: string }) | null;
-    setSaving(false);
-    if (!r?.ok || !j?.plan) return setMsg(j?.error ?? "保存できませんでした");
-    onSaved(j);
-    onClose();
-  };
-  if (typeof document === "undefined") return null;
-  return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="休診日の予定" className="fixed inset-0 z-[120] flex items-end justify-center bg-black/30 sm:items-center sm:p-4" onClick={onClose}>
-      <div className="max-h-[92vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-t-2xl bg-[#FAF8F4] p-4 sm:rounded-2xl" onClick={(x) => x.stopPropagation()}>
-        <h2 className="text-lg font-bold text-[#2F3A34]">{init.id ? "予定を直す" : "＋ 休診日の予定"}</h2>
-        <div className="grid grid-cols-3 gap-2">
-          <label className="col-span-3 text-xs text-[#4F5A54] sm:col-span-1">
-            日付
-            <input type="date" className={input} value={e.date} onChange={(x) => set({ date: x.target.value })} />
-          </label>
-          <label className="text-xs text-[#4F5A54]">
-            はじまり
-            <input type="time" className={input} value={e.start} onChange={(x) => set({ start: x.target.value })} />
-          </label>
-          <label className="text-xs text-[#4F5A54]">
-            おわり
-            <input type="time" className={input} value={e.end} onChange={(x) => set({ end: x.target.value })} />
-          </label>
-        </div>
-        {e.date && !looksClosed(e.date) && <p className="text-xs text-[#8A6A2F]">この日は日曜・年末年始ではありません。休診日か、院内カレンダーで確かめてください。</p>}
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {KYUSHIN_KINDS.map((k) => (
-            <button key={k.id} type="button" onClick={() => set({ kind: k.id as KyushinKind })} className={`min-h-[44px] rounded-lg border px-2 text-left text-sm ${e.kind === k.id ? "border-[#3F5442] bg-[#EEF3EC] font-semibold" : "border-[#DDD6CB] bg-white"}`}>
-              {k.label}
-            </button>
-          ))}
-        </div>
-        <input className={input} placeholder="なにをするか（例：エアコンの点検）" value={e.title} onChange={(x) => set({ title: x.target.value })} />
-        <label className="block text-xs text-[#4F5A54]">
-          関係先（名簿から選ぶと、連絡先と院内の担当が出ます）
-          <select className={input} value={e.contactId} onChange={(x) => set({ contactId: x.target.value })}>
-            <option value="">— 選ばない —</option>
-            {contacts.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.org || c.name}
-                {c.org && c.name ? ` ${c.name}` : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block text-xs text-[#4F5A54]">
-          立ち会い・出勤が要る人数
-          <select className={input} value={e.need} onChange={(x) => set({ need: Number(x.target.value) })}>
-            {[0, 1, 2, 3, 4, 5, 6].map((n) => (
-              <option key={n} value={n}>
-                {n === 0 ? "要らない" : `${n}人`}
-              </option>
-            ))}
-          </select>
-        </label>
-        <textarea className={`${input} min-h-[80px] py-2`} placeholder="持ち物・鍵・注意すること など" value={e.note} onChange={(x) => set({ note: x.target.value })} />
-        <FormActions
-          saving={saving}
-          onCancel={onClose}
-          onSave={() => post({ action: "save", event: e })}
-          onDelete={init.id ? () => confirm("この予定を消しますか？（希望・決まった人も消えます）") && post({ action: "delete", id: init.id }) : undefined}
-          message={msg ? <span className="text-xs text-[#A9443C]">{msg}</span> : undefined}
-        />
-      </div>
-    </div>,
-    document.body,
-  );
-}
+type Tab = "days" | "records" | "handover" | "admin";
+const TODO_ICON: Record<Todo["kind"], string> = { wish: "🙋", record: "📝", change: "🔁", leave: "🌿", decide: "🧭", job: "🔧" };
 
 export function KyushinBoard() {
-  const [d, setD] = useState<Data | null>(null);
+  const [d, setD] = useState<KyData | null>(null);
   const [err, setErr] = useState("");
-  const [tab, setTab] = useState<Tab>("plan");
-  const [editing, setEditing] = useState<Partial<KyushinEvent> | null>(null);
+  const [hidden, setHidden] = useState(false);
+  const [tab, setTab] = useState<Tab>("days");
   const [showPast, setShowPast] = useState(false);
-  const [q, setQ] = useState("");
-  const [busy, setBusy] = useState("");
+  const [focus, setFocus] = useState("");
 
   useEffect(() => {
     let alive = true;
     fetch("/api/kyushin", { cache: "no-store", credentials: "same-origin" })
-      .then(async (r) => ({ ok: r.ok, j: (await r.json().catch(() => null)) as (Data & { error?: string }) | null }))
+      .then(async (r) => ({ ok: r.ok, j: (await r.json().catch(() => null)) as (KyData & { error?: string }) | null }))
       .then(({ ok, j }) => {
         if (!alive) return;
-        if (!ok || !j?.plan) setErr(j?.error ?? "読み込めませんでした");
+        if (j?.error === "Not Found") setHidden(true);
+        else if (!ok || !j?.plan) setErr(j?.error ?? "読み込めませんでした");
         else setD(j);
       })
-      .catch(() => alive && setErr("読み込めませんでした"));
+      .catch(() => alive && setErr("読み込めませんでした。通信を確かめてください"));
     return () => {
       alive = false;
     };
   }, []);
 
-  const post = async (key: string, body: unknown) => {
-    setBusy(key);
-    const r = await fetch("/api/kyushin", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body) }).catch(() => null);
-    const j = (await r?.json().catch(() => null)) as (Data & { error?: string }) | null;
-    setBusy("");
-    if (!r?.ok || !j?.plan) return setErr(j?.error ?? "保存できませんでした");
-    setErr("");
-    setD((x) => (x ? { ...x, ...j, me: x.me, staff: x.staff, canEditBook: x.canEditBook } : x));
+  // 通知などから #day-<id> で開いたとき、その日を開く
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const h = window.location.hash.replace(/^#day-/, "");
+    if (h) queueMicrotask(() => setFocus(h));
+  }, []);
+
+  const onSaved = (p: { plan: KyushinPlan; todos: Todo[] }) => setD((x) => (x ? { ...x, ...p } : x));
+  const today = jstToday();
+  const days = useMemo(() => (d?.plan.days ?? []).filter((x) => (showPast ? x.date < today : x.date >= today)), [d, showPast, today]);
+  const pastDays = useMemo(() => [...(d?.plan.days ?? [])].filter((x) => x.date < today).reverse(), [d, today]);
+  const openHandovers = (d?.plan.handovers ?? []).filter((h) => h.status !== "done").length;
+
+  if (hidden) return <FeatureUnavailable />;
+  if (!d) return <div className="p-6 text-sm text-[#5F6B64]">{err || "読み込み中…"}</div>;
+  const list = showPast ? [...days].reverse() : days;
+
+  const goto = (t: Todo) => {
+    setTab("days");
+    const day = d.plan.days.find((x) => x.id === t.dayId);
+    if (day && day.date < today) setShowPast(true);
+    setFocus(t.dayId);
+    setTimeout(() => document.getElementById(`day-${t.dayId}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
   };
 
-  const today = todayYmd();
-  const events = useMemo(() => (d?.plan.events ?? []).filter((e) => (showPast ? e.date < today : e.date >= today)), [d, showPast, today]);
-  const byId = useMemo(() => new Map((d?.contacts ?? []).map((c) => [c.id, c])), [d]);
-  const needing = (d?.plan.events ?? []).filter((e) => e.date >= today && e.need > 0);
-  const contacts = useMemo(() => {
-    const t = q.trim();
-    const list = d?.contacts ?? [];
-    return t ? list.filter((c) => [c.org, c.name, c.whatFor, c.category, c.staffInCharge].join(" ").includes(t)) : list;
-  }, [d, q]);
-  const me = d?.me?.userId ?? "";
-  const myAssigned = (d?.plan.events ?? []).filter((e) => e.date >= today && e.assigned.some((a) => a.userId === me));
-
-  if (!d) return <div className="p-6 text-sm text-[#5F6B64]">{err || "読み込み中…"}</div>;
-
   return (
-    <div className="mx-auto max-w-4xl space-y-4 p-4 md:p-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="mr-auto">
-          <h1 className="text-xl font-bold text-[#2F3A34]">🗓️ 休診日の段取り</h1>
-          <p className="mt-0.5 text-sm text-[#4F5A54]">休診日の来院・工事・点検・納品と、だれが立ち会うか。関係先の連絡先と院内の担当もここで見られます。</p>
-        </div>
-        {d.canManage && <AddButton onClick={() => setEditing({})}>予定を入れる</AddButton>}
+    <div className="mx-auto max-w-4xl space-y-4 p-4 md:p-6" data-kyushin>
+      <div>
+        <h1 className="text-xl font-bold text-[#2F3A34]">🗓️ 休診日</h1>
+        <p className="mt-0.5 text-sm text-[#4F5A54]">院長が研修などで不在の日に、ふだん後回しになる大切なことに取り組む日です。希望を出す → 調整役が確定 → 当日の記録、の順に進みます。</p>
       </div>
 
-      {myAssigned.length > 0 && (
-        <div className="rounded-xl border border-[#CCD8CA] bg-[#EEF3EC] px-4 py-3 text-sm text-[#2F3A34]">
-          🙋 あなたの立ち会い：{myAssigned.map((e) => `${when(e)}「${e.title}」`).join("、")}
-        </div>
-      )}
-      {err && <p className="rounded-lg bg-[#FBEDEC] px-3 py-2 text-sm text-[#A9443C]">{err}</p>}
+      {/* わたしのやること */}
+      <section className="rounded-xl border border-[#CCD8CA] bg-[#F4F7F2] p-3" data-kyushin-todos>
+        <p className="text-sm font-semibold text-[#2F3A34]">✅ わたしのやること {d.todos.length > 0 ? `（${d.todos.length}）` : ""}</p>
+        {d.todos.length === 0 ? (
+          <p className="mt-1 text-sm text-[#5F6B64]">いまは、ありません。</p>
+        ) : (
+          <ul className="mt-2 space-y-1">
+            {d.todos.map((t, i) => (
+              <li key={i}>
+                <button type="button" onClick={() => goto(t)} className="flex min-h-[44px] w-full items-center gap-2 rounded-lg bg-white px-3 text-left text-sm text-[#2F3A34] hover:bg-[#FAFAF7]">
+                  <span aria-hidden="true">{TODO_ICON[t.kind]}</span>
+                  <span className="flex-1">{t.text}</span>
+                  <span className="text-[#5F6B64]">›</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
-      <div role="tablist" aria-label="休診日の段取りの切り替え" className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl border border-[#E3DED6] bg-[#F4F2EE] p-1">
+      <div role="tablist" aria-label="休診日の切り替え" className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl border border-[#E3DED6] bg-[#F4F2EE] p-1">
         {(
           [
-            ["plan", "📅 予定"],
-            ["attend", `🙋 立ち会い・出勤${needing.length ? ` ${needing.length}` : ""}`],
-            ["contacts", `📇 関係先 ${d.contacts.length}`],
+            ["days", "🗓️ 休診日"],
+            ["records", "📝 みんなの記録"],
+            ["handover", `🔁 引継ぎ${openHandovers ? ` ${openHandovers}` : ""}`],
+            ...(d.isCoordinator ? ([["admin", "⚙️ 調整・管理"]] as const) : []),
           ] as const
         ).map(([k, l]) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-lg px-2.5 text-sm sm:px-3 ${tab === k ? "bg-white font-semibold text-[#2F3A34] shadow-sm" : "text-[#5F6B64]"}`}>
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k as Tab)} className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-lg px-2.5 text-sm sm:px-3 ${tab === k ? "bg-white font-semibold text-[#2F3A34] shadow-sm" : "text-[#5F6B64]"}`}>
             {l}
           </button>
         ))}
       </div>
 
-      {tab === "plan" && (
+      {tab === "days" && (
         <section className="space-y-2">
-          <label className="flex items-center gap-2 text-sm text-[#4F5A54]">
-            <input type="checkbox" checked={showPast} onChange={(e) => setShowPast(e.target.checked)} className="h-5 w-5" />
-            終わった予定を見る
-          </label>
-          {events.length === 0 && <p className="rounded-xl border border-dashed border-[#DDD6CB] px-4 py-6 text-center text-sm text-[#5F6B64]">{showPast ? "終わった予定はありません" : d.canManage ? "これからの予定はありません。右上の「＋ 予定を入れる」から入れられます。" : "これからの予定はありません。"}</p>}
-          {events.map((e) => {
-            const c = byId.get(e.contactId);
-            return (
-              <article key={e.id} className="rounded-xl border border-[#E3DED6] bg-white p-3">
-                <div className="flex flex-wrap items-start gap-2">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs text-[#5F6B64]">
-                      {when(e)} ・ {kindLabel(e.kind)}
-                      {looksClosed(e.date) && <span className="ml-1 rounded-full bg-[#F1EEE8] px-2 py-0.5">休診日</span>}
-                    </p>
-                    <p className="font-semibold text-[#2F3A34]">{e.title}</p>
-                  </div>
-                  {d.canManage && (
-                    <button type="button" onClick={() => setEditing(e)} className="min-h-[44px] rounded-lg border border-[#DDD6CB] bg-white px-3 text-sm">
-                      直す
-                    </button>
-                  )}
-                </div>
-                {c && (
-                  <div className="mt-2 rounded-lg bg-[#F7F5F1] px-3 py-2">
-                    <ContactLine c={c} compact />
-                  </div>
-                )}
-                {e.note && <p className="mt-2 whitespace-pre-wrap text-sm text-[#4F5A54]">{e.note}</p>}
-                <p className="mt-2 text-xs text-[#4F5A54]">
-                  {e.need === 0 ? "立ち会い：要らない" : `立ち会い ${e.need}人：${e.assigned.length ? e.assigned.map((a) => a.name).join("・") : "まだ決まっていません"}`}
-                </p>
-              </article>
-            );
-          })}
-        </section>
-      )}
-
-      {tab === "attend" && (
-        <section className="space-y-2">
-          <p className="text-sm text-[#4F5A54]">出られる日に「🙋 希望を出す」を押してください。担当が決めると、ホームの通知でお知らせします。</p>
-          {needing.length === 0 && <p className="rounded-xl border border-dashed border-[#DDD6CB] px-4 py-6 text-center text-sm text-[#5F6B64]">立ち会い・出勤が要る予定はいまありません。</p>}
-          {needing.map((e) => {
-            const wished = e.wishes.some((w) => w.userId === me);
-            const assignedIds = new Set(e.assigned.map((a) => a.userId));
-            const candidates: Person[] = [...e.wishes.map((w) => ({ userId: w.userId, name: w.name })), ...(d.staff ?? []).filter((s) => !e.wishes.some((w) => w.userId === s.userId))];
-            return (
-              <article key={e.id} className="rounded-xl border border-[#E3DED6] bg-white p-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs text-[#5F6B64]">{when(e)} ・ {kindLabel(e.kind)}</p>
-                    <p className="font-semibold text-[#2F3A34]">{e.title}</p>
-                    <p className="text-xs text-[#4F5A54]">
-                      要る人数 {e.need}人 ・ 希望 {e.wishes.length}人 ・ 決定 {e.assigned.length}人
-                    </p>
-                  </div>
-                  <button type="button" disabled={busy === e.id} onClick={() => post(e.id, { action: wished ? "unwish" : "wish", id: e.id })} className={`min-h-[44px] rounded-lg px-4 text-sm font-semibold ${wished ? "border border-[#DDD6CB] bg-white text-[#38443E]" : "bg-[#3F5442] text-white"}`}>
-                    {wished ? "希望を取り下げる" : "🙋 希望を出す"}
-                  </button>
-                </div>
-                {e.wishes.length > 0 && <p className="mt-2 text-xs text-[#4F5A54]">希望：{e.wishes.map((w) => w.name).join("・")}</p>}
-                {e.assigned.length > 0 && <p className="mt-1 text-sm text-[#2F3A34]">✅ 決まった人：{e.assigned.map((a) => a.name).join("・")}</p>}
-                {d.canManage && (
-                  <details className="mt-2 rounded-lg bg-[#F7F5F1] px-3 py-2">
-                    <summary className="min-h-[36px] cursor-pointer text-sm font-semibold text-[#3F5442]">担当：だれにするか決める</summary>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {candidates.map((p) => {
-                        const on = assignedIds.has(p.userId);
-                        const wish = e.wishes.some((w) => w.userId === p.userId);
-                        return (
-                          <button
-                            key={p.userId}
-                            type="button"
-                            disabled={busy === e.id}
-                            onClick={() => post(e.id, { action: "assign", id: e.id, userIds: on ? e.assigned.map((a) => a.userId).filter((x) => x !== p.userId) : [...e.assigned.map((a) => a.userId), p.userId] })}
-                            className={`min-h-[44px] rounded-full border px-3 text-sm ${on ? "border-[#3F5442] bg-[#3F5442] text-white" : wish ? "border-[#9DB59A] bg-white" : "border-[#DDD6CB] bg-white text-[#5F6B64]"}`}
-                          >
-                            {on ? "✓ " : wish ? "🙋 " : ""}
-                            {p.name}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <p className="mt-2 text-xs text-[#5F6B64]">押すと決定（もう一度押すと外す）。新しく決まった人に、ホームの通知が届きます。🙋＝希望を出した人</p>
-                  </details>
-                )}
-              </article>
-            );
-          })}
-        </section>
-      )}
-
-      {tab === "contacts" && (
-        <section className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <input className={`${input} max-w-xs`} placeholder="会社・名前・用件・院内の担当で探す" value={q} onChange={(e) => setQ(e.target.value)} />
-            {d.canEditBook && (
-              <Link href="/gifts" className="ml-auto inline-flex min-h-[44px] items-center rounded-lg border border-[#DDD6CB] bg-white px-3 text-sm">
-                📇 名簿を直す（担当）
-              </Link>
-            )}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setShowPast(false)} className={`${btn} ${!showPast ? "border-[#3F5442] font-semibold" : ""}`}>
+              これからの休診日
+            </button>
+            <button type="button" onClick={() => setShowPast(true)} className={`${btn} ${showPast ? "border-[#3F5442] font-semibold" : ""}`}>
+              すんだ休診日（{pastDays.length}）
+            </button>
           </div>
-          <p className="text-xs text-[#5F6B64]">連絡先と院内の担当は、スタッフ全員が見られます。住所・年賀状・お歳暮・メモは担当だけの名簿にあります。</p>
-          {contacts.length === 0 && <p className="rounded-xl border border-dashed border-[#DDD6CB] px-4 py-6 text-center text-sm text-[#5F6B64]">{d.contacts.length ? "見つかりません" : "名簿にまだ登録がありません。"}</p>}
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {contacts.map((c) => (
-              <li key={c.id} className="rounded-xl border border-[#E3DED6] bg-white p-3">
-                {c.category && <p className="mb-0.5 text-[11px] text-[#6B6480]">{c.category}</p>}
-                <ContactLine c={c} />
+          {list.length === 0 && (
+            <p className="rounded-xl border border-dashed border-[#DDD6CB] px-4 py-6 text-center text-sm text-[#5F6B64]">
+              {showPast ? "すんだ休診日はありません" : d.isCoordinator ? "これからの休診日はまだありません。「⚙️ 調整・管理」で Googleカレンダーから入れられます。" : "これからの休診日は、まだ入っていません。"}
+            </p>
+          )}
+          {list.map((x) => (
+            <DayCard key={`${x.id}-${focus === x.id ? "f" : ""}`} d={x} data={d} onSaved={onSaved} open={focus === x.id} />
+          ))}
+        </section>
+      )}
+
+      {tab === "records" && <Records data={d} onSaved={onSaved} />}
+      {tab === "handover" && <Handovers data={d} onSaved={onSaved} />}
+      {tab === "admin" && d.isCoordinator && <KyushinAdmin data={d} onSaved={onSaved} />}
+
+      <p className="text-xs text-[#5F6B64]">
+        いまの休診日アプリ（点検・修理・清掃・関係先への連絡）は、ポータルへ移し終わるまで{" "}
+        <a href="https://kyushin-dandori.vercel.app/" target="_blank" rel="noopener noreferrer" className="underline">
+          こちら
+        </a>
+        で続けて使えます。
+      </p>
+    </div>
+  );
+}
+
+function Records({ data, onSaved }: { data: KyData; onSaved: (p: { plan: KyushinPlan; todos: Todo[] }) => void }) {
+  const { plan, roster, me } = data;
+  const [msg, setMsg] = useState("");
+  const [thanks, setThanks] = useState<{ to: string; name: string } | null>(null);
+  const days = [...plan.days].filter((x) => Object.keys(x.records).length).reverse();
+  const like = async (dayId: string, userId: string) => {
+    const r = await kyPost({ action: "like", dayId, userId });
+    if (!r.ok) return setMsg(r.error);
+    onSaved({ plan: r.plan, todos: r.todos });
+  };
+  return (
+    <section className="space-y-3">
+      <p className="text-sm text-[#4F5A54]">出勤した人の目的とふりかえりです。👍 いいね・💐 ありがとう（紙飛行機で届きます）を送れます。記録はスタッフ全員が見られ、本人の「私のポートフォリオ」にも出ます。</p>
+      {msg && <p className="text-sm text-[#A9443C]">{msg}</p>}
+      {days.length === 0 && <p className="rounded-xl border border-dashed border-[#DDD6CB] px-4 py-6 text-center text-sm text-[#5F6B64]">まだ記録はありません。</p>}
+      {days.map((day) => (
+        <div key={day.id} className="space-y-2">
+          <p className="text-sm font-semibold text-[#2F3A34]">
+            {dayLabel(day.date)} {day.reason}
+          </p>
+          {Object.entries(day.records).map(([uid, r]) => (
+            <article key={uid} className="rounded-xl border border-[#E3DED6] bg-white p-3 text-sm">
+              <p className="font-semibold text-[#2F3A34]">
+                {nameOf(uid, roster)} <span className="font-normal text-[#5F6B64]">{r.from && `${r.from}〜${r.to}`}</span> {scoreOf(r.score)?.icon}
+              </p>
+              {r.purpose && <p className="text-xs text-[#5F6B64]">目的：{r.purpose}</p>}
+              <p className="mt-1 whitespace-pre-wrap text-[#4F5A54]">{r.review}</p>
+              {r.handover && <p className="mt-1 whitespace-pre-wrap text-xs text-[#5F6B64]">引継ぎ：{r.handover}</p>}
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {uid === me ? (
+                  <span className="text-xs text-[#5F6B64]">👍 {r.likes.length}{r.likes.length > 0 && `（${r.likes.map((x) => nameOf(x, roster)).join("・")}）`}</span>
+                ) : (
+                  <>
+                    <button type="button" onClick={() => like(day.id, uid)} className={`${btn} ${r.likes.includes(me) ? "border-[#3F5442] bg-[#EEF3EC] font-semibold" : ""}`}>
+                      👍 {r.likes.length}
+                    </button>
+                    {!uid.startsWith("n:") && (
+                      <button type="button" onClick={() => setThanks({ to: uid, name: nameOf(uid, roster) })} className={btn}>
+                        💐 ありがとう
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      ))}
+      {thanks && <Thanks to={thanks.to} name={thanks.name} onClose={() => setThanks(null)} />}
+    </section>
+  );
+}
+
+/** 💐 ありがとう＝紙飛行機で届く（紙飛行機の決まり：1日10通・140字） */
+function Thanks({ to, name, onClose }: { to: string; name: string; onClose: () => void }) {
+  const [text, setText] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    setBusy(true);
+    const r = await fetch("/api/paper-planes", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ to, text: `🗓️休診日の記録へ：${text}`.slice(0, 140) }) }).catch(() => null);
+    const j = (await r?.json().catch(() => null)) as { error?: string } | null;
+    setBusy(false);
+    if (!r?.ok) return setMsg(j?.error ?? "送れませんでした");
+    setMsg("✓ 紙飛行機で届けました");
+    setTimeout(onClose, 900);
+  };
+  return (
+    <div role="dialog" aria-modal="true" aria-label="ありがとう" className="fixed inset-0 z-[120] flex items-end justify-center bg-black/30 sm:items-center sm:p-4" onClick={onClose}>
+      <div className="w-full max-w-md space-y-2 rounded-t-2xl bg-[#FAF8F4] p-4 sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+        <h2 className="text-lg font-bold text-[#2F3A34]">💐 {name}さんへ ありがとう</h2>
+        <p className="text-xs text-[#5F6B64]">紙飛行機で届きます（見られるのは送った人と受け取った人だけ）。よかったところを具体的に書くと伝わります。</p>
+        <textarea className={`${input} min-h-[80px] py-2`} maxLength={120} placeholder="例：写真があってとても分かりやすいです！" value={text} onChange={(e) => setText(e.target.value)} />
+        <div className="flex items-center justify-end gap-2">
+          {msg && <span className={`mr-auto text-sm ${msg.startsWith("✓") ? "text-[#3F5442]" : "text-[#A9443C]"}`}>{msg}</span>}
+          <button type="button" onClick={onClose} className={btn}>
+            キャンセル
+          </button>
+          <button type="button" disabled={busy || !text.trim()} onClick={send} className="min-h-[44px] rounded-lg bg-[#3F5442] px-4 text-sm font-semibold text-white disabled:opacity-50">
+            ✈️ 届ける
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Handovers({ data, onSaved }: { data: KyData; onSaved: (p: { plan: KyushinPlan; todos: Todo[] }) => void }) {
+  const { plan, roster } = data;
+  const [msg, setMsg] = useState("");
+  const [pick, setPick] = useState<Record<string, string>>({});
+  const today = jstToday();
+  const upcoming = plan.days.filter((x) => x.date >= today);
+  const open = plan.handovers.filter((h) => h.status !== "done").sort((a, b) => b.date.localeCompare(a.date));
+  const done = plan.handovers.filter((h) => h.status === "done").sort((a, b) => b.date.localeCompare(a.date));
+  const set = async (id: string, status: string, toDayId = "") => {
+    const r = await kyPost({ action: "handover", id, status, toDayId });
+    if (!r.ok) return setMsg(r.error);
+    onSaved({ plan: r.plan, todos: r.todos });
+  };
+  return (
+    <section className="space-y-2">
+      <p className="text-sm text-[#4F5A54]">出勤の記録の「引継ぎ」と、立ち会いの「終わったあとのメモ」です。✓ 終わった か、📅 休診日に入れる で次につなげます（入れた日のカードに出ます）。</p>
+      {msg && <p className="text-sm text-[#A9443C]">{msg}</p>}
+      {open.length === 0 && <p className="rounded-xl border border-dashed border-[#DDD6CB] px-4 py-6 text-center text-sm text-[#5F6B64]">まだの引継ぎはありません。</p>}
+      {open.map((h) => {
+        const into = plan.days.find((x) => x.id === h.dayId);
+        return (
+          <article key={h.id} className="rounded-xl border border-[#E3DED6] bg-white p-3 text-sm">
+            <p className="text-xs text-[#5F6B64]">
+              {h.date && dayLabel(h.date)}・{h.fromId ? nameOf(h.fromId, roster) : ""}
+              {into && <span className="ml-1 rounded-full bg-[#E8EEF6] px-2 py-0.5 text-[#2F4A6B]">📅 {dayLabel(into.date)}に入れました</span>}
+            </p>
+            <p className="mt-1 whitespace-pre-wrap text-[#2F3A34]">{h.text}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <button type="button" onClick={() => set(h.id, "done")} className={btn}>
+                ✓ 終わった
+              </button>
+              <select className={`${inputInline}`} value={pick[h.id] ?? h.dayId} onChange={(e) => setPick((x) => ({ ...x, [h.id]: e.target.value }))} aria-label="入れる休診日">
+                <option value="">休診日を選ぶ</option>
+                {upcoming.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {dayLabel(x.date)}（{stageOf(x) === "decided" ? "確定ずみ" : "受付中"}）
+                  </option>
+                ))}
+              </select>
+              <button type="button" disabled={!pick[h.id]} onClick={() => set(h.id, "scheduled", pick[h.id])} className={btn}>
+                📅 休診日に入れる
+              </button>
+            </div>
+          </article>
+        );
+      })}
+      {done.length > 0 && (
+        <details>
+          <summary className="min-h-[40px] cursor-pointer text-sm text-[#5F6B64]">▼ 終わったもの（{done.length}）</summary>
+          <ul className="space-y-1">
+            {done.map((h) => (
+              <li key={h.id} className="flex items-start gap-2 rounded-lg bg-[#F7F5F1] px-3 py-2 text-xs text-[#5F6B64]">
+                <span className="flex-1 whitespace-pre-wrap">
+                  {h.date && `${dayLabel(h.date)} `}
+                  {h.text}
+                </span>
+                <button type="button" onClick={() => set(h.id, "open")} className="underline">
+                  もどす
+                </button>
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       )}
-
-      {editing && <EventForm init={editing} contacts={d.contacts} onClose={() => setEditing(null)} onSaved={(j) => setD((x) => (x ? { ...x, ...j, me: x.me, staff: x.staff, canEditBook: x.canEditBook } : x))} />}
-    </div>
+      <p className="text-xs text-[#5F6B64]">
+        点検・修理・清掃の引継ぎは、いまの休診日アプリにあります（第2段で移します）。
+      </p>
+    </section>
   );
 }
