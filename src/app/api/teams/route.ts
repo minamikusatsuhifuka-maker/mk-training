@@ -13,8 +13,11 @@ import { isActiveAccountId, loadDelegatedItems } from "@/lib/admin-delegation-se
 import { serverFeatureEnabled } from "@/lib/staff-growth-server";
 import { isTestSeedUser } from "@/lib/test-seed";
 import { loadPortalRoster } from "@/lib/portal-roster-server";
+import { createSupabaseAdminClient } from "@/lib/supabase-admin";
+import { EVENT_PHOTOS_BUCKET } from "@/lib/events-server";
+import { signBucketPaths } from "@/lib/storage-signed";
 import { legacyPersonMap, readLegacyAll } from "@/lib/legacy-import";
-import { isLeader, isMember, newTId, normalizeTeam, normalizeTeamPlan, teamsFromOld, TEAMS_FEATURE, TEAMS_ITEM_KEY, TEAMS_KEY, type TeamPlan, type TStatus } from "@/lib/teams";
+import { guideFromOld, historyFromOld, isLeader, isMember, newTId, normalizeTeam, normalizeTeamPlan, TEAM_HISTORY_KEY, teamsFromOld, verifyTeams, TEAMS_FEATURE, TEAMS_ITEM_KEY, TEAMS_KEY, type TeamPlan, type TStatus } from "@/lib/teams";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,6 +40,12 @@ export async function GET() {
   const manage = await canManage(g.user);
   if (!manage && !isTestSeedUser(g.user) && !serverFeatureEnabled(TEAMS_FEATURE)) return bad("Not Found", 404);
   const [plan, roster] = await Promise.all([loadPlan(), loadPortalRoster(g.user)]);
+  // 資料のファイルは、見るときだけの署名つきURL（1時間）
+  const paths = plan.teams.flatMap((t) => t.files.filter((f) => f.path && !f.archived).map((f) => f.path));
+  if (paths.length) {
+    const { urls } = await signBucketPaths(createSupabaseAdminClient(), EVENT_PHOTOS_BUCKET, paths).catch(() => ({ urls: new Map<string, string>() }));
+    for (const t of plan.teams) for (const f of t.files) if (f.path) f.url = urls.get(f.path) ?? "";
+  }
   return NextResponse.json({ plan: manage ? plan : { ...plan, importLog: [], teams: plan.teams.filter((t) => !t.archived || isMember(t, g.user.id)) }, roster: roster.map((p) => ({ id: p.id, name: p.name, away: p.away ? "お休み中" : "" })), me: g.user.id, canManage: manage }, { headers: NO_STORE });
 }
 
@@ -71,7 +80,8 @@ export async function POST(req: Request) {
     const mapping = (b.mapping ?? {}) as Record<string, string>;
     const conv = teamsFromOld(all, (id) => pm.personOf(id, mapping));
     const preview = {
-      teams: conv.map((t) => ({ legacyId: t.legacyId, name: t.name, kind: t.kind, members: t.members.length, initiatives: t.initiatives.length, tasks: t.tasks.length, steps: t.tasks.reduce((n, x) => n + x.steps.length, 0), messages: t.messages.length, archived: t.archived, exists: plan.teams.some((x) => x.legacyId === t.legacyId) })),
+      teams: conv.map((t) => ({ legacyId: t.legacyId, name: t.name, kind: t.kind, members: t.members.length, initiatives: t.initiatives.length, tasks: t.tasks.length, steps: t.tasks.reduce((n, x) => n + x.steps.length, 0), messages: t.messages.length, links: t.links.length, files: t.files.length, schedules: t.schedules.length, archived: t.archived, exists: plan.teams.some((x) => x.legacyId === t.legacyId) })),
+      history: Array.isArray(all.team_board_events) ? all.team_board_events.length : 0,
       unknown: [...pm.unknown].map(([oldId, name]) => ({ oldId, name })),
     };
     if (action === "importPreview") return NextResponse.json({ ok: true, preview }, { headers: NO_STORE });
@@ -81,11 +91,49 @@ export async function POST(req: Request) {
       plan.teams.push({ ...t, updatedAt: now });
       added++;
     }
+    if (!plan.guide.usage && !plan.guide.cautions) plan.guide = guideFromOld(all);
     plan.importLog = [{ at: now, by: myName, summary: `旧アプリからチーム ${added}件を取り込み（全 ${conv.length}件）` }, ...plan.importLog].slice(0, 50);
     preview.teams = preview.teams.map((x) => ({ ...x, exists: true }));
     return save({ preview });
   }
 
+  if (action === "verify" || action === "importHistory") {
+    if (!manage) return bad("この操作は担当だけができます", 403);
+    let all;
+    try {
+      all = readLegacyAll(b.data, action === "verify" ? ["team_boards"] : ["team_board_events"]);
+    } catch (e) {
+      return bad(e instanceof Error ? e.message : "読めませんでした");
+    }
+    if (action === "verify") return NextResponse.json({ ok: true, verify: verifyTeams(all, plan) }, { headers: NO_STORE });
+    const pm = legacyPersonMap(all, roster);
+    const rowsH = historyFromOld(all, (id) => pm.personOf(id, (b.mapping ?? {}) as Record<string, string>));
+    const cur = (await serverGetContentRow(TEAM_HISTORY_KEY).catch(() => null))?.data as { rows?: unknown[] } | null;
+    if (cur?.rows?.length) return NextResponse.json({ ok: true, history: cur.rows.length, already: true }, { headers: NO_STORE }); // 2回目は重ねない
+    if (!(await serverPutContentRow(TEAM_HISTORY_KEY, "admin", { rows: rowsH, importedAt: now, by: myName }, g.user.email || me))) return bad("保存できませんでした", 500);
+    plan.importLog = [{ at: now, by: myName, summary: `旧アプリの変更の記録 ${rowsH.length}件を残しました` }, ...plan.importLog].slice(0, 50);
+    return save({ history: rowsH.length });
+  }
+  if (action === "history") {
+    const team = plan.teams.find((t) => t.id === b.teamId);
+    if (!team || !(manage || isMember(team, me))) return bad("見つかりません", 404);
+    const cur = (await serverGetContentRow(TEAM_HISTORY_KEY).catch(() => null))?.data as { rows?: string[][] } | null;
+    const rowsH = (cur?.rows ?? []).filter((r) => r[1] === team.legacyId).slice(0, 300);
+    return NextResponse.json({ ok: true, rows: rowsH }, { headers: NO_STORE });
+  }
+  if (action === "linkSave") {
+    const team = plan.teams.find((t) => t.id === b.teamId);
+    if (!team || !(manage || isMember(team, me))) return bad("このチームのメンバーだけができます", 403);
+    const raw = (b.link ?? {}) as Record<string, unknown>;
+    const url = String(raw.url ?? "").trim();
+    if (!/^https?:\/\//.test(url)) return bad("https:// から始まるURLを入れてください");
+    const cur = team.links.find((l) => l.id === raw.id);
+    const kind = (["link", "sheet", "form"].includes(String(raw.kind)) ? raw.kind : "link") as "link";
+    const l = { id: cur?.id ?? newTId("ln"), kind, title: String(raw.title ?? "").slice(0, 200) || url, url: url.slice(0, 2000), description: String(raw.description ?? "").slice(0, 2000), initiativeId: cur?.initiativeId ?? "", taskId: cur?.taskId ?? "", pinned: raw.pinned === true, archived: raw.archived === true, by: cur?.by ?? me, at: cur?.at ?? now, legacyId: cur?.legacyId ?? "" };
+    team.links = cur ? team.links.map((x) => (x.id === cur.id ? l : x)) : [...team.links, l];
+    team.updatedAt = now;
+    return save();
+  }
   const team = plan.teams.find((t) => t.id === b.teamId);
   if (action === "teamSave") {
     if (team && !(manage || isLeader(team, me))) return bad("チームの設定はリーダーと担当だけが直せます", 403);
@@ -130,7 +178,7 @@ export async function POST(req: Request) {
     if (!title) return bad("取り組みの名前を入れてください");
     const status = (STATUS.has(String(raw.status)) ? raw.status : cur?.status ?? "next") as TStatus;
     const owner = typeof raw.owner === "string" && known(raw.owner) ? raw.owner : cur?.owner ?? "";
-    const it = { id: cur?.id ?? newTId("in"), title, description: String(raw.description ?? "").slice(0, 2000), status, owner, assignees: cur?.assignees ?? [], startsOn: String(raw.startsOn ?? "").slice(0, 10), endsOn: String(raw.endsOn ?? "").slice(0, 10), progress: cur?.progress ?? 0, archived: raw.archived === true, completedAt: status === "done" ? cur?.completedAt || now : "", legacyId: cur?.legacyId ?? "" };
+    const it = { id: cur?.id ?? newTId("in"), title, description: String(raw.description ?? "").slice(0, 2000), status, owner, assignees: cur?.assignees ?? [], startsOn: String(raw.startsOn ?? "").slice(0, 10), endsOn: String(raw.endsOn ?? "").slice(0, 10), progress: cur?.progress ?? 0, archived: raw.archived === true, completedAt: status === "done" ? cur?.completedAt || now : "", likes: cur?.likes ?? [], legacyId: cur?.legacyId ?? "" };
     team.initiatives = cur ? team.initiatives.map((i) => (i.id === cur.id ? it : i)) : [...team.initiatives, it];
     return save();
   }
@@ -144,7 +192,7 @@ export async function POST(req: Request) {
     if (!known(raw.assignee ?? "")) return bad("名簿にいない人です");
     const status = (STATUS.has(String(raw.status)) ? raw.status : cur?.status ?? "next") as TStatus;
     const steps = Array.isArray(raw.steps) ? (raw.steps as Record<string, unknown>[]).map((p) => ({ id: String(p.id || newTId("sp")), title: String(p.title ?? "").slice(0, 200), done: p.done === true, doneAt: String(p.doneAt ?? ""), doneBy: String(p.doneBy ?? "") })).filter((p) => p.title) : cur?.steps ?? [];
-    const t = { id: cur?.id ?? newTId("tk"), initiativeId: team.initiatives.some((i) => i.id === raw.initiativeId) ? String(raw.initiativeId) : "", title, status, assignee: String(raw.assignee ?? ""), supporters: (Array.isArray(raw.supporters) ? raw.supporters : cur?.supporters ?? []).map(String).filter((x) => known(x)), due: String(raw.due ?? "").slice(0, 10), progress: cur?.progress ?? 0, steps, archived: raw.archived === true, completedAt: status === "done" ? cur?.completedAt || now : "", legacyId: cur?.legacyId ?? "" };
+    const t = { id: cur?.id ?? newTId("tk"), initiativeId: team.initiatives.some((i) => i.id === raw.initiativeId) ? String(raw.initiativeId) : "", title, status, assignee: String(raw.assignee ?? ""), supporters: (Array.isArray(raw.supporters) ? raw.supporters : cur?.supporters ?? []).map(String).filter((x) => known(x)), due: String(raw.due ?? "").slice(0, 10), progress: cur?.progress ?? 0, steps, archived: raw.archived === true, completedAt: status === "done" ? cur?.completedAt || now : "", likes: cur?.likes ?? [], legacyId: cur?.legacyId ?? "" };
     team.tasks = cur ? team.tasks.map((x) => (x.id === cur.id ? t : x)) : [...team.tasks, t];
     return save();
   }

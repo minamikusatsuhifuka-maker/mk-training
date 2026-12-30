@@ -143,6 +143,7 @@ const SERVER_ONLY_KEYS = new Set<string>([
   "gift_book",
   // 第153便: 休診日の段取り（読み書きは /api/kyushin だけ）
   "kyushin_plan",
+  "team_history", // 第170便: 👥 チームの変更の記録（旧アプリ team_board_events）
   "team_plan", // 第169便: 👥 チーム（読み書きは /api/teams だけ）
   "locker_plan", // 第169便: 🔐 ロッカー・下駄箱（読み書きは /api/locker だけ）
   "yakuwari_plan", // 第167便: 🎭 役割（読み書きは /api/yakuwari だけ）

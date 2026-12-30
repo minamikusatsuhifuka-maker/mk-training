@@ -5,7 +5,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { FeatureUnavailable } from "@/components/FeatureGate";
-import { isLeader, isMember, ROLE_LABEL, STATUS_LABEL, STATUSES, taskProgress, type TeamPlan, type TRole, type TStatus, type TTask, type TTeam } from "@/lib/teams";
+import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
+import { isLeader, isMember, LINK_KIND_LABEL, ROLE_LABEL, STAGE_LABEL, STATUS_LABEL, STATUSES, taskProgress, type TeamPlan, type TRole, type TStatus, type TTask, type TTeam } from "@/lib/teams";
 import { btn, btnMain, chip, input, inputInline } from "@/components/kyushin/kyushin-client";
 
 type Person = { id: string; name: string; away: string };
@@ -106,9 +107,17 @@ export function TeamsBoard({ admin = false }: { admin?: boolean }) {
               </section>
             ) : null,
           )}
+          {(d.plan.guide.usage || d.plan.guide.cautions) && (
+            <details className="rounded-xl border border-[#E3DED6] bg-white p-3 text-sm">
+              <summary className="cursor-pointer font-semibold">📖 チームの使い方・気をつけること</summary>
+              {d.plan.guide.usage && <p className="mt-2 whitespace-pre-wrap text-xs text-[#5F6B64]">{d.plan.guide.usage}</p>}
+              {d.plan.guide.cautions && <p className="mt-2 whitespace-pre-wrap text-xs text-[#A9443C]">{d.plan.guide.cautions}</p>}
+            </details>
+          )}
           {list.length === 0 && <p className="rounded-xl border border-dashed border-[#DDD6CB] px-4 py-6 text-center text-sm text-[#5F6B64]">チームはまだありません</p>}
           {admin && <TeamForm run={run} onDone={(id) => setOpen(id)} />}
           {admin && <TeamsImport run={run} roster={d.roster} />}
+          {admin && <TeamFilesImport plan={d.plan} reload={async () => { const r = await fetch("/api/teams", { cache: "no-store", credentials: "same-origin" }).then((x) => x.json()).catch(() => null); if (r?.plan) setD((x) => (x ? { ...x, plan: r.plan } : x)); }} />}
           {admin && d.plan.importLog.length > 0 && (
             <details className="text-xs text-[#5F6B64]">
               <summary className="cursor-pointer">取り込みの記録</summary>
@@ -126,7 +135,7 @@ export function TeamsBoard({ admin = false }: { admin?: boolean }) {
 }
 
 function TeamView({ t, d, run, nameOf }: { t: TTeam; d: Data; run: Run; nameOf: (id: string) => string }) {
-  const [tab, setTab] = useState<"work" | "voice" | "members">("work");
+  const [tab, setTab] = useState<"work" | "voice" | "docs" | "plan" | "members" | "log">("work");
   const lead = d.canManage || isLeader(t, d.me);
   const member = lead || isMember(t, d.me);
   return (
@@ -147,7 +156,10 @@ function TeamView({ t, d, run, nameOf }: { t: TTeam; d: Data; run: Run; nameOf: 
           [
             ["work", "📋 取り組み・タスク"],
             ["voice", `💬 チームの声（${t.messages.filter((m) => !m.archived).length}）`],
+            ["docs", `📎 資料・リンク（${t.files.filter((f) => !f.archived).length + t.links.filter((l) => !l.archived).length}）`],
+            ["plan", `🗓 予定（${t.schedules.filter((c) => !c.archived).length}）`],
             ["members", "👤 メンバー・設定"],
+            ...(member ? ([["log", "🕘 これまでの記録"]] as const) : []),
           ] as const
         ).map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} className={chip(tab === k)} onClick={() => setTab(k)}>
@@ -158,6 +170,9 @@ function TeamView({ t, d, run, nameOf }: { t: TTeam; d: Data; run: Run; nameOf: 
       {!member && <p className="text-xs text-[#8A938D]">見るだけ（このチームのメンバーになると、タスクや声を書けます）</p>}
       {tab === "work" && <WorkTab t={t} d={d} run={run} nameOf={nameOf} member={member} lead={lead} />}
       {tab === "voice" && <VoiceTab t={t} d={d} run={run} nameOf={nameOf} member={member} lead={lead} />}
+      {tab === "docs" && <DocsTab t={t} run={run} nameOf={nameOf} member={member} />}
+      {tab === "plan" && <PlanTab t={t} nameOf={nameOf} />}
+      {tab === "log" && <LogTab t={t} run={run} nameOf={nameOf} />}
       {tab === "members" && <MembersTab t={t} d={d} run={run} nameOf={nameOf} lead={lead} />}
     </div>
   );
@@ -551,12 +566,16 @@ function TeamForm({ t, run, onDone }: { t?: TTeam; run: Run; onDone?: (id: strin
   );
 }
 
-type Preview = { teams: { legacyId: string; name: string; kind: string; members: number; initiatives: number; tasks: number; steps: number; messages: number; archived: boolean; exists: boolean }[]; unknown: { oldId: string; name: string }[] };
+type Preview = { teams: { legacyId: string; name: string; kind: string; members: number; initiatives: number; tasks: number; steps: number; messages: number; links: number; files: number; schedules: number; archived: boolean; exists: boolean }[]; unknown: { oldId: string; name: string }[] };
+type Verify = { name: string; found: boolean; items: { label: string; old: number; now: number; ok: boolean }[] }[];
 function TeamsImport({ run, roster }: { run: Run; roster: Person[] }) {
   const [data, setData] = useState<unknown>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [mapping, setMapping] = useState<Record<string, string>>({});
   const [err, setErr] = useState("");
+  const [events, setEvents] = useState<unknown>(null);
+  const [verify, setVerify] = useState<Verify | null>(null);
+  const [hist, setHist] = useState("");
   const pick = (f?: File) => {
     setErr("");
     if (!f) return;
@@ -565,7 +584,9 @@ function TeamsImport({ run, roster }: { run: Run; roster: Person[] }) {
       try {
         const j = JSON.parse(String(fr.result).replace(/^\uFEFF/, ""));
         const all = (j.all_data ?? (Array.isArray(j) ? j[0]?.all_data : null) ?? j) as Record<string, unknown>;
-        const slim = { all_data: Object.fromEntries(Object.entries(all).filter(([k]) => k === "staff" || k === "team_boards" || k.startsWith("team_board_"))) };
+        // 送るのはチームの表と名簿だけ（変更の記録は大きいので別に送る）
+        const slim = { all_data: Object.fromEntries(Object.entries(all).filter(([k]) => k !== "team_board_events" && (k === "staff" || k === "team_boards" || k.startsWith("team_board_") || k.startsWith("board_")))) };
+        setEvents({ all_data: { staff: all.staff, team_board_events: all.team_board_events } });
         setData(slim);
         const r = await run({ action: "importPreview", data: slim, mapping });
         if (r?.preview) setPreview(r.preview as Preview);
@@ -589,7 +610,7 @@ function TeamsImport({ run, roster }: { run: Run; roster: Person[] }) {
           <div className="space-y-1 text-xs">
             {preview.teams.map((t) => (
               <p key={t.legacyId}>
-                {t.name}（{t.kind === "project" ? "プロジェクト" : "常設"}{t.archived ? "・しまったチーム" : ""}）メンバー {t.members}・取り組み {t.initiatives}・タスク {t.tasks}（手順 {t.steps}）・声 {t.messages} — {t.exists ? "取り込みずみ" : "✓ 取り込む"}
+                {t.name}（{t.kind === "project" ? "プロジェクト" : "常設"}{t.archived ? "・しまったチーム" : ""}）メンバー {t.members}・取り組み {t.initiatives}・タスク {t.tasks}（手順 {t.steps}）・声 {t.messages}・リンク {t.links}・資料 {t.files}・予定 {t.schedules} — {t.exists ? "取り込みずみ" : "✓ 取り込む"}
               </p>
             ))}
             {preview.unknown.length > 0 && (
@@ -615,8 +636,235 @@ function TeamsImport({ run, roster }: { run: Run; roster: Person[] }) {
                 この内容で取り込む
               </button>
             </div>
+            <div className="flex flex-wrap gap-2 border-t border-[#EFEBE4] pt-2">
+              <button type="button" className={btn} onClick={async () => { const r = await run({ action: "verify", data }); if (r?.verify) setVerify(r.verify as Verify); }}>
+                🔎 旧アプリと照合
+              </button>
+              <button type="button" className={btn} onClick={async () => { const r = await run({ action: "importHistory", data: events, mapping }); if (r) setHist(r.already ? `変更の記録は取り込みずみです（${r.history}件）` : `変更の記録 ${r.history}件を残しました`); }}>
+                🕘 変更の記録を残す
+              </button>
+            </div>
+            {hist && <p className="text-[#2F5A3A]">✅ {hist}</p>}
+            {verify && (
+              <div className="space-y-1 rounded-lg border border-[#E3DED6] p-2">
+                <p className="font-semibold">照合の結果：{verify.every((v) => v.found && v.items.every((i) => i.ok)) ? "すべて✓" : "✗ があります"}</p>
+                {verify.map((v, i) => (
+                  <p key={i} className={v.found && v.items.every((x) => x.ok) ? "" : "text-[#A9443C]"}>
+                    {v.found ? "" : "✗ 未取り込み "}
+                    {v.name}：{v.items.map((x) => `${x.label} ${x.ok ? "✓" : `✗(${x.now}/${x.old})`}`).join("・")}
+                  </p>
+                ))}
+              </div>
+            )}
           </div>
         )}
+      </div>
+    </details>
+  );
+}
+
+function DocsTab({ t, run, nameOf, member }: { t: TTeam; run: Run; nameOf: (id: string) => string; member: boolean }) {
+  const [x, setX] = useState<{ kind: "link" | "sheet" | "form"; title: string; url: string } | null>(null);
+  const files = t.files.filter((f) => !f.archived);
+  const links = t.links.filter((l) => !l.archived).sort((a, b) => Number(b.pinned) - Number(a.pinned));
+  return (
+    <div className="space-y-3 text-sm">
+      <section className="space-y-1 rounded-xl border border-[#E3DED6] bg-white p-3">
+        <p className="font-semibold">📎 資料</p>
+        {files.length === 0 && <p className="text-xs text-[#8A938D]">まだありません</p>}
+        {files.map((f) => (
+          <div key={f.id} className="flex flex-wrap items-center gap-2">
+            {f.url ? (
+              <a href={f.url} target="_blank" rel="noopener noreferrer" className="min-h-[44px] flex-1 content-center text-[#2F5A3A] underline">
+                {f.title || f.fileName}
+              </a>
+            ) : (
+              <span className="flex-1 text-[#8A938D]">{f.title || f.fileName}（ファイルの取り込みまち）</span>
+            )}
+            <span className="text-xs text-[#8A938D]">
+              {Math.max(1, Math.round(f.size / 1024))}KB・{nameOf(f.by)}
+            </span>
+          </div>
+        ))}
+      </section>
+      <section className="space-y-1 rounded-xl border border-[#E3DED6] bg-white p-3">
+        <div className="flex items-center gap-2">
+          <p className="flex-1 font-semibold">🔗 リンク</p>
+          {member && (
+            <button type="button" className={btn} onClick={() => setX({ kind: "link", title: "", url: "" })}>
+              ＋ リンク
+            </button>
+          )}
+        </div>
+        {x && (
+          <div className="flex flex-wrap gap-2">
+            <select className={inputInline} value={x.kind} onChange={(e) => setX({ ...x, kind: e.target.value as "link" })} aria-label="種類">
+              {(["link", "sheet", "form"] as const).map((k) => (
+                <option key={k} value={k}>
+                  {LINK_KIND_LABEL[k]}
+                </option>
+              ))}
+            </select>
+            <input className={`${inputInline} min-w-0 flex-1`} value={x.title} onChange={(e) => setX({ ...x, title: e.target.value })} placeholder="名前" aria-label="名前" />
+            <input className={`${inputInline} min-w-0 flex-[2]`} value={x.url} onChange={(e) => setX({ ...x, url: e.target.value })} placeholder="https://" aria-label="URL" />
+            <button type="button" className={btn} onClick={() => setX(null)}>
+              キャンセル
+            </button>
+            <button type="button" className={btnMain} onClick={async () => { if (await run({ action: "linkSave", teamId: t.id, link: x }, "保存しました")) setX(null); }}>
+              保存
+            </button>
+          </div>
+        )}
+        {links.length === 0 && <p className="text-xs text-[#8A938D]">まだありません</p>}
+        {links.map((l) => (
+          <div key={l.id} className="flex flex-wrap items-center gap-2">
+            <span className="text-xs">{LINK_KIND_LABEL[l.kind]}</span>
+            <a href={l.url} target="_blank" rel="noopener noreferrer" className="min-h-[44px] flex-1 content-center text-[#2F5A3A] underline">
+              {l.pinned ? "📌 " : ""}
+              {l.title}
+            </a>
+            {member && (
+              <button type="button" className={btn} onClick={() => run({ action: "linkSave", teamId: t.id, link: { ...l, archived: true } }, "しまいました（記録は残ります）")}>
+                しまう
+              </button>
+            )}
+          </div>
+        ))}
+      </section>
+    </div>
+  );
+}
+
+function PlanTab({ t, nameOf }: { t: TTeam; nameOf: (id: string) => string }) {
+  const list = t.schedules.filter((c) => !c.archived);
+  const when = (c: TTeam["schedules"][number]) => [c.eventOn && `${c.eventOn}${c.eventUntil ? `〜${c.eventUntil}` : ""}`, c.eventDates.length ? c.eventDates.join("・") : "", c.allYear ? "通年" : "", c.monthlyDuty ? "毎月" : "", c.planFrom || c.planTo ? `準備 ${c.planFrom}〜${c.planTo}` : ""].filter(Boolean).join("／");
+  return (
+    <div className="space-y-2 text-sm">
+      {list.length === 0 && <p className="text-[#8A938D]">予定はまだありません</p>}
+      {list.map((c) => (
+        <section key={c.id} className="rounded-xl border border-[#E3DED6] bg-white p-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="flex-1 font-semibold">{c.title}</p>
+            {c.label && <span className="rounded-full bg-[#F4F2EE] px-2 py-0.5 text-xs">{c.label}</span>}
+            <span className="rounded-full bg-[#EEF3EC] px-2 py-0.5 text-xs">{STAGE_LABEL[c.stage] ?? c.stage}</span>
+          </div>
+          <p className="text-xs text-[#5F6B64]">{when(c)}</p>
+          {(c.owner || c.members.length > 0) && (
+            <p className="text-xs text-[#5F6B64]">
+              {c.owner ? `まとめ役 ${nameOf(c.owner)}　` : ""}
+              {c.members.map(nameOf).join("・")}
+            </p>
+          )}
+          {c.nextAction && (
+            <p className="text-xs">
+              次にやること：{c.nextAction}
+              {c.nextActionDue ? `（${c.nextActionDue}まで）` : ""}
+            </p>
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function LogTab({ t, run, nameOf }: { t: TTeam; run: Run; nameOf: (id: string) => string }) {
+  const [rows, setRows] = useState<string[][] | null>(null);
+  useEffect(() => {
+    run({ action: "history", teamId: t.id }).then((r) => setRows((r?.rows as string[][]) ?? []));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t.id]);
+  const TYPE: Record<string, string> = { team: "チーム", initiative: "取り組み", task: "タスク", message: "声", member: "メンバー", link: "リンク", attachment: "資料", schedule: "予定" };
+  const ACT: Record<string, string> = { create: "追加", update: "変更", delete: "削除", archive: "しまう", restore: "もどす" };
+  if (!rows) return <p className="text-sm text-[#8A938D]">読み込み中…</p>;
+  return (
+    <div className="space-y-1 rounded-xl border border-[#E3DED6] bg-white p-3 text-xs">
+      <p className="text-[#8A938D]">旧アプリでの変更の記録（新しい順・最大300件）</p>
+      {rows.length === 0 && <p className="text-[#8A938D]">記録はありません</p>}
+      {rows.map((r, i) => (
+        <p key={i}>
+          {r[0].slice(0, 16).replace("T", " ")}　{nameOf(r[2]) || "—"}　{TYPE[r[3]] ?? r[3]}を{ACT[r[4]] ?? r[4]}　{r[5]}
+          {r[6] || r[7] ? `：${r[6] ? `${r[6].slice(0, 40)} → ` : ""}${r[7].slice(0, 60)}` : ""}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+type BackupFile = { id: string; file_name: string; content_type: string; size: number; sha256: string; base64: string };
+async function sha256Hex(buf: ArrayBuffer) {
+  const h = await crypto.subtle.digest("SHA-256", buf);
+  return Array.from(new Uint8Array(h)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function TeamFilesImport({ plan, reload }: { plan: TeamPlan; reload: () => Promise<void> }) {
+  const [log, setLog] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const all = plan.teams.flatMap((t) => t.files.map((f) => ({ t, f })));
+  const done = all.filter((x) => x.f.path).length;
+  const pick = (file?: File) => {
+    if (!file) return;
+    const fr = new FileReader();
+    fr.onload = async () => {
+      setBusy(true);
+      const out: string[] = [];
+      try {
+        const j = JSON.parse(String(fr.result).replace(/^\uFEFF/, "")) as { files?: BackupFile[] };
+        for (const b of j.files ?? []) {
+          const hit = all.find((x) => x.f.legacyId === b.id);
+          if (!hit) {
+            out.push(`✗ ${b.file_name}：ポータルに資料の記録がありません（先にチームを取り込んでください）`);
+            continue;
+          }
+          if (hit.f.path) {
+            out.push(`✓ ${b.file_name}：取り込みずみ`);
+            continue;
+          }
+          const bin = Uint8Array.from(atob(b.base64), (c) => c.charCodeAt(0));
+          const sha = await sha256Hex(bin.buffer);
+          if (bin.length !== b.size || sha !== b.sha256) {
+            out.push(`✗ ${b.file_name}：控えの中身が壊れています`);
+            continue;
+          }
+          const slot = await fetch("/api/teams/files", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ teamId: hit.t.id, fileId: hit.f.id, size: bin.length }) }).then((r) => r.json()).catch(() => null);
+          if (!slot?.token) {
+            out.push(`✗ ${b.file_name}：${slot?.error ?? "送り先を用意できませんでした"}`);
+            continue;
+          }
+          const { error } = await getSupabaseBrowserClient().storage.from(slot.bucket).uploadToSignedUrl(slot.path, slot.token, new Blob([bin], { type: slot.mime }), { contentType: slot.mime });
+          if (error) {
+            out.push(`✗ ${b.file_name}：送れませんでした（${error.message}）`);
+            continue;
+          }
+          const v = await fetch("/api/teams/files", { method: "PUT", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ teamId: hit.t.id, fileId: hit.f.id, path: slot.path, sha256: sha }) }).then((r) => r.json()).catch(() => null);
+          out.push(v?.ok ? `✅ ${b.file_name}（${hit.t.name}）中身が一致しました` : `✗ ${b.file_name}：${v?.error ?? "確かめられませんでした"}`);
+          setLog([...out]);
+        }
+      } catch {
+        out.push("✗ ファイルを読めませんでした（院内アプリ_資料_….json を選んでください）");
+      }
+      setLog(out);
+      await reload();
+      setBusy(false);
+    };
+    fr.readAsText(file);
+  };
+  if (all.length === 0) return null;
+  return (
+    <details className="rounded-xl border border-[#E3DED6] bg-white p-3">
+      <summary className="cursor-pointer text-sm font-semibold">
+        📎 旧アプリの資料のファイルを取り込む（{done}/{all.length}）
+      </summary>
+      <div className="mt-2 space-y-2 text-sm">
+        <p className="text-xs text-[#5F6B64]">旧アプリから保存した資料の控え（院内アプリ_資料_….json）を選びます。1つずつ、大きさとSHA-256が控えと同じか確かめてから結びつけます。取り込みずみのものは重ねません。</p>
+        <label className={`${btn} inline-flex cursor-pointer items-center ${busy ? "pointer-events-none opacity-50" : ""}`}>
+          📂 ファイルを選ぶ
+          <input type="file" accept=".json,application/json" className="hidden" onChange={(x) => pick(x.target.files?.[0])} />
+        </label>
+        {busy && <p className="text-xs">取り込み中…</p>}
+        {log.map((l, i) => (
+          <p key={i} className={`text-xs ${l.startsWith("✗") ? "text-[#A9443C]" : ""}`}>
+            {l}
+          </p>
+        ))}
       </div>
     </details>
   );
