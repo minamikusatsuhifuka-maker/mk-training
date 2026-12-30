@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { FeatureUnavailable } from "@/components/FeatureGate";
-import { dayLabel, daysUntil, deadlineOf, finalOf, headcount, jstToday, membersOf, nameOf, stageOf, STAGE_LABEL, type KyushinPlan, type Todo } from "@/lib/kyushin";
+import { dayLabel, daysUntil, deadlineOf, finalOf, headcount, jstToday, membersOf, nameOf, stageOf, STAGE_LABEL, unknownPeople, type KyushinPlan, type Todo } from "@/lib/kyushin";
 import { DayCard } from "./DayCard";
 import { DaysEditor, GoogleCandidates, ImportBox, Settings, type Run } from "./KyushinAdmin";
 import { kyPost, type KyData } from "./kyushin-client";
@@ -72,6 +72,8 @@ export function KyushinManage() {
         </Link>
       </div>
       {msg && <p className={`rounded-lg px-3 py-2 text-sm ${msg.startsWith("✓") ? "bg-[#EEF3EC] text-[#3F5442]" : "bg-[#FBEDEC] text-[#A9443C]"}`}>{msg}</p>}
+
+      <UnknownPeople data={d} run={run} />
 
       {/* 一画面で：休診日ごとの状況 */}
       <section className="rounded-xl border border-[#E3DED6] bg-white">
@@ -188,4 +190,50 @@ export function KyushinManage() {
 
 function FragmentRow({ children }: { children: ReactNode }) {
   return <>{children}</>;
+}
+
+// 第165便: 取り込みで名前が合わなかった人（名簿外xxxx）を、名簿の本人に付け替える → 本人の記録・ポートフォリオに入る
+function UnknownPeople({ data, run }: { data: KyData; run: Run }) {
+  const ids = useMemo(() => unknownPeople(data.plan, new Set(data.roster.map((p) => p.id))), [data]);
+  const [pick, setPick] = useState<Record<string, string>>({});
+  if (ids.length === 0) return null;
+  const count = (id: string) => data.plan.days.filter((d) => d.wishes[id] || d.final[id] || d.records[id]).length;
+  return (
+    <section className="rounded-xl border border-amber-300 bg-amber-50 p-3 space-y-2" data-kyushin-unknown>
+      <p className="text-sm font-semibold text-amber-900">👤 名簿にいない人の記録があります（取り込みで名前が合わなかった人）</p>
+      <p className="text-xs text-amber-900">だれの記録かを選んで「付け替える」を押すと、その人の希望・出勤・記録・引継ぎになり、本人のポートフォリオにも出ます。</p>
+      {ids.map((id) => (
+        <div key={id} className="flex flex-wrap items-center gap-2 rounded-lg bg-white px-3 py-2">
+          <span className="text-sm font-medium text-[#2F3A34]">{id.slice(2)}</span>
+          <span className="text-xs text-[#5F6B64]">（{count(id)}日分）</span>
+          <span aria-hidden="true">→</span>
+          <select
+            aria-label={`${id.slice(2)} はだれか`}
+            className="min-h-[44px] rounded-lg border border-[#DDD6CB] bg-white px-2 text-sm"
+            value={pick[id] ?? ""}
+            onChange={(e) => setPick({ ...pick, [id]: e.target.value })}
+          >
+            <option value="">だれの記録か選ぶ</option>
+            {data.roster.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+                {p.away ? `（${p.away}）` : ""}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            disabled={!pick[id]}
+            onClick={() => {
+              const to = data.roster.find((p) => p.id === pick[id]);
+              if (to && window.confirm(`${id.slice(2)} の記録を、${to.name}さんの記録に付け替えます。よろしいですか？`)) void run({ action: "remapPerson", from: id, to: to.id }, `✓ ${to.name}さんの記録に付け替えました`);
+            }}
+            className="min-h-[44px] rounded-lg bg-[#3F5442] px-4 text-sm font-semibold text-white disabled:opacity-50"
+          >
+            付け替える
+          </button>
+        </div>
+      ))}
+    </section>
+  );
 }

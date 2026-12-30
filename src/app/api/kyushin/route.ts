@@ -20,6 +20,7 @@ import { loadAwayMap } from "@/lib/away-server";
 import { loadTestSeedIds } from "@/lib/test-seed-server";
 import { fetchCalendarEvents, loadCalendarConfig } from "@/lib/google-calendar";
 import { importLegacy } from "@/lib/kyushin-import";
+import { remapPerson } from "@/lib/kyushin";
 import { serverFeatureEnabled } from "@/lib/staff-growth-server";
 import { isTestSeedUser } from "@/lib/test-seed";
 import {
@@ -370,6 +371,18 @@ export async function POST(req: Request) {
     if (c.workdays && typeof c.workdays === "object") for (const [k, v] of Object.entries(c.workdays as Record<string, unknown>)) plan.config.workdays[k] = (Array.isArray(v) ? v : []).map(Number).filter((n) => n >= 0 && n <= 6);
     if (Array.isArray(c.excluded)) plan.config.excluded = c.excluded.filter((x): x is string => typeof x === "string");
     return save();
+  }
+  // 第165便: 名簿外の人（取り込みで名前が合わなかった人）を名簿の本人に付け替える。本人の記録・ポートフォリオに入る
+  if (action === "remapPerson") {
+    const from = str(b.from, 120);
+    const to = str(b.to, 120);
+    if (!from.startsWith("n:") || !roster.some((p) => p.id === to)) return bad("付け替える人を選んでください");
+    const r = remapPerson(plan, from, to);
+    if (r.moved === 0) return bad("付け替えるものが見つかりませんでした", 409);
+    Object.assign(plan, r.plan);
+    const toName = roster.find((p) => p.id === to)?.name ?? "";
+    plan.importLog = [{ at: now, by: myName, summary: `${from.slice(2)} を ${toName} さんに付け替え（${r.moved}か所）` }, ...plan.importLog].slice(0, 50);
+    return save({ moved: r.moved });
   }
   if (action === "importPreview" || action === "importApply") {
     const mapping = (b.mapping && typeof b.mapping === "object" ? b.mapping : {}) as Record<string, string>;

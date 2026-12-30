@@ -265,3 +265,59 @@ export function nameOf(id: string, roster: RosterPerson[]): string {
   if (id.startsWith("n:")) return id.slice(2);
   return roster.find((p) => p.id === id)?.name ?? "（名簿にありません）";
 }
+
+/** 第165便: 名簿外の人（n:名簿外xxxx）や別の書き方の人を、名簿の本人に付け替える（希望・確定・記録・立ち会い・予定・引継ぎ・担当・設定のすべて）。
+ *  本人にもう同じ日の分があるときは、本人の分を残す（上書きしない） */
+export function remapPerson(plan: KyushinPlan, from: string, to: string): { plan: KyushinPlan; moved: number } {
+  if (!from || !to || from === to) return { plan, moved: 0 };
+  let moved = 0;
+  const swap = (id: string) => {
+    if (id === from) {
+      moved++;
+      return to;
+    }
+    return id;
+  };
+  const uniq = (a: string[]) => Array.from(new Set(a.map(swap)));
+  const moveKey = <T,>(m: Record<string, T>) => {
+    if (!(from in m)) return m;
+    const n = { ...m };
+    if (!(to in n)) n[to] = n[from];
+    delete n[from];
+    moved++;
+    return n;
+  };
+  const days = plan.days.map((d) => ({
+    ...d,
+    training: uniq(d.training),
+    events: d.events.map((e) => ({ ...e, people: uniq(e.people) })),
+    wishes: moveKey(d.wishes),
+    final: moveKey(d.final),
+    records: Object.fromEntries(Object.entries(moveKey(d.records)).map(([k, r]) => [k, { ...r, likes: uniq(r.likes) }])),
+    jobs: d.jobs.map((j) => ({ ...j, leadId: swap(j.leadId), withIds: uniq(j.withIds) })),
+    decidedBy: swap(d.decidedBy),
+  }));
+  const handovers = plan.handovers.map((h) => ({ ...h, fromId: swap(h.fromId), legacyKey: h.legacyKey.replace(`|${from}`, `|${to}`) }));
+  const config = {
+    ...plan.config,
+    coordinatorIds: uniq(plan.config.coordinatorIds),
+    excluded: uniq(plan.config.excluded),
+    workdays: Object.fromEntries(Object.entries(moveKey(plan.config.workdays))),
+  };
+  return { plan: { ...plan, days, handovers, config }, moved };
+}
+
+/** 計画の中に出てくる、名簿にいない人のid（n:〜） */
+export function unknownPeople(plan: KyushinPlan, rosterIds: Set<string>): string[] {
+  const s = new Set<string>();
+  const add = (id: string) => id && !rosterIds.has(id) && id.startsWith("n:") && s.add(id);
+  for (const d of plan.days) {
+    Object.keys(d.wishes).forEach(add);
+    Object.keys(d.final).forEach(add);
+    Object.keys(d.records).forEach(add);
+    d.training.forEach(add);
+    d.jobs.forEach((j) => [j.leadId, ...j.withIds].forEach(add));
+  }
+  plan.handovers.forEach((h) => add(h.fromId));
+  return [...s];
+}
