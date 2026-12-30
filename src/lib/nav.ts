@@ -156,6 +156,10 @@ export const MASTER_ITEMS: MasterItem[] = [
   { key: "/daily", href: "/daily", label: "📝 日々の取り組み", categoryId: "daily", featureId: "daily" },
   // 第167便: 🎭 役割（旧院内アプリ「役割の希望と担当表」）。スイッチ yakuwari がOFFの間は院長・任された人・検証用だけ
   { key: "/yakuwari", href: "/yakuwari", label: "🎭 役割", categoryId: "apps", featureId: "yakuwari" },
+  // 第169便: 🔐 ロッカー・下駄箱（旧院内アプリ）。スイッチ locker がOFFの間は院長・任された人・検証用だけ
+  // 第169便: 👥 チーム（旧院内アプリのチームボード）
+  { key: "/teams", href: "/teams", label: "👥 チーム", categoryId: "apps", featureId: "teams" },
+  { key: "/locker", href: "/locker", label: "🔐 ロッカー・下駄箱", categoryId: "apps", featureId: "locker" },
   { key: "/kyushin", href: "/kyushin", label: "🗓️ 休診日", categoryId: "apps", featureId: "kyushin" },
   { key: "/medical-fees", href: "/medical-fees", label: "💴 算定・点数表", featureId: "page_medical_fees", categoryId: "work" },
   { key: "/expert", href: "/expert", label: "⭐ エキスパートの働き方", featureId: "page_expert", categoryId: "work" },

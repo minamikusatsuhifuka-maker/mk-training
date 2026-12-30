@@ -31,7 +31,7 @@ export const PORTAL_CATEGORIES: { id: string; icon: string; name: string; desc: 
     // 第153便: 休診日の段取りをポータルの中に作った（予定・立ち会い・関係先）
     // 第154便（院長の決定）: 今の休診日アプリ（希望・確定・記録・点検・関係先連絡）を段階的にポータルへ移す。移し終わるまでは今のアプリへつなぐ
     // 第155便: ポータル版「🗓️ 休診日」（スイッチONまでは院長・任された人・調整役・検証用だけに出る）と、今のアプリを並べる
-    entries: ["/kyushin", "/yakuwari", { ext: "https://kyushin-dandori.vercel.app/", label: "🗓️ 休診日の段取り（今のアプリ）" }, { ext: "https://yakuwari-kibou.vercel.app/", label: "🎭 役割の希望と担当表（今のアプリ）" }, { soon: "チームボード" }, { soon: "経費精算（今はLINEの経費申請）" }, { soon: "物品の発注（今は物品検索アプリ）" }, { soon: "ロッカー・下駄箱の抽選" }, { soon: "院内アプリの登録（管理画面から足せるようにします）" }],
+    entries: ["/kyushin", "/yakuwari", "/teams", "/locker", { ext: "https://kyushin-dandori.vercel.app/", label: "🗓️ 休診日の段取り（今のアプリ）" }, { ext: "https://yakuwari-kibou.vercel.app/", label: "🎭 役割の希望と担当表（今のアプリ）" }, { soon: "チームボード" }, { soon: "経費精算（今はLINEの経費申請）" }, { soon: "物品の発注（今は物品検索アプリ）" }, { soon: "院内アプリの登録（管理画面から足せるようにします）" }],
   },
   {
     id: "growth",
