@@ -115,7 +115,7 @@ export const ADMIN_ITEMS: readonly AdminItem[] = [
   { key: "quality-world", label: "🖼 上質世界の壁（チワワの部屋）", href: "/admin/quality-world", delegable: false, reason: "チワワの部屋の壁に飾る上質世界（価値観・クリニック・家族・仲間・歩み・未来の美容棟・願望・ビジョン）の題名・ひとこと・開く画面・願望の言葉" },
   { key: "gifts", label: "📇 関係先の名簿（取引先・年賀状）", href: "/admin/gifts", delegable: true, reason: "スタッフ以外で関わる方（取引先・連携先・士業など）の連絡先・院内の担当・先方の担当の移り変わりと、年賀状・暑中見舞い・お歳暮・お中元の記録" },
   // 第153便: 休診日の段取り（予定・立ち会いの決定）。画面はスタッフと同じ /kyushin（担当だけ登録・決定ができる）
-  { key: "kyushin", label: "🗓️ 休診日の段取り", href: "/kyushin", delegable: true, reason: "休診日の来院・工事・点検・納品の予定と、立ち会い・出勤の決定（スタッフの希望を見て決め、本人に知らせる）" },
+  { key: "kyushin", label: "🗓️ 休診日の段取り", href: "/kyushin", delegable: true, hidden: true, reason: "休診日の来院・工事・点検・納品の予定と、立ち会い・出勤の決定（スタッフの希望を見て決め、本人に知らせる）" },
   { key: "task-categories", label: "🏷️ タスクの設定（分類・リンク）", href: "/admin/task-categories", delegable: true, reason: "タスクの分類と、あわせて使う場所のリンク", contentKeys: ["task_category_config", "task_related_links"] },
   // 197: 1on1の事前アンケートの質問。1on1は「個人の記録」の系統なので院長のみ（183 B-2・/admin/portal の🤝1on1タブと同じ扱い）
   {

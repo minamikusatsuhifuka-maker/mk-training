@@ -66,7 +66,6 @@ export const DEFAULT_PLACE_AFTER: Readonly<Record<string, string>> = {
   "admin-menu": "nav",
   // 第37便: 名簿は、タスクの設定の後ろに
   gifts: "task-categories",
-  kyushin: "gifts",
   // 第105便: 保存済みの並びでも「みんなの担当・役割」の前後に出す
   "x:assignments": "delegation",
   "x:knowledge-hub": "knowledge-system",
@@ -93,7 +92,7 @@ export const DEFAULT_ADMIN_MENU_GROUPS: readonly AdminMenuGroup[] = [
     label: "📚 知識・資料管理",
     items: ["x:knowledge-hub", "knowledge-system", "ai-background", "knowledge", "diseases", "drugs", "quiz", "contraindications", "interactions", "pregnancy", "biologics", "medical-fees", "counseling", "cosmetic", "skincare"],
   },
-  { id: "g-clinic", label: "🏥 経営・運営", items: ["gifts", "kyushin", "priority-matrix", "x:retro"] },
+  { id: "g-clinic", label: "🏥 経営・運営", items: ["gifts", "priority-matrix", "x:retro"] },
   { id: "g-culture", label: "💐 組織文化", items: ["flowers", "quality-world"] },
   { id: "g-ai", label: "✨ AI・自動化", items: ["pdca", "ai-hub", "settings", "deep-research"] },
   { id: "g-settings", label: "⚙ システム設定", items: ["nav", "publish", "font-default", "admin-menu", "terminals", "delete-password", "test-seed", "changelog"] },
