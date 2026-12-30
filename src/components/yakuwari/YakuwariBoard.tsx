@@ -141,6 +141,19 @@ function EventCard({ e, d, run, defaultOpen }: { e: YEvent; d: YData; run: (b: R
             ))}
           </ul>
         </div>
+        {e.photos.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {e.photos.map((p) =>
+              p.url ? (
+                <a key={p.id} href={p.url} target="_blank" rel="noreferrer" className="block w-28">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.url} alt={p.caption || p.name} className="h-20 w-28 rounded-lg border border-[#EFEBE4] object-cover" />
+                  {p.caption && <span className="mt-0.5 block truncate text-[11px] text-[#5F6B64]">{p.caption}</span>}
+                </a>
+              ) : null
+            )}
+          </div>
+        )}
         {mine.map((r) => (
           <MyRole key={r.id} e={e} roleId={r.id} run={run} />
         ))}

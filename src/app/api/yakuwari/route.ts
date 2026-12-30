@@ -17,6 +17,8 @@ import { formatPersonName } from "@/lib/staff-sheet";
 import { serverFeatureEnabled } from "@/lib/staff-growth-server";
 import { isTestSeedUser } from "@/lib/test-seed";
 import { loadPortalRoster, type PortalPerson } from "@/lib/portal-roster-server";
+import { signBucketPaths } from "@/lib/storage-signed";
+import { EVENT_PHOTOS_BUCKET } from "@/lib/events-server";
 import {
   YAKUWARI_FEATURE,
   YAKUWARI_ITEM_KEY,
@@ -34,6 +36,7 @@ import {
   readOldBackup,
   stageOf,
   todosFromDesc,
+  verifyAgainst,
   wishTargets,
   type YEvent,
   type YImportPreview,
@@ -145,7 +148,13 @@ export async function GET(req: Request) {
       .sort((a, b) => b.heldOn.localeCompare(a.heldOn));
     return NextResponse.json({ items }, { headers: NO_STORE });
   }
-  return NextResponse.json({ plan: viewFor(plan, me, manage), roster, me, canManage: manage, todos: todosOf(plan, roster, me) }, { headers: NO_STORE });
+  const view = viewFor(plan, me, manage);
+  const paths = view.events.flatMap((e) => e.photos.map((p) => p.path));
+  if (paths.length) {
+    const { urls } = await signBucketPaths(createSupabaseAdminClient(), EVENT_PHOTOS_BUCKET, paths, 3600).catch(() => ({ urls: new Map<string, string>() }));
+    view.events = view.events.map((e) => ({ ...e, photos: e.photos.map((p) => ({ ...p, url: urls.get(p.path) ?? "" })) }));
+  }
+  return NextResponse.json({ plan: view, roster, me, canManage: manage, todos: todosOf(plan, roster, me) }, { headers: NO_STORE });
 }
 
 export async function POST(req: Request) {
@@ -307,6 +316,21 @@ export async function POST(req: Request) {
     e.wishes[uid] = { mode, roleIds: mode === "listed" ? roleIds : [], at: now, proxyBy: myName };
     logIt(e, `代理で希望を入れた（${roster.find((p) => p.id === uid)?.name ?? ""}）`);
     return save();
+  }
+  if (action === "verify") {
+    let old;
+    try {
+      old = readOldBackup(b.data);
+    } catch (err) {
+      return bad(err instanceof Error ? err.message : "読めませんでした");
+    }
+    const pm = buildPersonMap(old.staff, roster, formatPersonName);
+    for (const [oldId, to] of Object.entries((b.mapping as Record<string, unknown>) ?? {})) if (typeof to === "string" && roster.some((p) => p.id === to)) pm.set(oldId, to);
+    const converted = old.events.map((x) => convertOldEvent(x.o, x.status, pm, now)).filter((e): e is YEvent => !!e);
+    const photoCount: Record<string, number> = {};
+    for (const p of ((b.data as Record<string, unknown>)?.["写真"] as { 回id?: string }[]) ?? []) if (p["回id"]) photoCount[p["回id"]] = (photoCount[p["回id"]] ?? 0) + 1;
+    const nameOfId = (id: string) => (id.startsWith("n:") ? id.slice(2) : roster.find((p) => p.id === id)?.name ?? id);
+    return NextResponse.json({ ok: true, rows: verifyAgainst(plan, converted, photoCount, nameOfId) }, { headers: NO_STORE });
   }
   if (action === "importPreview" || action === "importApply") {
     let old;

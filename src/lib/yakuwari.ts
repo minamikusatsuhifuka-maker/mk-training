@@ -17,6 +17,8 @@ export type YWish = { mode: WishMode; roleIds: string[]; at: string; proxyBy?: s
 export type YAssign = { roleId: string; uid: string; rank: number; late?: boolean };
 export type YResult = { seed: string; at: string; assign: YAssign[]; fixed: boolean; fixedAt: string };
 export type EventStatus = "draft" | "open" | "closed" | "fixed" | "cancelled";
+/** 第168便: 企画の写真（ポータルのファイル置き場 event-photos の yakuwari/ 以下）。url は読み出しのときだけ付ける */
+export type YPhoto = { id: string; path: string; name: string; caption: string; by: string; at: string; size: number; legacyId: string; url?: string };
 export type YEvent = {
   id: string;
   title: string;
@@ -32,6 +34,7 @@ export type YEvent = {
   result: YResult | null;
   todos: Record<string, YTodo[]>; // roleId → やること
   roleMemo: Record<string, string>;
+  photos: YPhoto[];
   legacyId: string;
   createdAt: string;
   updatedAt: string;
@@ -113,6 +116,10 @@ export function normalizeEvent(v: unknown): YEvent | null {
     result,
     todos,
     roleMemo: Object.fromEntries(Object.entries((o.roleMemo as Record<string, unknown>) ?? {}).map(([k, v2]) => [k, s(v2, 2000)])),
+    photos: (Array.isArray(o.photos) ? o.photos : []).map((p) => {
+      const x = (p ?? {}) as Record<string, unknown>;
+      return { id: s(x.id, 80) || newYId("p"), path: s(x.path, 300), name: s(x.name, 200), caption: s(x.caption, 500), by: s(x.by, 120), at: s(x.at, 40), size: Number(x.size) || 0, legacyId: s(x.legacyId, 80) };
+    }).filter((p) => p.path.startsWith("yakuwari/")).slice(0, 40),
     legacyId: s(o.legacyId, 80),
     createdAt: s(o.createdAt, 40),
     updatedAt: s(o.updatedAt, 40),
@@ -365,4 +372,33 @@ export function readOldBackup(data: unknown): { events: { o: OldEvent; status: E
     events.push({ o: { id, 名前: x["名前"], 開催日: x["開催日"], 役割: [] }, status: oldStatus(x["状態"]) });
   }
   return { events, staff, templates: (d["役割"] as OldRole[]) ?? [] };
+}
+
+export const YAKUWARI_PHOTO_PREFIX = "yakuwari/";
+export const yPhotoPath = (eventId: string, ext: string) => `${YAKUWARI_PHOTO_PREFIX}${eventId.replace(/[^a-zA-Z0-9-]/g, "")}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
+/** 第168便: 旧アプリのバックアップと、ポータルに入っている企画を照らし合わせる */
+export type YVerifyRow = { title: string; heldOn: string; found: boolean; checks: { label: string; ok: boolean; detail: string }[] };
+export function verifyAgainst(plan: YakuwariPlan, converted: YEvent[], photoCountByLegacy: Record<string, number>, nameOf: (id: string) => string): YVerifyRow[] {
+  return converted.map((c) => {
+    const p = plan.events.find((e) => e.legacyId && e.legacyId === c.legacyId);
+    if (!p) return { title: c.title, heldOn: c.heldOn, found: false, checks: [] };
+    const roleNames = (e: YEvent) => e.roles.map((r) => r.name).join("・");
+    const apNames = (e: YEvent) => e.roles.map((r) => `${r.name}:${(e.appoint[r.id] ?? []).map(nameOf).sort().join("・")}`).join(" / ");
+    const todoCount = (e: YEvent) => Object.values(e.todos).flat().length;
+    const todoText = (e: YEvent) => e.roles.map((r) => (e.todos[r.id] ?? []).map((t) => t.text).join("|")).join("#");
+    const assignNames = (e: YEvent) => (e.result?.assign ?? []).map((a) => `${a.roleId}:${nameOf(a.uid)}`).sort().join(",");
+    const photos = photoCountByLegacy[c.legacyId] ?? 0;
+    const checks = [
+      { label: "名前・開催日", ok: p.title === c.title && p.heldOn === c.heldOn, detail: `${p.title}（${p.heldOn}）` },
+      { label: "役割", ok: roleNames(p) === roleNames(c), detail: `${p.roles.length}件` },
+      { label: "指名", ok: apNames(p) === apNames(c), detail: `${Object.values(p.appoint).flat().length}人` },
+      { label: "担当内容（役割の説明）", ok: p.roles.map((r) => r.desc).join("#") === c.roles.map((r) => r.desc).join("#"), detail: "" },
+      { label: "チェック項目", ok: todoCount(p) === todoCount(c) && todoText(p) === todoText(c), detail: `${todoCount(p)}項目` },
+      { label: "メンバー", ok: p.members.length === c.members.length, detail: `${p.members.length}人` },
+      { label: "抽選の担当", ok: assignNames(p) === assignNames(c), detail: `${p.result?.assign.length ?? 0}人` },
+      { label: "写真", ok: p.photos.length >= photos, detail: `${p.photos.length}/${photos}枚` },
+    ];
+    return { title: c.title, heldOn: c.heldOn, found: true, checks };
+  });
 }

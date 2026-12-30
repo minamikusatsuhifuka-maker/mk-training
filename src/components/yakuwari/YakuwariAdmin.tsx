@@ -5,7 +5,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { FeatureUnavailable } from "@/components/FeatureGate";
-import { STATUS_LABEL, appointedIds, isAppointOnly, lotteryRoles, newYId, stageOf, wishTargets, type YEvent, type YImportPreview, type YRole } from "@/lib/yakuwari";
+import { STATUS_LABEL, appointedIds, isAppointOnly, lotteryRoles, newYId, stageOf, wishTargets, type YEvent, type YImportPreview, type YRole, type YVerifyRow } from "@/lib/yakuwari";
+import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { btn, btnMain, chip, input, inputInline } from "@/components/kyushin/kyushin-client";
 import { STAGE_STYLE, dt, md, nameOf, yLoad, yPost, type YData } from "./yakuwari-client";
 
@@ -78,6 +79,7 @@ export function YakuwariAdmin() {
       </section>
 
       <ImportBox d={d} run={run} />
+      <PhotoImport d={d} reload={async () => { const r = await yLoad(); if (r.ok) setD(r.d); }} />
     </div>
   );
 }
@@ -303,6 +305,7 @@ function ImportBox({ d, run }: { d: YData; run: Run }) {
   const [preview, setPreview] = useState<YImportPreview | null>(null);
   const [mapping, setMapping] = useState<Record<string, string>>({});
   const [err, setErr] = useState("");
+  const [rows, setRows] = useState<YVerifyRow[] | null>(null);
   const pick = (f: File | undefined) => {
     setErr("");
     setPreview(null);
@@ -388,12 +391,110 @@ function ImportBox({ d, run }: { d: YData; run: Run }) {
             </div>
           </div>
         )}
+        {data !== null && (
+          <div className="space-y-2 border-t border-[#EFEBE4] pt-2">
+            <button type="button" className={btn} onClick={async () => { const r = await run({ action: "verify", data, mapping }); if (r?.rows) setRows(r.rows as YVerifyRow[]); }}>
+              🔎 バックアップとポータルを照合する
+            </button>
+            {rows && (
+              <div className="space-y-1">
+                <p className="text-xs text-[#5F6B64]">
+                  {rows.every((r) => r.found && r.checks.every((c) => c.ok)) ? "✅ すべて一致しました" : `⚠️ 一致しないところがあります（ポータルで直したところも出ます）`}
+                </p>
+                {rows.map((r, i) => (
+                  <div key={i} className="rounded-lg border border-[#EFEBE4] px-2 py-1 text-xs">
+                    <b>
+                      {md(r.heldOn)} {r.title}
+                    </b>{" "}
+                    {!r.found ? <span className="text-[#A9443C]">ポータルにありません</span> : r.checks.map((c) => <span key={c.label} className={`mr-2 ${c.ok ? "text-[#2F5A3A]" : "font-semibold text-[#A9443C]"}`}>{c.ok ? "✓" : "✗"}{c.label}{c.detail ? `（${c.detail}）` : ""}</span>)}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         {d.plan.importLog.length > 0 && (
           <ul className="text-xs text-[#5F6B64]">
             {d.plan.importLog.slice(0, 5).map((l, i) => (
               <li key={i}>
                 {dt(l.at)} {l.by}：{l.summary}
               </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </details>
+  );
+}
+
+// 第168便: 旧アプリの写真（yakuwari-kibou-photos-backup-….json）を、ポータルの企画に取り込む。1枚ずつ送るので大きな写真でも通る。取り込みずみは重ねない
+function PhotoImport({ d, reload }: { d: YData; reload: () => Promise<void> }) {
+  const [lines, setLines] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const say = (t: string) => setLines((l) => [...l, t]);
+  const pick = (f: File | undefined) => {
+    setLines([]);
+    if (!f) return;
+    if (!/\.json$/i.test(f.name)) return say("⚠️ JSONのファイルではありません。「yakuwari-kibou-photos-backup-….json」を選んでください");
+    const fr = new FileReader();
+    fr.onload = async () => {
+      let photos: { id: string; 回id: string; 名前: string; 説明?: string; 貼った人?: string; 日時?: string; type: string; base64: string }[] = [];
+      try {
+        photos = (JSON.parse(String(fr.result).replace(/^\uFEFF/, "")) as { 写真?: typeof photos }).写真 ?? [];
+      } catch {
+        return say("⚠️ ファイルを読めませんでした");
+      }
+      if (!photos.length) return say("⚠️ 写真が入っていません");
+      setBusy(true);
+      for (const p of photos) {
+        const ev = d.plan.events.find((e) => e.legacyId === p.回id);
+        if (!ev) {
+          say(`— ${p.名前}：取り込む先の企画がポータルにありません（先に企画を取り込んでください）`);
+          continue;
+        }
+        if (ev.photos.some((x) => x.legacyId === p.id)) {
+          say(`✓ ${p.名前}：取り込みずみ（${ev.title}）`);
+          continue;
+        }
+        try {
+          const bin = atob(p.base64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const blob = new Blob([bytes], { type: p.type });
+          const call = async (method: string, body: unknown) => {
+            const r = await fetch("/api/yakuwari/photos", { method, headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body) });
+            const j = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(j.error || "送れませんでした");
+            return j;
+          };
+          const slot = await call("POST", { eventId: ev.id, name: p.名前, mime: p.type, size: blob.size });
+          const { error } = await getSupabaseBrowserClient().storage.from(slot.bucket).uploadToSignedUrl(slot.path, slot.token, blob, { contentType: slot.mime });
+          if (error) throw new Error(error.message);
+          await call("PUT", { eventId: ev.id, path: slot.path, name: p.名前, caption: p.説明 ?? "", by: p.貼った人 ?? "", at: p.日時 ?? "", legacyId: p.id });
+          say(`✅ ${p.名前}：取り込みました（${ev.title}）`);
+        } catch (e) {
+          say(`⚠️ ${p.名前}：${e instanceof Error ? e.message : "送れませんでした"}`);
+        }
+      }
+      setBusy(false);
+      await reload();
+    };
+    fr.readAsText(f);
+  };
+  const total = d.plan.events.reduce((n, e) => n + e.photos.length, 0);
+  return (
+    <details className="rounded-xl border border-[#E3DED6] bg-white p-3">
+      <summary className="cursor-pointer text-sm font-semibold text-[#2F3A34]">🖼 旧アプリの写真を取り込む（いまポータルに {total}枚）</summary>
+      <div className="mt-2 space-y-2 text-sm">
+        <p className="text-xs text-[#5F6B64]">写真のバックアップ（yakuwari-kibou-photos-backup-….json）を選ぶと、1枚ずつポータルの企画に入ります。位置情報などは消してから保存します。取り込みずみの写真は重ねません。</p>
+        <label className={`${btn} inline-flex cursor-pointer items-center ${busy ? "opacity-50" : ""}`}>
+          📂 ファイルを選ぶ
+          <input type="file" accept=".json,application/json" className="hidden" disabled={busy} onChange={(x) => pick(x.target.files?.[0])} />
+        </label>
+        {lines.length > 0 && (
+          <ul className="space-y-0.5 text-xs">
+            {lines.map((l, i) => (
+              <li key={i}>{l}</li>
             ))}
           </ul>
         )}
