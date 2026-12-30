@@ -6,6 +6,7 @@ import Link from "next/link";
 import { FeatureUnavailable } from "@/components/FeatureGate";
 import { cellName, type LockerCell, type LockerPlace, type LockerPlan } from "@/lib/locker";
 import { btn, btnMain, chip, input, inputInline } from "@/components/kyushin/kyushin-client";
+import { LockerCampaigns } from "@/components/locker/LockerCampaigns";
 
 type Person = { id: string; name: string; away: string };
 type Data = { plan: LockerPlan; roster: Person[]; me: string; canManage: boolean };
@@ -74,6 +75,7 @@ export function LockerBoard({ admin = false }: { admin?: boolean }) {
           {mine.length ? mine.join("・") : "まだ決まっていません（担当にお声がけください）"}
         </section>
       )}
+      <LockerCampaigns plan={d.plan} me={d.me} roster={d.roster} admin={admin} run={run} />
       {admin && <p className="text-xs text-[#5F6B64]">マスを押すと、使う人・番号・使う／使わないを直せます。人は名簿から選びます（休み中の人も選べます）。</p>}
       {msg && <p className={`text-sm ${msg.startsWith("⚠️") ? "text-[#A9443C]" : "text-[#2F5A3A]"}`}>{msg}</p>}
       {d.plan.places.length === 0 && <p className="rounded-xl border border-dashed border-[#DDD6CB] px-4 py-6 text-center text-sm text-[#5F6B64]">置き場がまだありません{admin ? "。下の「旧アプリから取り込む」か「＋ 置き場」から" : ""}</p>}
@@ -114,11 +116,11 @@ export function LockerBoard({ admin = false }: { admin?: boolean }) {
       {admin && edit && <CellEdit e={edit} roster={d.roster} run={run} onClose={() => setEdit(null)} />}
       {admin && <PlaceEdit run={run} />}
       {admin && <LockerImport run={run} roster={d.roster} />}
-      {admin && d.plan.campaigns.length > 0 && (
+      {admin && d.plan.campaigns.some((c) => c.legacyId) && (
         <details className="rounded-xl border border-[#E3DED6] bg-white p-3 text-sm">
-          <summary className="cursor-pointer font-semibold">これまでの場所の移動の募集（{d.plan.campaigns.length}件・旧アプリの記録）</summary>
+          <summary className="cursor-pointer font-semibold">これまでの場所の移動の募集（旧アプリの記録 {d.plan.campaigns.filter((c) => c.legacyId).length}件）</summary>
           <ul className="mt-2 space-y-1 text-xs text-[#5F6B64]">
-            {d.plan.campaigns.map((c) => (
+            {d.plan.campaigns.filter((c) => c.legacyId).map((c) => (
               <li key={c.id}>
                 {c.title}（{c.status}・希望 {c.wishes}件・移動 {c.moved.length}人）
               </li>

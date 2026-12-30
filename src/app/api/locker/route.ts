@@ -12,7 +12,7 @@ import { serverFeatureEnabled } from "@/lib/staff-growth-server";
 import { isTestSeedUser } from "@/lib/test-seed";
 import { loadPortalRoster } from "@/lib/portal-roster-server";
 import { legacyPersonMap, readLegacyAll } from "@/lib/legacy-import";
-import { LOCKER_FEATURE, LOCKER_ITEM_KEY, LOCKER_KEY, lockerFromOld, newLId, normalizeLockerPlan, normalizePlace, type LockerPlan } from "@/lib/locker";
+import { applyLocker, drawLocker, LOCKER_FEATURE, LOCKER_ITEM_KEY, LOCKER_KEY, lockerFromOld, newLId, normalizeLockerPlan, normalizePlace, type LockerPlan } from "@/lib/locker";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,14 +37,20 @@ export async function GET() {
   const manage = await canManage(g.user);
   if (!(await canView(g.user, manage))) return bad("Not Found", 404);
   const [plan, roster] = await Promise.all([loadPlan(), loadPortalRoster(g.user)]);
-  return NextResponse.json({ plan: manage ? plan : { ...plan, importLog: [] }, roster: roster.map((p) => ({ id: p.id, name: p.name, away: p.away ? "お休み中" : "" })), me: g.user.id, canManage: manage }, { headers: NO_STORE });
+  // スタッフには、募集ごとに自分の希望と、マスごとの希望の数だけ（ほかの人の希望の中身は見せない）
+  const forStaff = (pl: LockerPlan): LockerPlan => ({
+    ...pl,
+    importLog: [],
+    campaigns: pl.campaigns.map((c) => ({ ...c, wishList: c.wishList.filter((w) => w.uid === g.user.id), wishes: c.wishList.length || c.wishes })),
+  });
+  return NextResponse.json({ plan: manage ? plan : forStaff(plan), roster: roster.map((p) => ({ id: p.id, name: p.name, away: p.away ? "お休み中" : "" })), me: g.user.id, canManage: manage }, { headers: NO_STORE });
 }
 
 export async function POST(req: Request) {
   const g = await requireLogin();
   if (g.response) return g.response;
   const manage = await canManage(g.user);
-  if (!manage) return bad("この操作は担当だけができます", 403);
+  if (!manage && !isTestSeedUser(g.user) && !serverFeatureEnabled(LOCKER_FEATURE)) return bad("Not Found", 404);
   const b = ((await req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   const action = typeof b.action === "string" ? b.action : "";
   const now = new Date().toISOString();
@@ -56,6 +62,70 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, plan, ...extra }, { headers: NO_STORE });
   };
 
+  // ── 第175便: 場所の移動の募集（希望はだれでも・担当は代わりに出せる）
+  const camp = plan.campaigns.find((c) => c.id === b.campaignId);
+  if (action === "wish" || action === "unwish") {
+    if (!camp || camp.status !== "open") return bad("受付中の募集ではありません");
+    if (camp.deadline && camp.deadline < now && !manage) return bad("しめきりを過ぎました");
+    const uid = manage && typeof b.uid === "string" && b.uid ? b.uid : g.user.id;
+    if (uid !== g.user.id && !roster.some((p) => p.id === uid)) return bad("名簿にいない人です");
+    const placeId = String(b.placeId ?? "");
+    const place = plan.places.find((p) => p.id === placeId);
+    if (!place) return bad("置き場が見つかりません");
+    camp.wishList = camp.wishList.filter((w) => !(w.uid === uid && w.placeId === placeId));
+    if (action === "wish") {
+      const ids = (Array.isArray(b.cellIds) ? b.cellIds : []).map(String).filter((id, i, a) => a.indexOf(id) === i && camp.targetCellIds.includes(id) && place.cells.some((c) => c.id === id && c.enabled && c.holder !== uid)).slice(0, 3);
+      if (!ids.length) return bad("希望のマスを1つ以上えらんでください");
+      camp.wishList.push({ uid, placeId, cellIds: ids, at: now, proxyBy: uid === g.user.id ? "" : g.user.id });
+    }
+    return save();
+  }
+  if (!manage) return bad("この操作は担当だけができます", 403);
+  if (action === "campaignSave") {
+    const raw = (b.campaign ?? {}) as Record<string, unknown>;
+    const title = String(raw.title ?? "").trim().slice(0, 120);
+    if (!title) return bad("募集の名前を入れてください");
+    const allCells = new Set(plan.places.flatMap((p) => p.cells.map((c) => c.id)));
+    const targets = (Array.isArray(raw.targetCellIds) ? raw.targetCellIds : []).map(String).filter((id) => allCells.has(id));
+    if (!targets.length) return bad("希望を出せるマスを1つ以上えらんでください");
+    const cur = plan.campaigns.find((c) => c.id === raw.id);
+    if (cur && cur.status !== "open") return bad("受付中の募集だけ直せます");
+    const next = { ...(cur ?? { id: newLId("k"), status: "open", wishList: [], result: null, appliedAt: "", wishes: 0, moved: [], legacyId: "" }), title, note: String(raw.note ?? "").slice(0, 1000), deadline: String(raw.deadline ?? "").slice(0, 40), chain: raw.chain !== false, targetCellIds: targets };
+    plan.campaigns = cur ? plan.campaigns.map((c) => (c.id === cur.id ? next : c)) : [next, ...plan.campaigns];
+    return save({ campaignId: next.id });
+  }
+  if (!camp && ["draw", "apply", "redo", "cancel", "restore"].includes(action)) return bad("募集が見つかりません");
+  if (camp && action === "draw") {
+    if (camp.status !== "open") return bad("受付中の募集だけ抽選できます");
+    const seed = `${camp.id}-${now}`;
+    camp.result = { seed, at: now, assign: drawLocker(plan, camp, seed) };
+    camp.status = "drawn"; // 反映は、結果を確かめてから
+    return save();
+  }
+  if (camp && action === "redo") {
+    if (camp.status !== "drawn") return bad("抽選ずみの募集だけやり直せます");
+    camp.result = null;
+    camp.status = "open"; // 希望はそのまま
+    return save();
+  }
+  if (camp && action === "apply") {
+    if (camp.status !== "drawn" || !camp.result) return bad("抽選ずみの募集だけ反映できます");
+    const n = applyLocker(plan, camp.result.assign);
+    camp.status = "applied";
+    camp.appliedAt = now;
+    plan.importLog = [{ at: now, by: myName, summary: `「${camp.title}」の抽選結果を反映（${n}人が移動）` }, ...plan.importLog].slice(0, 50);
+    return save();
+  }
+  if (camp && action === "cancel") {
+    if (camp.status === "applied") return bad("反映ずみの募集はとりやめにできません");
+    camp.status = "cancelled"; // 希望は消さない
+    return save();
+  }
+  if (camp && action === "restore") {
+    if (camp.status !== "cancelled") return bad("とりやめた募集だけ戻せます");
+    camp.status = camp.result ? "drawn" : "open";
+    return save();
+  }
   if (action === "placeSave") {
     const raw = (b.place ?? {}) as Record<string, unknown>;
     const old = plan.places.find((p) => p.id === raw.id);
