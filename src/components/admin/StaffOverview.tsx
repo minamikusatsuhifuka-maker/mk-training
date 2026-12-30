@@ -124,6 +124,8 @@ export function StaffOverview({ userId }: { userId: string }) {
             </ul>
           )}
         </Card>
+        {/* 第153便: 受け持つ関係先と、休診日の立ち会い（休診日の段取り・関係先の名簿から読む） */}
+        <KyushinCard name={m.name} userId={userId} />
         <Card icon="🔑" title="任されている機能" href="/admin/delegation" where="任せる機能・育成の担当">
           {deleg === null ? (
             <p className="text-sm text-[#5F6B64]">院長の画面で確かめられます</p>
@@ -311,4 +313,41 @@ function Line({ k, children }: { k: string; children: React.ReactNode }) {
 }
 function Warn({ children }: { children: React.ReactNode }) {
   return <span className="font-medium text-amber-800">{children}</span>;
+}
+
+/** 第153便: その人が院内の担当になっている関係先と、これからの休診日の立ち会い */
+function KyushinCard({ name, userId }: { name: string; userId: string }) {
+  const [d, setD] = useState<{ contacts: { id: string; org: string; name: string; whatFor: string; staffInCharge: string }[]; events: { id: string; date: string; title: string; assigned: { userId: string }[] }[]; today: string } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/kyushin", { cache: "no-store", credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => alive && j && setD({ contacts: j.contacts ?? [], events: j.plan?.events ?? [], today: new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10) }))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const me = formatPersonName(name);
+  const today = d?.today ?? "";
+  const mine = (d?.contacts ?? []).filter((c) => c.staffInCharge && formatPersonName(c.staffInCharge) === me);
+  const attend = (d?.events ?? []).filter((e) => e.date >= today && e.assigned.some((a) => a.userId === userId));
+  return (
+    <Card icon="🗓️" title="受け持つ関係先・休診日" href="/kyushin" where="院内アプリ › 休診日の段取り">
+      {d === null ? (
+        <p className="text-sm text-[#5F6B64]">読み込み中…</p>
+      ) : mine.length === 0 && attend.length === 0 ? (
+        <p className="text-sm text-[#5F6B64]">受け持つ関係先・立ち会いの予定はありません</p>
+      ) : (
+        <ul className="space-y-0.5 text-sm text-[#2F3A34]">
+          {mine.map((c) => (
+            <li key={c.id} className="truncate">📇 {c.org || c.name}{c.whatFor ? `（${c.whatFor}）` : ""}</li>
+          ))}
+          {attend.map((e) => (
+            <li key={e.id} className="truncate">🙋 {Number(e.date.slice(5, 7))}/{Number(e.date.slice(8, 10))} {e.title}</li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
 }
