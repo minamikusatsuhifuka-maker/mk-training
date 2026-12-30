@@ -281,18 +281,49 @@ function ImportBox({ data, onSaved }: { data: KyData; onSaved: Saved }) {
   const [mapping, setMapping] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  // 第157便: ファイルは FileReader で読む（古いブラウザ・Windows でも読める）。先頭のBOMを外す。
+  // 1つずつでも、2つまとめてでも選べる。読めなかったときは、どのファイルが・なぜ読めないかを出す
+  const [loaded, setLoaded] = useState<{ backup?: { name: string; data: unknown; days: number }; names?: { name: string; data: unknown; people: number } }>({});
+  const readOne = (f: File) =>
+    new Promise<{ ok: true; data: unknown } | { ok: false; why: string }>((resolve) => {
+      const fr = new FileReader();
+      fr.onerror = () => resolve({ ok: false, why: "ファイルを開けませんでした（クラウドにだけあるファイル・開いたままのファイルは、いったんパソコンに保存してから選んでください）" });
+      fr.onload = () => {
+        const text = String(fr.result ?? "").replace(/^\uFEFF/, "").trim();
+        if (!text) return resolve({ ok: false, why: "中身が空でした" });
+        try {
+          resolve({ ok: true, data: JSON.parse(text) });
+        } catch (e) {
+          resolve({ ok: false, why: `JSONとして読めませんでした（${e instanceof Error ? e.message.slice(0, 80) : "形がちがいます"}）` });
+        }
+      };
+      fr.readAsText(f, "utf-8");
+    });
   const pick = async (list: FileList | null) => {
     setPreview(null);
     setMsg("");
     const fs = Array.from(list ?? []);
     if (!fs.length) return;
-    try {
-      const js = await Promise.all(fs.map(async (f) => JSON.parse(await f.text()) as unknown));
-      setFile(js);
-      setFileName(fs.map((f) => f.name).join("・"));
-      await check(js, {});
-    } catch {
-      setMsg("ファイルが読めませんでした（JSONのファイルを選んでください）");
+    const next = { ...loaded };
+    const errs: string[] = [];
+    for (const f of fs) {
+      const r = await readOne(f);
+      if (!r.ok) {
+        errs.push(`「${f.name}」：${r.why}`);
+        continue;
+      }
+      const o = (r.data && typeof r.data === "object" ? r.data : {}) as Record<string, unknown>;
+      if (Array.isArray(o.kyu_days) || (o.backup && typeof o.backup === "object")) next.backup = { name: f.name, data: r.data, days: Array.isArray(o.kyu_days) ? o.kyu_days.length : 0 };
+      else if (o.kind === "kyushin-names" || Array.isArray(o.staff)) next.names = { name: f.name, data: r.data, people: Array.isArray(o.staff) ? o.staff.length : 0 };
+      else errs.push(`「${f.name}」：休診日アプリのバックアップでも、名前の対応ファイルでもないようです`);
+    }
+    setLoaded(next);
+    if (errs.length) setMsg(errs.join("／"));
+    const files = [next.backup?.data, next.names?.data].filter(Boolean);
+    setFileName([next.backup?.name, next.names?.name].filter(Boolean).join("・"));
+    if (next.backup && next.names) {
+      setFile(files);
+      await check(files, {});
     }
   };
   const check = async (f: unknown, m: Record<string, string>) => {
@@ -319,11 +350,22 @@ function ImportBox({ data, onSaved }: { data: KyData; onSaved: Saved }) {
       <p className="text-xs text-[#5F6B64]">
         ダウンロードフォルダの <b>kyushin-kinmu-（日付）.json</b>（今のアプリのバックアップ）と <b>kyushin-names-20261230.json</b>（名前の対応）の2つを、いっしょに選んでください（Ctrlを押しながら2つ目を押す）。取り込む前に中身と数を見比べられます。何度取り込んでも重なりません。今のアプリのデータは変わりません。
       </p>
-      <label className={`${btn} inline-flex cursor-pointer items-center`}>
-        📂 2つのファイルを選ぶ
-        <input type="file" multiple accept="application/json,.json" onChange={(e) => pick(e.target.files)} className="sr-only" />
-      </label>
-      {fileName && <p className="text-xs text-[#5F6B64]">選んだファイル：{fileName}</p>}
+      <div className="flex flex-wrap items-center gap-2">
+        <label className={`${btn} inline-flex cursor-pointer items-center`}>
+          📂 ファイルを選ぶ（1つずつでも、2つまとめてでも）
+          <input type="file" multiple accept=".json,application/json" onChange={(e) => (pick(e.target.files), (e.target.value = ""))} className="sr-only" />
+        </label>
+        {(loaded.backup || loaded.names) && (
+          <button type="button" onClick={() => (setLoaded({}), setPreview(null), setFile(null), setFileName(""), setMsg(""))} className="text-xs text-[#5F6B64] underline">
+            選びなおす
+          </button>
+        )}
+      </div>
+      <ul className="space-y-1 text-sm">
+        <li className={loaded.backup ? "text-[#3F5442]" : "text-[#5F6B64]"}>{loaded.backup ? `✓ ① バックアップ：${loaded.backup.name}（休診日 ${loaded.backup.days}件）` : "① バックアップ（kyushin-kinmu-…json）：まだ"}</li>
+        <li className={loaded.names ? "text-[#3F5442]" : "text-[#5F6B64]"}>{loaded.names ? `✓ ② 名前の対応：${loaded.names.name}（${loaded.names.people}人）` : "② 名前の対応（kyushin-names-…json）：まだ"}</li>
+      </ul>
+      {fileName && busy && <p className="text-xs text-[#5F6B64]">見比べています…</p>}
       {msg && <p className={`text-sm ${msg.startsWith("✓") ? "text-[#3F5442]" : "text-[#A9443C]"}`}>{msg}</p>}
       {preview && (
         <div className="space-y-3">
