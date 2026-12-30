@@ -188,6 +188,12 @@ function HrEventItem({
               </label>
             ))}
           </div>
+          {d.kind === "maternity" && <MaternityFlow periods={d.periods} />}
+          {d.kind === "leave" && (
+            <p className="rounded-md border border-pink-100 bg-pink-50 px-2 py-1.5 text-xs text-pink-900">
+              休職の期間中は、休診日の出勤希望・日報・朝礼の当番・タスクの担当の候補・お知らせの出欠・1on1の知らせの対象から自動で外れます（未回答・未提出にも数えません）。復職日を入れると、その日から対象に戻ります。
+            </p>
+          )}
           {d.kind === "maternity" && (
             <p className="text-[10px] text-gray-500">出産予定日を入れると、出産日以外の日（産前休業の開始・産後休業の終わり・育休・復職）が予定日で仮に入ります。出産日を入れると、出産日で計算し直します（手で直した日はそのまま）。産前休業の開始日になると、スタッフ一覧などの在籍が自動で「産休・育休中」に変わります。計算は法律の目安です（産前6週・産後8週・子が1歳になる前日まで）。実際の日付は、本人の申出と書類で確かめてください。</p>
           )}
@@ -253,7 +259,14 @@ function HrEventItem({
       {dirty && (
         <button
           type="button"
-          onClick={() => void onSave(d)}
+          onClick={() => {
+            // 第162便: 保存のとき、空いている日（産後・育休・復職）を予定日・出産日から埋め、上の「休業の始まり」を産前休業の開始にそろえる
+            if (d.kind === "maternity") {
+              const periods = fillMaternityDates(d.periods);
+              void onSave({ ...d, periods, date: periods.prenatalStart || d.date });
+            } else if (d.kind === "leave") void onSave({ ...d, date: d.periods.start || d.date });
+            else void onSave(d);
+          }}
           className="rounded-md bg-teal-600 px-4 text-sm text-white hover:bg-teal-700 min-h-[40px]"
         >
           💾 保存
@@ -261,4 +274,43 @@ function HrEventItem({
       )}
     </li>
   );
+}
+
+// 第162便: 産休・育休の「これからの流れ」— 空いている日は予定日・出産日から法律の目安で補って見せる（保存すると欄にも入る）
+function MaternityFlow({ periods }: { periods: Record<string, string> }) {
+  const p = fillMaternityDates(periods);
+  if (!p.dueDate && !p.birthDate && !p.prenatalStart) return null;
+  const md = (v?: string) => (v ? v.replaceAll("-", "/") : "—");
+  const birth = p.birthDate || p.dueDate;
+  const t = today();
+  const rows: { label: string; from?: string; to?: string; cur: boolean }[] = [
+    { label: "🤰 産前休業", from: p.prenatalStart, to: birth, cur: !!p.prenatalStart && p.prenatalStart <= t && t <= (birth || "9999") },
+    { label: "👶 産後休業", from: birth ? nextDay(birth) : "", to: p.postnatalEnd, cur: !!birth && nextDay(birth) <= t && t <= (p.postnatalEnd || "") },
+    { label: "🍼 育児休業", from: p.childcareStart, to: p.childcareEnd, cur: !!p.childcareStart && p.childcareStart <= t && t <= (p.childcareEnd || "") },
+    { label: "🌱 復職", from: p.returnDate, cur: !!p.returnDate && t >= p.returnDate },
+  ];
+  const guessed = ["postnatalEnd", "childcareStart", "childcareEnd", "returnDate"].some((k) => !periods[k] && p[k]);
+  return (
+    <div className="rounded-md border border-pink-100 bg-pink-50 px-2 py-2 text-xs text-pink-900 space-y-1" data-maternity-flow>
+      <p className="font-semibold">これからの流れ（自動で切り替わります）</p>
+      <ul className="space-y-0.5">
+        {rows.map((r) => (
+          <li key={r.label} className={r.cur ? "font-semibold" : ""}>
+            {r.label}：{md(r.from)}{r.to !== undefined ? ` 〜 ${md(r.to)}` : " から"}
+            {r.cur && " ← いま"}
+          </li>
+        ))}
+      </ul>
+      <p>
+        産前休業の開始から復職の前日までは、休診日の出勤希望・日報・朝礼の当番・タスクの担当の候補・お知らせの出欠・1on1の知らせの対象から自動で外れます（未回答・未提出にも数えません）。名簿・過去の記録・ポートフォリオはそのままです。
+      </p>
+      {guessed && <p className="text-pink-800">※ 空いている日は予定日から計算した目安です。「💾 保存」で欄にも入ります。出産日・育休の終わりが決まったら直してください。</p>}
+    </div>
+  );
+}
+
+function nextDay(ymd: string): string {
+  const d = new Date(`${ymd}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
 }

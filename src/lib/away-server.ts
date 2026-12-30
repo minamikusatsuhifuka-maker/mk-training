@@ -5,7 +5,7 @@
 // 名簿・過去の記録・ポートフォリオはそのまま（消さない・隠さない）。
 import { createSupabaseAdminClient } from "./supabase-admin";
 import { fetchAllStaffContacts } from "./staff-contacts-server";
-import { loadLeaveStatusMap } from "./staff-file-server";
+import { loadHrLeaveUserIds, loadLeaveStatusMap } from "./staff-file-server";
 import { normalizePersonName } from "./staff-sheet";
 
 export type AwayKind = "maternity" | "leave" | "left";
@@ -21,16 +21,19 @@ export async function loadAwayInfo(admin = createSupabaseAdminClient()): Promise
   if (cache && Date.now() - cache.at < TTL) return cache.info;
   const byId = new Map<string, Away>();
   const byName = new Map<string, Away>();
-  const [contacts, hr] = await Promise.all([
+  const [contacts, hr, tracked] = await Promise.all([
     fetchAllStaffContacts(admin)
       .then((r) => r.contacts)
       .catch(() => []),
     loadLeaveStatusMap(admin).catch(() => new Map<string, { employment: "maternity" | "leave"; label: string }>()),
+    loadHrLeaveUserIds(admin),
   ]);
   const nameOfId = new Map<string, string>();
   for (const c of contacts) {
     if (c.userId) nameOfId.set(c.userId, c.name);
     if (c.employment === "active") continue;
+    // 第162便: 人事手続きに産休・育休・休職の期間がある人は、期間が正本（復職日を過ぎたら区分が残っていても対象に戻る）。退職は区分のまま
+    if (c.employment !== "left" && c.userId && tracked.has(c.userId)) continue;
     const a: Away = { kind: c.employment, label: LABEL[c.employment] };
     if (c.userId) byId.set(c.userId, a);
     byName.set(normalizePersonName(c.name), a);

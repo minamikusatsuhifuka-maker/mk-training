@@ -269,6 +269,15 @@ export async function loadLeaveStatusMap(admin: StaffFileClient, today = new Dat
   return out;
 }
 
+/** 第162便: 産休・育休・休職の手続き（期間）を登録してある人。この人たちの「いま休み中か」は手続きの期間が決める */
+export async function loadHrLeaveUserIds(admin: StaffFileClient): Promise<Set<string>> {
+  try {
+    return new Set((await fetchHrEvents(admin)).filter((e) => e.kind === "maternity" || e.kind === "leave").map((e) => e.userId));
+  } catch {
+    return new Set();
+  }
+}
+
 // ─── 第122便: 休暇の申請（本人＋管理者。保存は採用資料と同じ非公開の表） ───
 
 export async function fetchLeaves(admin: StaffFileClient, userId?: string): Promise<LeaveRequest[]> {
