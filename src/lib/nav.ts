@@ -154,6 +154,8 @@ export const MASTER_ITEMS: MasterItem[] = [
   // 第155便: 🗓️ 休診日（今の休診日アプリをポータルへ移した第1段）。スイッチ kyushin がOFFの間は院長・任された人・調整役・検証用だけ
   // 第160便: 📝 日々の取り組み（今日の記録・みんなの記録・引継ぎ）。スイッチ daily がOFFの間は院長・河村・検証用だけ
   { key: "/daily", href: "/daily", label: "📝 日々の取り組み", categoryId: "daily", featureId: "daily" },
+  // 第167便: 🎭 役割（旧院内アプリ「役割の希望と担当表」）。スイッチ yakuwari がOFFの間は院長・任された人・検証用だけ
+  { key: "/yakuwari", href: "/yakuwari", label: "🎭 役割", categoryId: "apps", featureId: "yakuwari" },
   { key: "/kyushin", href: "/kyushin", label: "🗓️ 休診日", categoryId: "apps", featureId: "kyushin" },
   { key: "/medical-fees", href: "/medical-fees", label: "💴 算定・点数表", featureId: "page_medical_fees", categoryId: "work" },
   { key: "/expert", href: "/expert", label: "⭐ エキスパートの働き方", featureId: "page_expert", categoryId: "work" },

@@ -9,6 +9,7 @@
 
 import { KyushinPortfolio } from "@/components/kyushin/KyushinPortfolio";
 import { DailyPortfolio } from "@/components/daily/DailyPortfolio";
+import { YakuwariPortfolio } from "@/components/yakuwari/YakuwariPortfolio";
 import { GrowthAnalysisCard } from "@/components/GrowthAnalysisCard";
 import { EntryRecordsCard } from "@/components/EntryRecordsCard";
 import { GOAL_LEVELS } from "@/lib/staff-growth";
@@ -790,6 +791,7 @@ export function StaffGrowthDetail({ userId, embedTab }: { userId: string; embedT
       <div className="mb-3">
         <KyushinPortfolio userId={userId} />
         <DailyPortfolio userId={userId} />
+        <YakuwariPortfolio userId={userId} />
       </div>
       {/* 学びの記録（管理者は追加・編集できる・B-4） */}
       <section id="learning" className="space-y-2">

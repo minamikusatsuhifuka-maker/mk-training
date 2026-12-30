@@ -115,6 +115,7 @@ export const ADMIN_ITEMS: readonly AdminItem[] = [
   { key: "quality-world", label: "🖼 上質世界の壁（チワワの部屋）", href: "/admin/quality-world", delegable: false, reason: "チワワの部屋の壁に飾る上質世界（価値観・クリニック・家族・仲間・歩み・未来の美容棟・願望・ビジョン）の題名・ひとこと・開く画面・願望の言葉" },
   { key: "gifts", label: "📇 関係先の名簿（取引先・年賀状）", href: "/admin/gifts", delegable: true, reason: "スタッフ以外で関わる方（取引先・連携先・士業など）の連絡先・院内の担当・先方の担当の移り変わりと、年賀状・暑中見舞い・お歳暮・お中元の記録" },
   // 第158便: 🗓️ 休診日管理（休診日ごとの希望・確定・記録を一画面で。担当＝河村が確定する。院長と河村は同じ権限）
+  { key: "yakuwari", label: "🎭 役割管理", href: "/admin/yakuwari", delegable: true, reason: "研修・院内イベントの企画ごとの役割・指名・希望・抽選・担当表。公開の状態（したく中・受付中・受付終了・担当決定）を一目で見て切り替える。旧院内アプリからの取り込み" },
   { key: "kyushin", label: "🗓️ 休診日管理", href: "/admin/kyushin", delegable: true, reason: "休診日ごとの出勤希望・未回答・確定・午前午後の人数・記録を一画面で。Googleカレンダーから取り込む・休診日の追加と編集・出勤の確定・担当の設定・メンバーの勤務曜日と対象・データ移行とバックアップ" },
   { key: "task-categories", label: "🏷️ タスクの設定（分類・リンク）", href: "/admin/task-categories", delegable: true, reason: "タスクの分類と、あわせて使う場所のリンク", contentKeys: ["task_category_config", "task_related_links"] },
   // 197: 1on1の事前アンケートの質問。1on1は「個人の記録」の系統なので院長のみ（183 B-2・/admin/portal の🤝1on1タブと同じ扱い）
