@@ -192,48 +192,85 @@ function FragmentRow({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-// 第165便: 取り込みで名前が合わなかった人（名簿外xxxx）を、名簿の本人に付け替える → 本人の記録・ポートフォリオに入る
+// 第165便→第166便: 取り込みで名前が合わなかった人（名簿外xxxx）を、名簿の本人に付け替える → 本人の記録・ポートフォリオに入る
+// 付け替える前に、その人の記録（日付・目的・ふりかえり）を全部見せて、本人のものだと確かめてから押す
 function UnknownPeople({ data, run }: { data: KyData; run: Run }) {
   const ids = useMemo(() => unknownPeople(data.plan, new Set(data.roster.map((p) => p.id))), [data]);
   const [pick, setPick] = useState<Record<string, string>>({});
+  const [ok, setOk] = useState<Record<string, boolean>>({});
   if (ids.length === 0) return null;
-  const count = (id: string) => data.plan.days.filter((d) => d.wishes[id] || d.final[id] || d.records[id]).length;
+  const daysOf = (id: string) => data.plan.days.filter((d) => d.wishes[id] || d.final[id] || d.records[id] || d.training.includes(id));
+  const CH: Record<string, string> = { yes: "○ 出勤したい", maybe: "△ 調整できる", no: "× お休み", note: "💬 相談" };
   return (
     <section className="rounded-xl border border-amber-300 bg-amber-50 p-3 space-y-2" data-kyushin-unknown>
       <p className="text-sm font-semibold text-amber-900">👤 名簿にいない人の記録があります（取り込みで名前が合わなかった人）</p>
-      <p className="text-xs text-amber-900">だれの記録かを選んで「付け替える」を押すと、その人の希望・出勤・記録・引継ぎになり、本人のポートフォリオにも出ます。</p>
-      {ids.map((id) => (
-        <div key={id} className="flex flex-wrap items-center gap-2 rounded-lg bg-white px-3 py-2">
-          <span className="text-sm font-medium text-[#2F3A34]">{id.slice(2)}</span>
-          <span className="text-xs text-[#5F6B64]">（{count(id)}日分）</span>
-          <span aria-hidden="true">→</span>
-          <select
-            aria-label={`${id.slice(2)} はだれか`}
-            className="min-h-[44px] rounded-lg border border-[#DDD6CB] bg-white px-2 text-sm"
-            value={pick[id] ?? ""}
-            onChange={(e) => setPick({ ...pick, [id]: e.target.value })}
-          >
-            <option value="">だれの記録か選ぶ</option>
-            {data.roster.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-                {p.away ? `（${p.away}）` : ""}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            disabled={!pick[id]}
-            onClick={() => {
-              const to = data.roster.find((p) => p.id === pick[id]);
-              if (to && window.confirm(`${id.slice(2)} の記録を、${to.name}さんの記録に付け替えます。よろしいですか？`)) void run({ action: "remapPerson", from: id, to: to.id }, `✓ ${to.name}さんの記録に付け替えました`);
-            }}
-            className="min-h-[44px] rounded-lg bg-[#3F5442] px-4 text-sm font-semibold text-white disabled:opacity-50"
-          >
-            付け替える
-          </button>
-        </div>
-      ))}
+      <p className="text-xs text-amber-900">下の記録を読んで、だれのものかを確かめてから付け替えてください。付け替えると、その人の希望・出勤・記録・引継ぎになり、本人のポートフォリオにも出ます。</p>
+      {ids.map((id) => {
+        const days = daysOf(id);
+        const to = data.roster.find((p) => p.id === pick[id]);
+        return (
+          <div key={id} className="space-y-2 rounded-lg bg-white px-3 py-2">
+            <p className="text-sm font-medium text-[#2F3A34]">
+              {id.slice(2)} <span className="text-xs font-normal text-[#5F6B64]">（{days.length}日分の記録）</span>
+            </p>
+            <ul className="max-h-60 space-y-1 overflow-y-auto rounded-md border border-[#EFEBE4] p-2 text-xs text-[#38443E]">
+              {days.map((d) => {
+                const w = d.wishes[id];
+                const f = d.final[id];
+                const r = d.records[id];
+                return (
+                  <li key={d.id} className="border-b border-[#F4F2EE] pb-1 last:border-0">
+                    <b>{dayLabel(d.date)}</b> {d.reason}
+                    {w && ` ／ 希望：${CH[w.choice] ?? w.choice}${w.purpose ? `「${w.purpose}」` : ""}`}
+                    {f && ` ／ 確定：${f.status === "work" ? "出勤" : "お休み"}`}
+                    {d.training.includes(id) && " ／ 研修などで不在"}
+                    {r && (
+                      <span className="block text-[#5F6B64]">
+                        記録：{r.purpose && `目的「${r.purpose}」 `}
+                        {r.review && `ふりかえり「${r.review.slice(0, 80)}${r.review.length > 80 ? "…" : ""}」`}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="flex flex-wrap items-center gap-2">
+              <span aria-hidden="true">→</span>
+              <select
+                aria-label={`${id.slice(2)} はだれか`}
+                className="min-h-[44px] rounded-lg border border-[#DDD6CB] bg-white px-2 text-sm"
+                value={pick[id] ?? ""}
+                onChange={(e) => {
+                  setPick({ ...pick, [id]: e.target.value });
+                  setOk({ ...ok, [id]: false });
+                }}
+              >
+                <option value="">だれの記録か選ぶ</option>
+                {data.roster.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                    {p.away ? `（${p.away}）` : ""}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {to && (
+              <label className="flex min-h-[44px] items-center gap-2 text-sm text-[#2F3A34]">
+                <input type="checkbox" className="h-5 w-5" checked={!!ok[id]} onChange={(e) => setOk({ ...ok, [id]: e.target.checked })} />
+                上の{days.length}日分が、すべて{to.name}さんの記録だと確かめました
+              </label>
+            )}
+            <button
+              type="button"
+              disabled={!to || !ok[id]}
+              onClick={() => to && void run({ action: "remapPerson", from: id, to: to.id }, `✓ ${to.name}さんの記録に付け替えました（付け替える前の控えを保存しました）`)}
+              className="min-h-[44px] rounded-lg bg-[#3F5442] px-4 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              付け替える
+            </button>
+          </div>
+        );
+      })}
     </section>
   );
 }

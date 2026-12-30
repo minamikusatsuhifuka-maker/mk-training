@@ -379,6 +379,8 @@ export async function POST(req: Request) {
     if (!from.startsWith("n:") || !roster.some((p) => p.id === to)) return bad("付け替える人を選んでください");
     const r = remapPerson(plan, from, to);
     if (r.moved === 0) return bad("付け替えるものが見つかりませんでした", 409);
+    // 第166便: 付け替える前の控え（間違えたときに戻せるように。読み書きはサーバーだけ）
+    if (!(await serverPutContentRow(`${KYUSHIN_KEY}_before_remap`, "admin", { at: now, by: myName, from, to, plan }, user.email || me))) return bad("控えを保存できなかったので、付け替えをやめました", 500);
     Object.assign(plan, r.plan);
     const toName = roster.find((p) => p.id === to)?.name ?? "";
     plan.importLog = [{ at: now, by: myName, summary: `${from.slice(2)} を ${toName} さんに付け替え（${r.moved}か所）` }, ...plan.importLog].slice(0, 50);
