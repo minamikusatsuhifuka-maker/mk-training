@@ -157,6 +157,7 @@ import {
   type ChoreiPost,
   type ChoreiRotation,
 } from "@/lib/chorei";
+import { EMPTY_AWAY, isAwayMember, loadAway, type AwaySet } from "@/lib/away";
 import { loadProfilesIndex } from "@/lib/staff-profiles";
 import type { StaffProfileIndexEntry } from "@/lib/staff-profiles";
 import {
@@ -719,6 +720,11 @@ export default function AdminPortalPage() {
   );
 
   // 朝礼サポート（chorei_data・指示書108）: 輪番＋投稿
+  // 第161便: 産休・育休・休職中の人は当番を飛ばす（順番には残す）
+  const [choreiAway, setChoreiAway] = useState<AwaySet>(EMPTY_AWAY);
+  useEffect(() => {
+    loadAway().then(setChoreiAway);
+  }, []);
   const [choreiRotation, setChoreiRotation] =
     useState<ChoreiRotation>(EMPTY_ROTATION);
   const [choreiPosts, setChoreiPosts] = useState<ChoreiPost[]>([]);
@@ -2187,7 +2193,7 @@ export default function AdminPortalPage() {
   // ⏭ 次へ送る（ポインタ前進のみ・投稿なし）
   const advanceChorei = () =>
     mutateChorei(
-      (rotation, posts) => ({ rotation: advancePointer(rotation), posts }),
+      (rotation, posts) => ({ rotation: advancePointer(rotation, (m) => isAwayMember(choreiAway, m)), posts }),
       "⏭ 当番を次へ送りました"
     );
 
@@ -4141,7 +4147,9 @@ export default function AdminPortalPage() {
             ) : (
               <ul className="space-y-1">
                 {choreiRotation.order.map((m, i) => {
-                  const isCurrent = i === choreiRotation.pointer;
+                  const cur = currentDuty(choreiRotation, (x) => isAwayMember(choreiAway, x));
+                  const isCurrent = !!cur && choreiRotation.order.indexOf(cur) === i;
+                  const away = isAwayMember(choreiAway, m);
                   return (
                     <li
                       key={`${m.staffId || m.name}_${i}`}
@@ -4159,6 +4167,11 @@ export default function AdminPortalPage() {
                         {isCurrent && (
                           <span className="ml-2 text-[10px] font-medium bg-orange-200 text-orange-900 rounded-full px-2 py-0.5">
                             🎤 現在の当番
+                          </span>
+                        )}
+                        {away && (
+                          <span className="ml-2 text-[10px] font-medium bg-pink-100 text-pink-800 rounded-full px-2 py-0.5">
+                            お休み中（とばします）
                           </span>
                         )}
                       </span>

@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
     if (!r) return NOT_FOUND();
     const testSeed = r.n ? r.n.testSeed : !!r.att?.testSeed;
     const [accounts, rsvps] = await Promise.all([loadAccounts(auth.admin), fetchRsvpsFor(auth.admin, noticeId)]);
-    const audience = audienceOf(testSeed, accounts);
+    const audience = audienceOf(testSeed, accounts, { includeAway: true });
     const rsvpBy = new Map(rsvps.map((x) => [x.userId, x.status]));
     const candidates: { userId: string; name: string; rsvp: RsvpStatus | "none" }[] = audience.map((a) => ({
       userId: a.id,
@@ -90,7 +90,7 @@ export async function PUT(req: NextRequest) {
     if (!raw) return NextResponse.json({ error: "参加した人を選んでください" }, { status: 400 });
     const testSeed = r.n ? r.n.testSeed : !!r.att?.testSeed;
     const accounts = await loadAccounts(auth.admin);
-    const allowed = new Set([...audienceOf(testSeed, accounts).map((a) => a.id), ...(r.att?.userIds ?? [])]);
+    const allowed = new Set([...audienceOf(testSeed, accounts, { includeAway: true }).map((a) => a.id), ...(r.att?.userIds ?? [])]);
     const userIds = Array.from(new Set(raw.filter((x): x is string => typeof x === "string")));
     const stray = userIds.filter((id) => !allowed.has(id));
     if (stray.length > 0) return NextResponse.json({ error: "このイベントの相手ではない人が含まれています" }, { status: 400 });

@@ -39,6 +39,7 @@ import {
 import { normalizePresurveyData } from "./one-on-one-presurvey";
 import { PRESURVEY_CONTENT_TYPE } from "./presurvey-access-server";
 import { isTestSeedUser } from "./test-seed";
+import { loadAwayMap } from "./away-server";
 import {
   presurveyMailReady,
   scheduleReminderMailReady,
@@ -176,6 +177,8 @@ export async function dispatchPresurveyAlerts(
   const userById = new Map((users?.users ?? []).map((u) => [u.id, u]));
 
   const sentIds = await fetchAlertSentIds(admin);
+  // 第161便: 産休・育休・休職・退職中の人には知らせない（未提出として数えない）
+  const away = await loadAwayMap(admin).catch(() => new Map());
   const out: PresurveyAlertOutcome = {
     ...base,
     status: ready.ready ? "sent" : "skipped",
@@ -190,6 +193,7 @@ export async function dispatchPresurveyAlerts(
   for (const s of schedules) {
     const user = userById.get(s.userId);
     if (!user) continue; // アカウントが無い＝止まる
+    if (away.has(s.userId)) continue;
     // 無効化されたアカウントには送らない
     const banned = (user as { banned_until?: unknown }).banned_until;
     if (typeof banned === "string" && banned && banned !== "none") continue;

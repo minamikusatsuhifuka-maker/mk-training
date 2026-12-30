@@ -1,5 +1,6 @@
 "use client";
 
+import { EMPTY_AWAY, allAssigneesAway, isAwayName, loadAway, type AwaySet } from "@/lib/away";
 import {
   Fragment,
   Suspense,
@@ -115,6 +116,11 @@ function TasksPageInner() {
   const [members, setMembers] = useState<string[]>([]);
   // 2026-08-07: 無効化されたアカウントの名前（担当者候補から外す。過去タスクの表示名は残す）
   const [disabledNames, setDisabledNames] = useState<string[]>([]);
+  // 第161便: 産休・育休・休職中の人（新しい担当の候補と件数の集計から外す。今のタスクの表示はそのまま）
+  const [away, setAway] = useState<AwaySet>(EMPTY_AWAY);
+  useEffect(() => {
+    loadAway().then(setAway);
+  }, []);
   const [loaded, setLoaded] = useState(false);
   const [now, setNow] = useState<Date | null>(null);
 
@@ -305,9 +311,15 @@ function TasksPageInner() {
     // すでに割り当て済みのタスクの表示名はそのまま（過去記録を壊さない）。
     const off = new Set(disabledNames);
     return Array.from(set)
-      .filter((a) => !off.has(a))
+      .filter((a) => !off.has(a) && !isAwayName(away, a))
       .sort((a, b) => a.localeCompare(b, "ja"));
-  }, [members, tasks, disabledNames]);
+  }, [members, tasks, disabledNames, away]);
+  // 絞り込みには、お休み中の人の今のタスクも選べるように残す
+  const filterAssigneeOptions = useMemo(() => {
+    const set = new Set(assigneeOptions);
+    tasks.forEach((t) => assigneesOf(t).forEach((a) => isAwayName(away, a) && set.add(a)));
+    return Array.from(set).sort((a, b) => a.localeCompare(b, "ja"));
+  }, [assigneeOptions, tasks, away]);
 
   // カテゴリフィルタの選択肢（表示中の定義 ∪ タスクで使用中のカテゴリ）
   const categoryOptions = useMemo(() => {
@@ -341,8 +353,8 @@ function TasksPageInner() {
 
   // 件数サマリー（常に実数）
   const counts = useMemo(
-    () => (now ? taskCounts(assigneeFilteredTasks, now) : null),
-    [assigneeFilteredTasks, now]
+    () => (now ? taskCounts(assigneeFilteredTasks.filter((t) => !allAssigneesAway(away, assigneesOf(t))), now) : null),
+    [assigneeFilteredTasks, now, away]
   );
 
   // 表示対象（担当者＋完了を隠す＋期限サマリーフィルタ）
@@ -910,7 +922,7 @@ function TasksPageInner() {
             className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
           >
             <option value="">担当者：すべて</option>
-            {assigneeOptions.map((a) => (
+            {filterAssigneeOptions.map((a) => (
               <option key={a} value={a}>
                 {a}
               </option>

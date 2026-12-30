@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { jstTodayYmd } from "@/lib/library";
 import { assigneesOf, bucketOf, loadTasks } from "@/lib/staff-tasks";
+import { normalizePersonName } from "@/lib/staff-sheet";
 
 type Member = {
   name: string;
@@ -77,6 +78,9 @@ export function AdminTodayCard() {
     ]).then(([roster, hr, tasks, appr]) => {
       if (!alive) return;
       const members = (roster?.members ?? []).filter((m) => m.employment !== "left");
+      // 第161便: 産休・育休・休職中の人は、面談・振り返り・サーベイ・タスクの「対応すること」から外す（人事手続きの書類は残す）
+      const awayNames = new Set(members.filter((m) => m.employment === "maternity" || m.employment === "leave").map((m) => normalizePersonName(m.name)));
+      const working = members.filter((m) => m.employment !== "maternity" && m.employment !== "leave");
       // 第94便: その人のページ（スタッフ管理の中）の「ポートフォリオ › 面談」を直接開く
       const sheet = (m: Member) => (m.userId ? `/admin/staff-members/${encodeURIComponent(m.userId)}?view=one_on_one` : "/admin/staff-members");
       const nameOf = new Map(members.filter((m) => m.userId).map((m) => [m.userId!, m.name]));
@@ -86,7 +90,7 @@ export function AdminTodayCard() {
         if (g.rows.length > 0 || g.summary) out.push(g);
       };
 
-      const openTasks = tasks.filter((t) => t.status !== "done");
+      const openTasks = tasks.filter((t) => t.status !== "done" && !(assigneesOf(t).length > 0 && assigneesOf(t).every((a) => awayNames.has(normalizePersonName(a)))));
       const taskRow = (t: (typeof tasks)[number]): Row => ({
         name: t.title,
         note: [assigneesOf(t).join("・"), t.due ? md(t.due.slice(0, 10)) : ""].filter(Boolean).join("／"),
@@ -99,7 +103,7 @@ export function AdminTodayCard() {
         icon: "🗣️",
         label: "今日の面談",
         href: "/admin/staff-members",
-        rows: members
+        rows: working
           .filter((m) => m.next?.date === today)
           .map((m) => ({ name: `${m.name}さん`, note: `${m.next!.time}・事前アンケート${m.next!.answered ? "回答済み" : "まだ"}`, href: sheet(m) })),
       });
@@ -109,7 +113,7 @@ export function AdminTodayCard() {
         icon: "💬",
         label: "振り返りへの返信",
         href: "/admin/staff-members",
-        rows: members
+        rows: working
           .filter((m) => m.yearReview && m.yearReview.core >= m.yearReview.coreTotal && !m.yearReview.comment)
           .map((m) => ({ name: `${m.name}さん`, note: "書けています・ひとこと待ち", href: sheet(m) })),
       });
@@ -119,7 +123,7 @@ export function AdminTodayCard() {
         icon: "📝",
         label: "サーベイの修正待ち",
         href: "/admin/staff-members",
-        rows: members.filter((m) => m.survey?.state === "partial").map((m) => ({ name: `${m.name}さん`, note: "本人の画面に知らせが出ています", href: sheet(m) })),
+        rows: working.filter((m) => m.survey?.state === "partial").map((m) => ({ name: `${m.name}さん`, note: "本人の画面に知らせが出ています", href: sheet(m) })),
       });
       push({
         key: "leave-approval",

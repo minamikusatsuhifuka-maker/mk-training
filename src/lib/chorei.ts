@@ -139,21 +139,36 @@ function memberKey(m: ChoreiMember): string {
   return m.staffId || `name:${m.name}`;
 }
 
-export function currentDuty(rot: ChoreiRotation): ChoreiMember | null {
-  return rot.order.length > 0 ? (rot.order[rot.pointer] ?? null) : null;
+// 第161便: 産休・育休・休職中の人は順番に残したまま飛ばす（isAway）。全員お休みなら飛ばさない
+export type AwayCheck = (m: ChoreiMember) => boolean;
+function firstFrom(rot: ChoreiRotation, start: number, isAway?: AwayCheck): number {
+  const n = rot.order.length;
+  if (!isAway) return start % n;
+  for (let i = 0; i < n; i++) {
+    const k = (start + i) % n;
+    if (!isAway(rot.order[k])) return k;
+  }
+  return start % n;
 }
 
-export function nextDuty(rot: ChoreiRotation): ChoreiMember | null {
+export function currentDuty(rot: ChoreiRotation, isAway?: AwayCheck): ChoreiMember | null {
   if (rot.order.length === 0) return null;
-  return rot.order[(rot.pointer + 1) % rot.order.length] ?? null;
+  return rot.order[firstFrom(rot, rot.pointer, isAway)] ?? null;
 }
 
-// ポインタを次へ進める（order が空なら何もしない）
-export function advancePointer(rot: ChoreiRotation): ChoreiRotation {
+export function nextDuty(rot: ChoreiRotation, isAway?: AwayCheck): ChoreiMember | null {
+  if (rot.order.length === 0) return null;
+  const cur = firstFrom(rot, rot.pointer, isAway);
+  return rot.order[firstFrom(rot, cur + 1, isAway)] ?? null;
+}
+
+// ポインタを次へ進める（order が空なら何もしない）。お休み中の人は飛ばす
+export function advancePointer(rot: ChoreiRotation, isAway?: AwayCheck): ChoreiRotation {
   if (rot.order.length === 0) return rot;
+  const cur = firstFrom(rot, rot.pointer, isAway);
   return {
     ...rot,
-    pointer: (rot.pointer + 1) % rot.order.length,
+    pointer: firstFrom(rot, cur + 1, isAway),
     updatedAt: new Date().toISOString(),
   };
 }

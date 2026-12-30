@@ -187,7 +187,7 @@ async function migrateAssignees(admin: Admin, plans: GanttPlan[]): Promise<Gantt
   }
   return plans.map((p) => {
     if (!targets.includes(p)) return p;
-    const m = migrateAssigneeText(p.assignee, audienceOf(p.testSeed === true, accounts).map((a) => ({ id: a.id, name: a.name })));
+    const m = migrateAssigneeText(p.assignee, audienceOf(p.testSeed === true, accounts, { includeAway: true }).map((a) => ({ id: a.id, name: a.name })));
     if (m.assignees.length === 0) return p;
     const have = p.assignees ?? [];
     return { ...p, assignee: m.rest, assignees: [...have, ...m.assignees.filter((a) => !have.some((h) => h.id === a.id))] };
@@ -312,7 +312,7 @@ export async function loadClinicGoalBriefs(): Promise<ClinicGoalBrief[]> {
  */
 export async function teamCandidates(admin: Admin, testSeed: boolean): Promise<{ id: string; name: string }[]> {
   const accounts = await loadAccounts(admin);
-  return audienceOf(testSeed, accounts).map((a) => ({ id: a.id, name: a.name }));
+  return audienceOf(testSeed, accounts, { includeAway: true }).map((a) => ({ id: a.id, name: a.name }));
 }
 
 /** 送られてきたメンバーを、選べる人の中だけに絞り、名前を付け直す */

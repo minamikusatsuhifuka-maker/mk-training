@@ -42,7 +42,7 @@ export async function PUT(req: NextRequest) {
       if (!canProxyRsvp(n, auth)) {
         return NextResponse.json({ error: "代わりに直せるのは、つくった人と院長だけです" }, { status: 403 });
       }
-      const audience = audienceOf(n.testSeed, await loadAccounts(auth.admin));
+      const audience = audienceOf(n.testSeed, await loadAccounts(auth.admin), { includeAway: true });
       if (!audience.some((a) => a.id === target)) {
         return NextResponse.json({ error: "このイベントの出欠の相手ではありません" }, { status: 400 });
       }

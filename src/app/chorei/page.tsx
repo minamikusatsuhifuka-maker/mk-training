@@ -29,6 +29,7 @@ import {
 } from "@/lib/chorei";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { isAdminUser } from "@/lib/admin-role";
+import { EMPTY_AWAY, isAwayMember, loadAway, type AwaySet } from "@/lib/away";
 
 // ログイン中の管理者判定（/kizuki・LibraryBrowser と同じ流儀）
 function useIsAdmin(): boolean {
@@ -62,6 +63,12 @@ function formatDateTime(iso: string): string {
 
 function ChoreiPageBody() {
   const [rotation, setRotation] = useState<ChoreiRotation>(EMPTY_ROTATION);
+  // 第161便: 産休・育休・休職中の人は当番を飛ばす（順番には残す）
+  const [away, setAway] = useState<AwaySet>(EMPTY_AWAY);
+  useEffect(() => {
+    loadAway().then(setAway);
+  }, []);
+  const isAway = useCallback((m: { staffId: string; name: string }) => isAwayMember(away, m), [away]);
   const [posts, setPosts] = useState<ChoreiPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -97,8 +104,8 @@ function ChoreiPageBody() {
   }, [refresh]);
 
   const visible = useMemo(() => visibleChoreiPosts(posts), [posts]);
-  const duty = currentDuty(rotation);
-  const next = nextDuty(rotation);
+  const duty = currentDuty(rotation, isAway);
+  const next = nextDuty(rotation, isAway);
 
   const myName = useMemo(() => {
     if (!reactions.identity) return "";
@@ -116,7 +123,7 @@ function ChoreiPageBody() {
       // 投稿追加＋（チェックONなら）ポインタ前進を1回の書き込みで行う
       const data = await loadChoreiData();
       const now = new Date().toISOString();
-      const dutyNow = currentDuty(data.rotation);
+      const dutyNow = currentDuty(data.rotation, isAway);
       const post: ChoreiPost = {
         id: genChoreiId(),
         authorId: myId,
@@ -129,7 +136,7 @@ function ChoreiPageBody() {
         deleted: false,
       };
       const nextRotation = post.advanced
-        ? advancePointer(data.rotation)
+        ? advancePointer(data.rotation, isAway)
         : data.rotation;
       const nextPosts = [...data.posts, post];
       const ok = await saveChoreiData({

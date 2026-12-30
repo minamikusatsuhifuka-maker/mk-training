@@ -20,6 +20,7 @@ import { DAILY_FEATURE, canSee, isEmptyEntry, normalizeEntry } from "@/lib/daily
 import { KYUSHIN_KEY, finalOf } from "@/lib/kyushin";
 import { jstToday } from "@/lib/notices";
 import { STAFF_TASKS_KEY } from "@/lib/staff-tasks";
+import { loadAwayMap } from "@/lib/away-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -49,6 +50,8 @@ export async function GET(req: Request) {
   const today = jstToday();
 
   if (url.searchParams.get("summary") === "1") {
+    // 第161便: 産休・育休・休職中の人には「今日の記録」を出さない（書かなくても未記録として扱わない）
+    if ((await loadAwayMap().catch(() => new Map())).has(me)) return NextResponse.json({ needToday: false, tomorrow: "", away: true }, { headers: NO_STORE });
     const log = await loadDailyLog(me);
     const t = log.entries.find((e) => e.date === today);
     const prev = log.entries.find((e) => e.date < today && e.tomorrow.trim());

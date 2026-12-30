@@ -187,7 +187,7 @@ export async function saveDismissed(admin: Admin, ids: Set<string>, by: string):
 // ─── 関わった人に選べる人（本物には本物だけ・検証用には検証用だけ） ───
 
 export async function peopleCandidates(admin: Admin, testSeed: boolean): Promise<{ id: string; name: string }[]> {
-  return audienceOf(testSeed, await loadAccounts(admin)).map((a) => ({ id: a.id, name: a.name }));
+  return audienceOf(testSeed, await loadAccounts(admin), { includeAway: true }).map((a) => ({ id: a.id, name: a.name }));
 }
 
 export function pickPeople(raw: unknown, candidates: { id: string; name: string }[], keep: { id: string; name: string }[] = []): { id: string; name: string }[] {

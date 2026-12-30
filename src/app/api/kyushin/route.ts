@@ -16,7 +16,7 @@ import { isActiveAccountId, loadDelegatedItems } from "@/lib/admin-delegation-se
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { formatPersonName } from "@/lib/staff-sheet";
 import { STAFF_PROFILES_INDEX_KEY } from "@/lib/staff-profiles";
-import { loadLeaveStatusMap } from "@/lib/staff-file-server";
+import { loadAwayMap } from "@/lib/away-server";
 import { loadTestSeedIds } from "@/lib/test-seed-server";
 import { fetchCalendarEvents, loadCalendarConfig } from "@/lib/google-calendar";
 import { importLegacy } from "@/lib/kyushin-import";
@@ -62,7 +62,7 @@ async function loadRoster(viewer: User): Promise<RosterPerson[]> {
       .listUsers({ page: 1, perPage: 1000 })
       .then((r) => r.data?.users ?? [])
       .catch(() => [] as User[]),
-    loadLeaveStatusMap(admin).catch(() => new Map<string, { label: string }>()),
+    loadAwayMap(admin).catch(() => new Map<string, { label: string }>()),
     loadTestSeedIds().catch(() => new Set<string>()),
   ]);
   const banned = new Set(users.filter((u) => u.banned_until && new Date(u.banned_until).getTime() > Date.now()).map((u) => u.id));
