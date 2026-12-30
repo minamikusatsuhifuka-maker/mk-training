@@ -1,18 +1,19 @@
 "use client";
 
 // 第155便: 🗓️ 休診日（第1段）— スタッフの画面
-// いちばん上に「わたしのやること」。タブは 🗓️ 休診日／📝 みんなの記録／🔁 引継ぎ／⚙️ 調整・管理（調整役と担当だけ）
+// いちばん上に「わたしのやること」。タブは 🗓️ 休診日／📝 みんなの記録／🔁 引継ぎ（第158便：管理は管理画面「🗓️ 休診日管理」へ）
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { jstToday, nameOf, scoreOf, dayLabel, stageOf, type KyushinPlan, type Todo } from "@/lib/kyushin";
 import { FeatureUnavailable } from "@/components/FeatureGate";
 import { DayCard } from "./DayCard";
-import { KyushinAdmin } from "./KyushinAdmin";
 import { btn, input, inputInline, kyPost, type KyData } from "./kyushin-client";
 
-type Tab = "days" | "records" | "handover" | "admin";
+type Tab = "days" | "records" | "handover";
 const TODO_ICON: Record<Todo["kind"], string> = { wish: "🙋", record: "📝", change: "🔁", leave: "🌿", decide: "🧭", job: "🔧" };
 
 export function KyushinBoard() {
+  const router = useRouter();
   const [d, setD] = useState<KyData | null>(null);
   const [err, setErr] = useState("");
   const [hidden, setHidden] = useState(false);
@@ -54,6 +55,10 @@ export function KyushinBoard() {
   const list = showPast ? [...days].reverse() : days;
 
   const goto = (t: Todo) => {
+    if (t.kind === "decide" || t.kind === "change") {
+      router.push(`/admin/kyushin#day-${t.dayId}`);
+      return;
+    }
     setTab("days");
     const day = d.plan.days.find((x) => x.id === t.dayId);
     if (day && day.date < today) setShowPast(true);
@@ -65,7 +70,7 @@ export function KyushinBoard() {
     <div className="mx-auto max-w-4xl space-y-4 p-4 md:p-6" data-kyushin>
       <div>
         <h1 className="text-xl font-bold text-[#2F3A34]">🗓️ 休診日</h1>
-        <p className="mt-0.5 text-sm text-[#4F5A54]">院長が研修などで不在の日に、ふだん後回しになる大切なことに取り組む日です。希望を出す → 調整役が確定 → 当日の記録、の順に進みます。</p>
+        <p className="mt-0.5 text-sm text-[#4F5A54]">院長が研修などで不在の日に、ふだん後回しになる大切なことに取り組む日です。希望を出す → 担当が確定 → 当日の記録、の順に進みます。</p>
       </div>
 
       {/* わたしのやること */}
@@ -94,7 +99,6 @@ export function KyushinBoard() {
             ["days", "🗓️ 休診日"],
             ["records", "📝 みんなの記録"],
             ["handover", `🔁 引継ぎ${openHandovers ? ` ${openHandovers}` : ""}`],
-            ...(d.isCoordinator ? ([["admin", "⚙️ 調整・管理"]] as const) : []),
           ] as const
         ).map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k as Tab)} className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-lg px-2.5 text-sm sm:px-3 ${tab === k ? "bg-white font-semibold text-[#2F3A34] shadow-sm" : "text-[#5F6B64]"}`}>
@@ -115,7 +119,7 @@ export function KyushinBoard() {
           </div>
           {list.length === 0 && (
             <p className="rounded-xl border border-dashed border-[#DDD6CB] px-4 py-6 text-center text-sm text-[#5F6B64]">
-              {showPast ? "すんだ休診日はありません" : d.isCoordinator ? "これからの休診日はまだありません。「⚙️ 調整・管理」で Googleカレンダーから入れられます。" : "これからの休診日は、まだ入っていません。"}
+              {showPast ? "すんだ休診日はありません" : "これからの休診日は、まだ入っていません。"}
             </p>
           )}
           {list.map((x) => (
@@ -126,7 +130,15 @@ export function KyushinBoard() {
 
       {tab === "records" && <Records data={d} onSaved={onSaved} />}
       {tab === "handover" && <Handovers data={d} onSaved={onSaved} />}
-      {tab === "admin" && d.isCoordinator && <KyushinAdmin data={d} onSaved={onSaved} />}
+      {d.isCoordinator && (
+        <p className="text-xs text-[#5F6B64]">
+          🧭 休診日を入れる・確定する・担当とメンバー・データ移行は、管理画面の{" "}
+          <a href="/admin/kyushin" className="underline">
+            「🗓️ 休診日管理」
+          </a>
+          で行います。
+        </p>
+      )}
 
       <p className="text-xs text-[#5F6B64]">
         いまの休診日アプリ（点検・修理・清掃・関係先への連絡）は、ポータルへ移し終わるまで{" "}

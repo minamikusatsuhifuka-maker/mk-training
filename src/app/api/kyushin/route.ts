@@ -75,7 +75,7 @@ async function loadRoster(viewer: User): Promise<RosterPerson[]> {
     .sort((a, b) => a.name.localeCompare(b.name, "ja"));
 }
 
-/** 見られるか：スイッチ kyushin がONならだれでも。OFFの間は院長・任された人・調整役・検証用アカウントだけ（ほかは無いのと同じ404） */
+/** 見られるか：スイッチ kyushin がONならだれでも。OFFの間は院長・任された人・担当・検証用アカウントだけ（ほかは無いのと同じ404） */
 async function canView(user: User, manage: boolean, plan: KyushinPlan): Promise<boolean> {
   if (manage || isTestSeedUser(user) || plan.config.coordinatorIds.includes(user.id)) return true;
   return serverFeatureEnabled("kyushin");
@@ -105,6 +105,8 @@ export async function GET(req: Request) {
   const me = g.user.id;
   const [plan, roster, manage] = await Promise.all([loadPlan(), loadRoster(g.user), canManage(g.user)]);
   const isCoordinator = manage || plan.config.coordinatorIds.includes(me);
+  // 第158便: 確定・変更への返事の「やること」は担当（決めた人）にだけ出す。担当が決まっていなければ管理者に。操作の権限は今までどおり
+  const isTanto = plan.config.coordinatorIds.length ? plan.config.coordinatorIds.includes(me) : manage;
   if (!(await canView(g.user, manage, plan))) {
     // ホームの知らせは、見られない人には「なし」を返す（あることを伏せる）
     if (url.searchParams.get("summary") === "1") return NextResponse.json({ todos: [] }, { headers: NO_STORE });
@@ -112,7 +114,7 @@ export async function GET(req: Request) {
   }
 
   // 第156便: 休暇の申請は freee人事労務で行う（ポータルのメニューから外した）。ホームには「有給の申請」の知らせは出さない
-  if (url.searchParams.get("summary") === "1") return NextResponse.json({ todos: todosOf(plan, roster, me, isCoordinator).filter((t) => t.kind !== "leave") }, { headers: NO_STORE });
+  if (url.searchParams.get("summary") === "1") return NextResponse.json({ todos: todosOf(plan, roster, me, isTanto).filter((t) => t.kind !== "leave") }, { headers: NO_STORE });
 
   const recParam = url.searchParams.get("records");
   const recUser = recParam === "me" ? me : recParam;
@@ -125,7 +127,7 @@ export async function GET(req: Request) {
   }
 
   if (url.searchParams.get("gcal") === "1") {
-    if (!isCoordinator) return bad("調整役か担当が見られます", 403);
+    if (!isCoordinator) return bad("担当が見られます", 403);
     const { config, missing } = loadCalendarConfig();
     if (!config) return NextResponse.json({ candidates: [], error: `Googleカレンダーがつながっていません（${missing.join("・")}）` }, { headers: NO_STORE });
     try {
@@ -142,7 +144,7 @@ export async function GET(req: Request) {
     }
   }
 
-  return NextResponse.json({ plan, roster, me, canManage: manage, isCoordinator, todos: todosOf(plan, roster, me, isCoordinator) }, { headers: NO_STORE });
+  return NextResponse.json({ plan, roster, me, canManage: manage, isCoordinator, isTanto, todos: todosOf(plan, roster, me, isTanto) }, { headers: NO_STORE });
 }
 
 const str = (v: unknown, max = 300) => (typeof v === "string" ? v.slice(0, max).trim() : "");
@@ -158,6 +160,8 @@ export async function POST(req: Request) {
   const action = str(b.action, 40);
   const [plan, roster, manage] = await Promise.all([loadPlan(), loadRoster(user), canManage(user)]);
   const isCoordinator = manage || plan.config.coordinatorIds.includes(me);
+  // 第158便: 確定・変更への返事の「やること」は担当（決めた人）にだけ出す。担当が決まっていなければ管理者に。操作の権限は今までどおり
+  const isTanto = plan.config.coordinatorIds.length ? plan.config.coordinatorIds.includes(me) : manage;
   if (!(await canView(user, manage, plan))) return bad("Not Found", 404);
   const now = new Date().toISOString();
   const today = jstToday();
@@ -168,7 +172,7 @@ export async function POST(req: Request) {
     plan.updatedAt = now;
     const ok = await serverPutContentRow(KYUSHIN_KEY, "admin", plan, user.email || me);
     if (!ok) return bad("保存できませんでした", 500);
-    return NextResponse.json({ plan, todos: todosOf(plan, roster, me, isCoordinator), ...extra }, { headers: NO_STORE });
+    return NextResponse.json({ plan, todos: todosOf(plan, roster, me, isTanto), ...extra }, { headers: NO_STORE });
   };
   const noDay = () => bad("その休診日が見つかりません。読み込み直してください", 409);
 
@@ -262,7 +266,7 @@ export async function POST(req: Request) {
   }
 
   // ─── 調整役・担当 ───
-  if (!isCoordinator) return bad("調整役か担当ができます", 403);
+  if (!isCoordinator) return bad("担当ができます", 403);
 
   if (action === "daySave") {
     const raw = (b.day ?? {}) as Record<string, unknown>;

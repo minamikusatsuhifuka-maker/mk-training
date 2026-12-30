@@ -31,13 +31,16 @@ import {
 } from "@/lib/kyushin";
 import { btn, btnMain, chip, input, inputInline, kyPost, type KyData } from "./kyushin-client";
 
-type Props = { d: KyushinDay; data: KyData; onSaved: (p: Pick<KyData, "plan" | "todos">) => void; open?: boolean };
+type Props = { d: KyushinDay; data: KyData; onSaved: (p: Pick<KyData, "plan" | "todos">) => void; open?: boolean; admin?: boolean };
 
-export function DayCard({ d, data, onSaved, open: openInit = false }: Props) {
-  const { roster, me, isCoordinator, plan } = data;
+export function DayCard({ d, data, onSaved, open: openInit = false, admin = false }: Props) {
+  const { roster, me, plan } = data;
+  // 第158便: 確定・立ち会いの登録は管理画面「休診日管理」だけ（スタッフの画面には出さない）
+  const isCoordinator = admin && data.isCoordinator;
   const today = jstToday();
   const members = membersOf(d, roster, plan.config);
-  const isMember = members.some((m) => m.id === me);
+  // 管理画面では「わたし」の欄は出さない（院長・河村も、自分の希望はスタッフの画面で）
+  const isMember = !admin && members.some((m) => m.id === me);
   const st = stageOf(d, today);
   const dl = deadlineOf(d);
   const left = daysUntil(dl, today);
@@ -105,9 +108,9 @@ export function DayCard({ d, data, onSaved, open: openInit = false }: Props) {
           )}
           {isMember && d.decided && !myFinal && d.date >= today && <p className="text-sm text-[#5F6B64]">あなたは、この日の確定に入っていません。</p>}
           {isMember && d.decided && d.date >= today && <ChangeForm d={d} me={me} busy={busy} onSend={send} />}
-          {isMember && st === "deciding" && myWish && <p className="rounded-lg bg-[#FDF3E4] px-3 py-2 text-sm text-[#5A4A2F]">締切がすぎました。調整役の確定を待っています（あなたの希望：{choiceOf(myWish.choice)?.label}）。</p>}
-          {d.date <= today && (myFinal?.status === "work" || d.records[me]) && <RecordForm d={d} me={me} busy={busy} onSend={send} />}
-          {d.date <= today && !myFinal && !d.records[me] && d.decided && (
+          {isMember && st === "deciding" && myWish && <p className="rounded-lg bg-[#FDF3E4] px-3 py-2 text-sm text-[#5A4A2F]">締切がすぎました。担当の確定を待っています（あなたの希望：{choiceOf(myWish.choice)?.label}）。</p>}
+          {!admin && d.date <= today && (myFinal?.status === "work" || d.records[me]) && <RecordForm d={d} me={me} busy={busy} onSend={send} />}
+          {!admin && d.date <= today && !myFinal && !d.records[me] && d.decided && (
             <details className="text-sm">
               <summary className="min-h-[36px] cursor-pointer text-[#3F5442]">＋ 予定になかったけれど出勤した（記録を書く）</summary>
               <RecordForm d={d} me={me} busy={busy} onSend={send} />
@@ -148,8 +151,9 @@ export function DayCard({ d, data, onSaved, open: openInit = false }: Props) {
               ))}
             </ul>
           )}
-          <Jobs d={d} data={data} busy={busy} onSend={send} />
+          <Jobs d={d} data={data} busy={busy} onSend={send} admin={admin} />
           {isCoordinator && <CoordinatorPanel d={d} data={data} busy={busy} onSend={send} />}
+
           {msg && <p className={`text-sm ${msg.startsWith("✓") ? "text-[#3F5442]" : "text-[#A9443C]"}`}>{msg}</p>}
         </div>
       )}
@@ -198,7 +202,7 @@ function WishForm({ d, me, busy, onSend }: { d: KyushinDay; me: string; busy: bo
         </>
       )}
       {choice === "consult" && <textarea className={`${input} min-h-[70px] py-2`} placeholder="相談したいこと（例：午前だけなら出られます）" value={consult} onChange={(e) => setConsult(e.target.value)} />}
-      {(choice === "either" || choice === "no") && <input className={input} placeholder="調整役に伝えたいこと（あれば）" value={note} onChange={(e) => setNote(e.target.value)} />}
+      {(choice === "either" || choice === "no") && <input className={input} placeholder="担当に伝えたいこと（あれば）" value={note} onChange={(e) => setNote(e.target.value)} />}
       <div className="flex flex-wrap items-center justify-end gap-2">
         {w && (
           <button type="button" disabled={busy} onClick={() => onSend({ action: "unwish" }, "✓ 取り下げました（未回答にもどりました）")} className="mr-auto text-xs text-[#5F6B64] underline">
@@ -252,7 +256,7 @@ function ChangeForm({ d, me, busy, onSend }: { d: KyushinDay; me: string; busy: 
         </div>
         <input className={input} placeholder="わけ（例：子どもの行事が入りました）" value={note} onChange={(e) => setNote(e.target.value)} />
         <div className="flex justify-end">
-          <button type="button" disabled={busy || !note.trim()} onClick={() => onSend({ action: "change", choice, part, note }, "✓ 調整役にお願いを出しました")} className={btnMain}>
+          <button type="button" disabled={busy || !note.trim()} onClick={() => onSend({ action: "change", choice, part, note }, "✓ 担当にお願いを出しました")} className={btnMain}>
             お願いを出す
           </button>
         </div>
@@ -334,8 +338,9 @@ function RecordForm({ d, me, busy, onSend }: { d: KyushinDay; me: string; busy: 
   );
 }
 
-function Jobs({ d, data, busy, onSend }: { d: KyushinDay; data: KyData; busy: boolean; onSend: Send }) {
-  const { roster, me, isCoordinator } = data;
+function Jobs({ d, data, busy, onSend, admin }: { d: KyushinDay; data: KyData; busy: boolean; onSend: Send; admin: boolean }) {
+  const { roster, me } = data;
+  const isCoordinator = admin && data.isCoordinator;
   const [title, setTitle] = useState("");
   const [start, setStart] = useState("");
   if (!d.jobs.length && (!isCoordinator || d.date < jstToday())) return null;
@@ -398,16 +403,16 @@ function JobDone({ jobId, busy, onSend }: { jobId: string; busy: boolean; onSend
   );
 }
 
-function CoordinatorPanel({ d, data, busy, onSend }: { d: KyushinDay; data: KyData; busy: boolean; onSend: Send }) {
+export function CoordinatorPanel({ d, data, busy, onSend }: { d: KyushinDay; data: KyData; busy: boolean; onSend: Send }) {
   const { roster, plan } = data;
   const members = membersOf(d, roster, plan.config);
   const [draft, setDraft] = useState<Record<string, Final>>(() => (d.decided ? { ...draftFinal(d, members), ...d.final } : draftFinal(d, members)));
   const changes = Object.entries(d.wishes).filter(([, w]) => w.change?.status === "open");
   const set = (id: string, f: Partial<Final>) => setDraft((x) => ({ ...x, [id]: { ...(x[id] ?? { status: "off", part: "all", note: "" }), ...f } }));
   return (
-    <details className="rounded-lg border border-[#E8D9A6] bg-[#FFFBEF] px-3 py-2" open={stageOf(d) === "deciding" || changes.length > 0}>
+    <details className="rounded-lg border border-[#E8D9A6] bg-[#FFFBEF] px-3 py-2" open>
       <summary className="min-h-[40px] cursor-pointer text-sm font-semibold text-[#6B5420]">
-        🧭 調整役：{d.decided ? "確定ずみ（1人ずつ直す）" : "出勤を確定する"}
+        🧭 担当：{d.decided ? "確定ずみ（1人ずつ直す）" : "出勤を確定する"}
         {changes.length > 0 && ` ・変更のお願い ${changes.length}件`}
       </summary>
       {changes.map(([id, w]) => (

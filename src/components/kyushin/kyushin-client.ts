@@ -3,7 +3,7 @@
 // 第155便: 休診日の画面で使う、読み込み・送信の共通部品
 import type { KyushinPlan, RosterPerson, Todo } from "@/lib/kyushin";
 
-export type KyData = { plan: KyushinPlan; roster: RosterPerson[]; me: string; canManage: boolean; isCoordinator: boolean; todos: Todo[] };
+export type KyData = { plan: KyushinPlan; roster: RosterPerson[]; me: string; canManage: boolean; isCoordinator: boolean; isTanto?: boolean; todos: Todo[] };
 
 export async function kyPost(body: Record<string, unknown>): Promise<{ ok: true; plan: KyushinPlan; todos: Todo[]; preview?: unknown } | { ok: false; error: string }> {
   const r = await fetch("/api/kyushin", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body) }).catch(() => null);

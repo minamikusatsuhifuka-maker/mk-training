@@ -24,7 +24,7 @@ const GATED: { key: string; href: string; label: string; adminKey?: string }[] =
   { key: "/staff-contacts", href: "/staff-contacts", label: "📇 スタッフ連絡先" },
   { key: "/doc-tasks", href: "/doc-tasks", label: "📋 書類進捗" },
   { key: "/gifts", href: "/gifts", label: "📇 関係先の名簿（取引先・年賀状）", adminKey: "gifts" },
-  { key: "/kyushin", href: "/kyushin", label: "🗓️ 休診日", adminKey: "kyushin" },
+  { key: "/admin/kyushin", href: "/admin/kyushin", label: "🗓️ 休診日管理", adminKey: "kyushin" },
 ];
 const roleHref = (href: string) => (href.startsWith("/admin/") ? `/my-roles/${href.slice("/admin/".length)}` : href);
 const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });

@@ -1,84 +1,19 @@
 "use client";
 
-// 第155便: ⚙️ 調整・管理（調整役と担当）
+// 第155便→第158便: 管理画面「🗓️ 休診日管理」の部品（Googleカレンダー・休診日の追加と編集・担当とメンバー・データ移行）
 // ① Googleカレンダーの休診予定を「休診日にする」1回で入れる ② カレンダーにない日を手で足す・直す
 // ③ 調整役を決める・勤務曜日（担当） ④ 今のアプリのバックアップを取り込み、前後の数を照らし合わせる（担当）
 import { useState } from "react";
 import type { ImportPreview } from "@/lib/kyushin-import";
-import { dayLabel, daysUntil, jstToday, membersOf, type KyushinDay, type KyushinPlan, type Todo } from "@/lib/kyushin";
+import { dayLabel, jstToday, type KyushinDay, type KyushinPlan, type Todo } from "@/lib/kyushin";
 import { btn, btnMain, chip, input, inputInline, kyPost, type KyData } from "./kyushin-client";
 
 type Saved = (p: { plan: KyushinPlan; todos: Todo[] }) => void;
 type Cand = { id: string; date: string; title: string; allDay: boolean; start: string; end: string };
 
-export function KyushinAdmin({ data, onSaved }: { data: KyData; onSaved: Saved }) {
-  const [msg, setMsg] = useState("");
-  const run = async (body: Record<string, unknown>, done?: string) => {
-    setMsg("");
-    const r = await kyPost(body);
-    if (!r.ok) {
-      setMsg(r.error);
-      return false;
-    }
-    onSaved({ plan: r.plan, todos: r.todos });
-    if (done) setMsg(done);
-    return true;
-  };
-  return (
-    <section className="space-y-4">
-      {msg && <p className={`rounded-lg px-3 py-2 text-sm ${msg.startsWith("✓") ? "bg-[#EEF3EC] text-[#3F5442]" : "bg-[#FBEDEC] text-[#A9443C]"}`}>{msg}</p>}
-      <Progress data={data} />
-      <GoogleCandidates run={run} />
-      <DaysEditor data={data} run={run} />
-      {data.canManage && <Settings data={data} run={run} />}
-      {data.canManage && <ImportBox data={data} onSaved={onSaved} />}
-    </section>
-  );
-}
+export type Run = (b: Record<string, unknown>, done?: string) => Promise<boolean>;
 
-/** 一目で：これからの休診日ごとの、希望・確定・記録の進み具合 */
-function Progress({ data }: { data: KyData }) {
-  const today = jstToday();
-  const rows = data.plan.days.filter((d) => daysUntil(d.date, today) >= -21);
-  if (!rows.length) return null;
-  return (
-    <div className="overflow-x-auto rounded-xl border border-[#E3DED6] bg-white">
-      <table className="w-full min-w-[520px] text-sm">
-        <thead className="bg-[#F7F5F1] text-xs text-[#5F6B64]">
-          <tr>
-            <th className="px-3 py-2 text-left">休診日</th>
-            <th className="px-2 text-left">締切</th>
-            <th className="px-2 text-left">希望</th>
-            <th className="px-2 text-left">確定</th>
-            <th className="px-2 text-left">記録</th>
-            <th className="px-2 text-left">立ち会い</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((d) => {
-            const m = membersOf(d, data.roster, data.plan.config);
-            const wished = m.filter((x) => d.wishes[x.id]).length;
-            const work = Object.entries(d.final).filter(([, f]) => f.status === "work").map(([id]) => id);
-            const rec = work.filter((id) => d.records[id]).length;
-            const jobsOpen = d.jobs.filter((j) => !j.leadId).length;
-            return (
-              <tr key={d.id} className="border-t border-[#EFEBE4]">
-                <td className="px-3 py-2 font-semibold text-[#2F3A34]">{dayLabel(d.date)}</td>
-                <td className="px-2 text-[#4F5A54]">{d.deadline ? dayLabel(d.deadline) : "7日前"}</td>
-                <td className={`px-2 ${wished < m.length && !d.decided ? "font-semibold text-[#A9443C]" : "text-[#4F5A54]"}`}>{wished}/{m.length}</td>
-                <td className="px-2">{d.decided ? "✓" : <span className="text-[#8A5A1F]">まだ</span>}</td>
-                <td className="px-2 text-[#4F5A54]">{d.date <= today ? `${rec}/${work.length}` : "—"}</td>
-                <td className={`px-2 ${jobsOpen ? "font-semibold text-[#A9443C]" : "text-[#4F5A54]"}`}>{d.jobs.length ? `${d.jobs.length - jobsOpen}/${d.jobs.length}` : "—"}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function GoogleCandidates({ run }: { run: (b: Record<string, unknown>, done?: string) => Promise<boolean> }) {
+export function GoogleCandidates({ run }: { run: (b: Record<string, unknown>, done?: string) => Promise<boolean> }) {
   const [list, setList] = useState<Cand[] | null>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -120,7 +55,7 @@ function GoogleCandidates({ run }: { run: (b: Record<string, unknown>, done?: st
   );
 }
 
-function DaysEditor({ data, run }: { data: KyData; run: (b: Record<string, unknown>, done?: string) => Promise<boolean> }) {
+export function DaysEditor({ data, run }: { data: KyData; run: (b: Record<string, unknown>, done?: string) => Promise<boolean> }) {
   const today = jstToday();
   const [edit, setEdit] = useState<Partial<KyushinDay> | null>(null);
   const upcoming = data.plan.days.filter((d) => d.date >= today);
@@ -213,15 +148,15 @@ function DayForm({ init, data, onClose, run }: { init: Partial<KyushinDay>; data
   );
 }
 
-function Settings({ data, run }: { data: KyData; run: (b: Record<string, unknown>, done?: string) => Promise<boolean> }) {
+export function Settings({ data, run }: { data: KyData; run: (b: Record<string, unknown>, done?: string) => Promise<boolean> }) {
   const [coord, setCoord] = useState<string[]>(data.plan.config.coordinatorIds);
   const [wd, setWd] = useState<Record<string, number[]>>(data.plan.config.workdays);
   const [excluded, setExcluded] = useState<string[]>(data.plan.config.excluded);
   return (
     <div className="space-y-3 rounded-xl border border-[#E3DED6] bg-white p-3">
-      <h2 className="text-sm font-semibold text-[#2F3A34]">👥 調整役・メンバー（担当）</h2>
+      <h2 className="text-sm font-semibold text-[#2F3A34]">👥 担当とメンバー</h2>
       <div>
-        <p className="text-xs text-[#4F5A54]">調整役（出勤を確かめて確定する人。ホームの「今日やること」に確定の知らせが出ます）</p>
+        <p className="text-xs text-[#4F5A54]">担当（出勤を確かめて確定する人。ホームの「今日やること」に確定の知らせが出ます）</p>
         <div className="mt-1 flex flex-wrap gap-1">
           {data.roster.map((p) => (
             <button key={p.id} type="button" onClick={() => setCoord((x) => (x.includes(p.id) ? x.filter((y) => y !== p.id) : [...x, p.id]))} className={`${chip(coord.includes(p.id))} text-xs`}>
@@ -274,7 +209,7 @@ function Settings({ data, run }: { data: KyData; run: (b: Record<string, unknown
 }
 
 /** 今のアプリのバックアップを取り込む：① ファイルを選ぶ → ② 人の照らし合わせと数の見比べ → ③ 取り込む（何度やっても重ならない） */
-function ImportBox({ data, onSaved }: { data: KyData; onSaved: Saved }) {
+export function ImportBox({ data, onSaved }: { data: KyData; onSaved: Saved }) {
   const [file, setFile] = useState<unknown>(null);
   const [fileName, setFileName] = useState("");
   const [preview, setPreview] = useState<ImportPreview | null>(null);

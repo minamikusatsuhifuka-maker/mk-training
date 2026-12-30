@@ -203,7 +203,7 @@ export function finalOf(d: KyushinDay, id: string): Final | null {
   return w?.choice === "yes" ? { status: "work", part: w.part, note: "" } : null;
 }
 
-/** 確定するときの初めの案：○出勤 → 出勤、ほかはお休み（調整役が直す） */
+/** 確定するときの初めの案：○出勤 → 出勤、ほかはお休み（担当が直す） */
 export function draftFinal(d: KyushinDay, members: RosterPerson[]): Record<string, Final> {
   const out: Record<string, Final> = {};
   for (const m of members) {

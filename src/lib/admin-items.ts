@@ -114,8 +114,8 @@ export const ADMIN_ITEMS: readonly AdminItem[] = [
   { key: "quote-of-day", label: "📜 今日の格言の指定", href: "/admin/quote-of-day", delegable: false, reason: "ホーム・朝礼に出す今日の格言（登録済みの200件から、日付ごとに指定。指定が無い日は順番どおり）" },
   { key: "quality-world", label: "🖼 上質世界の壁（チワワの部屋）", href: "/admin/quality-world", delegable: false, reason: "チワワの部屋の壁に飾る上質世界（価値観・クリニック・家族・仲間・歩み・未来の美容棟・願望・ビジョン）の題名・ひとこと・開く画面・願望の言葉" },
   { key: "gifts", label: "📇 関係先の名簿（取引先・年賀状）", href: "/admin/gifts", delegable: true, reason: "スタッフ以外で関わる方（取引先・連携先・士業など）の連絡先・院内の担当・先方の担当の移り変わりと、年賀状・暑中見舞い・お歳暮・お中元の記録" },
-  // 第153便: 休診日の段取り（予定・立ち会いの決定）。画面はスタッフと同じ /kyushin（担当だけ登録・決定ができる）
-  { key: "kyushin", label: "🗓️ 休診日", href: "/kyushin", delegable: true, reason: "休診日を入れる（Googleカレンダーから）・調整役とメンバーの勤務曜日・今の休診日アプリからの取り込みと照らし合わせ。出勤の確定は調整役もできる" },
+  // 第158便: 🗓️ 休診日管理（休診日ごとの希望・確定・記録を一画面で。担当＝河村が確定する。院長と河村は同じ権限）
+  { key: "kyushin", label: "🗓️ 休診日管理", href: "/admin/kyushin", delegable: true, reason: "休診日ごとの出勤希望・未回答・確定・午前午後の人数・記録を一画面で。Googleカレンダーから取り込む・休診日の追加と編集・出勤の確定・担当の設定・メンバーの勤務曜日と対象・データ移行とバックアップ" },
   { key: "task-categories", label: "🏷️ タスクの設定（分類・リンク）", href: "/admin/task-categories", delegable: true, reason: "タスクの分類と、あわせて使う場所のリンク", contentKeys: ["task_category_config", "task_related_links"] },
   // 197: 1on1の事前アンケートの質問。1on1は「個人の記録」の系統なので院長のみ（183 B-2・/admin/portal の🤝1on1タブと同じ扱い）
   {
