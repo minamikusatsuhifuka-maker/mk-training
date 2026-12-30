@@ -7,12 +7,13 @@ import { createSupabaseAdminClient } from "./supabase-admin";
 import { fetchAllStaffContacts } from "./staff-contacts-server";
 import { loadHrLeaveUserIds, loadLeaveStatusMap } from "./staff-file-server";
 import { normalizePersonName } from "./staff-sheet";
+import { loadStaffRegistry } from "./staff-registry-server";
 
-export type AwayKind = "maternity" | "leave" | "left";
+export type AwayKind = "maternity" | "leave" | "left" | "excluded";
 export type Away = { kind: AwayKind; label: string };
 export type AwayInfo = { byId: Map<string, Away>; byName: Map<string, Away> };
 
-const LABEL: Record<AwayKind, string> = { maternity: "産休・育休中", leave: "休職中", left: "退職" };
+const LABEL: Record<AwayKind, string> = { maternity: "産休・育休中", leave: "休職中", left: "退職", excluded: "業務の対象外" };
 
 let cache: { at: number; info: AwayInfo } | null = null;
 const TTL = 60_000;
@@ -21,12 +22,13 @@ export async function loadAwayInfo(admin = createSupabaseAdminClient()): Promise
   if (cache && Date.now() - cache.at < TTL) return cache.info;
   const byId = new Map<string, Away>();
   const byName = new Map<string, Away>();
-  const [contacts, hr, tracked] = await Promise.all([
+  const [contacts, hr, tracked, registry] = await Promise.all([
     fetchAllStaffContacts(admin)
       .then((r) => r.contacts)
       .catch(() => []),
     loadLeaveStatusMap(admin).catch(() => new Map<string, { employment: "maternity" | "leave"; label: string }>()),
     loadHrLeaveUserIds(admin),
+    loadStaffRegistry().catch(() => ({ sites: [], items: [] })),
   ]);
   const nameOfId = new Map<string, string>();
   for (const c of contacts) {
@@ -45,6 +47,17 @@ export async function loadAwayInfo(admin = createSupabaseAdminClient()): Promise
     byId.set(uid, a);
     const nm = nameOfId.get(uid);
     if (nm) byName.set(normalizePersonName(nm), a);
+  }
+  // 第164便: 管理画面で人ごとに「業務の対象外」にした人（休み中の判定のほうを先に出す）
+  for (const it of registry.items) {
+    if (it.workTarget !== false) continue;
+    const a: Away = { kind: "excluded", label: LABEL.excluded };
+    if (it.key.startsWith("u:")) {
+      const uid = it.key.slice(2);
+      if (!byId.has(uid)) byId.set(uid, a);
+    }
+    const nk = normalizePersonName(it.name);
+    if (!byName.has(nk)) byName.set(nk, a);
   }
   const info = { byId, byName };
   cache = { at: Date.now(), info };

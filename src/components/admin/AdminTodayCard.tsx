@@ -18,6 +18,7 @@ type Member = {
   yearReview?: { core: number; coreTotal: number; comment: boolean };
   survey?: { state: string; policy: string };
   employment?: string;
+  registry?: { workTarget?: boolean };
 };
 
 type Row = { name: string; note?: string; href: string };
@@ -79,8 +80,9 @@ export function AdminTodayCard() {
       if (!alive) return;
       const members = (roster?.members ?? []).filter((m) => m.employment !== "left");
       // 第161便: 産休・育休・休職中の人は、面談・振り返り・サーベイ・タスクの「対応すること」から外す（人事手続きの書類は残す）
-      const awayNames = new Set(members.filter((m) => m.employment === "maternity" || m.employment === "leave").map((m) => normalizePersonName(m.name)));
-      const working = members.filter((m) => m.employment !== "maternity" && m.employment !== "leave");
+      const isOff = (m: Member) => m.employment === "maternity" || m.employment === "leave" || m.registry?.workTarget === false;
+      const awayNames = new Set(members.filter(isOff).map((m) => normalizePersonName(m.name)));
+      const working = members.filter((m) => !isOff(m));
       // 第94便: その人のページ（スタッフ管理の中）の「ポートフォリオ › 面談」を直接開く
       const sheet = (m: Member) => (m.userId ? `/admin/staff-members/${encodeURIComponent(m.userId)}?view=one_on_one` : "/admin/staff-members");
       const nameOf = new Map(members.filter((m) => m.userId).map((m) => [m.userId!, m.name]));

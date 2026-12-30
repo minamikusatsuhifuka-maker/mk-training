@@ -49,6 +49,9 @@ export type RegistryEntry = {
   status: RegistryStatus;
   joinedOn: string;
   memo: string;
+  /** 第164便: 業務の対象者か（既定 true）。false＝管理画面で人ごとに外した（例：医師・短時間パートを役割の抽選から外す）。
+   *  休み中（産休・育休・休職・退職）は在籍区分と人事手続きから自動で外れるので、ここでは選ばない */
+  workTarget: boolean;
   updatedAt: string;
 };
 
@@ -86,10 +89,30 @@ export function normalizeRegistry(v: unknown, formatName: (s: string) => string)
       status: REGISTRY_STATUSES.some((x) => x.value === e.status) ? (e.status as RegistryStatus) : "active",
       joinedOn: ymd(e.joinedOn),
       memo: str(e.memo, 500),
+      workTarget: e.workTarget !== false,
       updatedAt: str(e.updatedAt, 40),
     });
   }
   return { sites, items };
+}
+
+/**
+ * 第164便: 連携用スタッフID（ほかの院内アプリに渡す番号）。名簿のキー（u:アカウント／n:名前）から決まる変わらない番号。
+ * アカウントIDそのものは外に出さない。保存は要らない（同じ人はいつも同じ番号）
+ */
+export function staffLinkId(key: string): string {
+  let h1 = 0x811c9dc5, h2 = 0x01000193;
+  for (let i = 0; i < key.length; i++) {
+    const c = key.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ c, 0x5bd1e995) >>> 0;
+  }
+  const a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let out = "";
+  let x = h1, y = h2;
+  for (let i = 0; i < 5; i++) { out += a[x % 32]; x = Math.floor(x / 32); }
+  for (let i = 0; i < 4; i++) { out += a[y % 32]; y = Math.floor(y / 32); }
+  return `S-${out}`;
 }
 
 export const registryKeyForUser = (userId: string) => `u:${userId}`;

@@ -14,6 +14,7 @@ import {
   WORK_STYLES,
   DEFAULT_SITE,
   registryKeyForName,
+  staffLinkId,
   type RegistryEntry,
   type Site,
   type StaffRegistry,
@@ -48,6 +49,7 @@ export function RegistryEditor({
       status: "active",
       joinedOn: "",
       memo: "",
+      workTarget: true,
       updatedAt: "",
     }
   );
@@ -162,6 +164,30 @@ export function RegistryEditor({
             <input className={field} value={newSite} onChange={(ev) => setNewSite(ev.target.value)} placeholder="拠点を足す（例：美容棟）" aria-label="拠点を足す" />
             <button type="button" onClick={addSite} className="min-h-[44px] shrink-0 rounded-lg border border-[#DDD6CB] bg-white px-3 text-sm text-[#38443E]">足す</button>
           </div>
+          {/* 第164便: 業務の対象者（休み中は自動。ここは人ごとに外すとき） */}
+          <fieldset className="space-y-1">
+            <legend className="text-sm text-[#38443E]">業務の対象者</legend>
+            <div className="flex gap-2">
+              {[
+                { v: true, l: "対象（ふつう）" },
+                { v: false, l: "対象外にする" },
+              ].map((o) => (
+                <button
+                  key={String(o.v)}
+                  type="button"
+                  aria-pressed={e.workTarget === o.v}
+                  onClick={() => setE({ ...e, workTarget: o.v })}
+                  className={`min-h-[44px] flex-1 rounded-lg border text-sm ${e.workTarget === o.v ? "border-[#3F5442] bg-[#E4ECE2] font-semibold text-[#2F3A34]" : "border-[#DDD6CB] bg-white text-[#38443E]"}`}
+                >
+                  {o.l}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-[#5F6B64]">
+              対象外の人は、休診日の出勤希望・日報・当番・役割の抽選・タスクの担当の候補・出欠などの対象と、未回答・未提出の数から外れます（名簿・記録はそのまま）。産休・育休・休職・退職は人事手続きと在籍区分から自動なので、ここで選ばなくてよいです。
+            </p>
+            {e.key && <p className="text-[11px] text-[#5F6B64]">連携用スタッフID：{staffLinkId(e.key)}</p>}
+          </fieldset>
           {noAccount && (
             <label className="block text-sm">
               <span className="text-[#38443E]">メモ（管理者だけ）</span>

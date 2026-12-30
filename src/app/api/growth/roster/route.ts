@@ -60,7 +60,7 @@ export type RosterMemberView = {
   /** 第5便：在籍区分（スタッフ連絡先から）。産休・育休/休職は在籍のまま・無効化とは別 */
   employment?: "active" | "maternity" | "leave" | "left";
   /** 第126便: メンバーの区分（院長・河村だけ）。職種（アカウントのない人）・勤務形態・拠点 */
-  registry?: { key: string; jobType: string; workStyle: "full" | "part"; siteName: string; noAccount: boolean; statusBadge?: string };
+  registry?: { key: string; jobType: string; workStyle: "full" | "part"; siteName: string; noAccount: boolean; statusBadge?: string; workTarget?: boolean };
   /** 第19便: そろっているか一覧用（管理者・任された人）。中身は返さない */
   hasContact?: boolean;
   hasRole?: boolean;
@@ -233,7 +233,7 @@ export async function GET() {
             const key = uid ? registryKeyForUser(uid) : nameKey;
             // 復職などでアカウントを作ったあとも、アカウントのない間に決めた区分を引き継ぐ（名前の行を読む）
             const e = reg.items.find((x) => x.key === key) ?? (uid ? reg.items.find((x) => x.key === nameKey) : undefined);
-            m.registry = { key, jobType: e?.jobType ?? "", workStyle: e?.workStyle ?? "full", siteName: siteName(e?.siteId ?? DEFAULT_SITE.id), noAccount: !uid };
+            m.registry = { key, jobType: e?.jobType ?? "", workStyle: e?.workStyle ?? "full", siteName: siteName(e?.siteId ?? DEFAULT_SITE.id), noAccount: !uid, workTarget: e?.workTarget !== false };
           }
         } catch {
           // 区分が読めなくても名簿は出す

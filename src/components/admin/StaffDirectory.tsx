@@ -29,7 +29,7 @@ type Member = {
   /** 第108便: 産休・育休の今の段階（出産予定日から自動） */
   leaveLabel?: string;
   /** 第126便: メンバーの区分（管理者だけ届く） */
-  registry?: { key: string; jobType: string; workStyle: "full" | "part"; siteName: string; noAccount: boolean; statusBadge?: string };
+  registry?: { key: string; jobType: string; workStyle: "full" | "part"; siteName: string; noAccount: boolean; statusBadge?: string; workTarget?: boolean };
 };
 type Filter = "now" | "away" | "left" | "demo" | "all";
 type Sort = "name" | "next" | "todo";
@@ -89,7 +89,7 @@ export function StaffDirectory() {
   const todo = (m: Member): Todo[] => {
     const out: Todo[] = [];
     // 第128便: 産休・育休・休職・退職中の人は、サーベイ・1on1・提出物などの「対応すること」の対象外（未提出として数えない）
-    if (m.employment && m.employment !== "active") return out;
+    if ((m.employment && m.employment !== "active") || m.registry?.workTarget === false) return out;
     if (m.yearReview && m.yearReview.core >= m.yearReview.coreTotal && !m.yearReview.comment) out.push({ who: "admin", text: "ふりかえりを読んで、ひとこと返信する", view: "one_on_one" });
     if (m.link === "open" && m.hasContact === false) out.push({ who: "admin", text: "連絡先を登録する", view: "basic" });
     if (m.next && !m.next.answered)
@@ -387,6 +387,7 @@ function RegistryChips({ m, multiSite }: { m: Member; multiSite: boolean }) {
   if (r.noAccount && r.jobType) chips.push(r.jobType);
   if (r.workStyle === "part") chips.push("非常勤");
   if (multiSite) chips.push(r.siteName);
+  if (r.workTarget === false) chips.push("業務の対象外");
   if (chips.length === 0) return null;
   return (
     <span className="ml-1 inline-flex flex-wrap gap-1 align-middle">
