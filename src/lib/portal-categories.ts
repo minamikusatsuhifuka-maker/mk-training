@@ -16,7 +16,7 @@ export const PORTAL_CATEGORIES: { id: string; icon: string; name: string; desc: 
     name: "日常業務",
     desc: "予定・タスク",
     tone: "bg-[#EFF3EE] border-[#CCD8CA]",
-    entries: ["/calendar", "/tasks", "/projects", "/doc-tasks", "/gantt", "/notices", "/news-history", "/messages", "/chorei", "/operations", "/reception", "/clerk", "/medical-fees"],
+    entries: ["/daily", "/calendar", "/tasks", "/projects", "/doc-tasks", "/gantt", "/notices", "/news-history", "/messages", "/chorei", "/operations", "/reception", "/clerk", "/medical-fees"],
     // 第151便: 「休診時の段取り」はアプリなので院内アプリへ移した
   },
   {

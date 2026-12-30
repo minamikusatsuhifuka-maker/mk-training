@@ -8,6 +8,7 @@
 // 家族構成はここに出さない（APIも返さない）。
 
 import { KyushinPortfolio } from "@/components/kyushin/KyushinPortfolio";
+import { DailyPortfolio } from "@/components/daily/DailyPortfolio";
 import { GrowthAnalysisCard } from "@/components/GrowthAnalysisCard";
 import { EntryRecordsCard } from "@/components/EntryRecordsCard";
 import { GOAL_LEVELS } from "@/lib/staff-growth";
@@ -788,6 +789,7 @@ export function StaffGrowthDetail({ userId, embedTab }: { userId: string; embedT
       {/* 第155便: 休診日の出勤の目的とふりかえり */}
       <div className="mb-3">
         <KyushinPortfolio userId={userId} />
+        <DailyPortfolio userId={userId} />
       </div>
       {/* 学びの記録（管理者は追加・編集できる・B-4） */}
       <section id="learning" className="space-y-2">

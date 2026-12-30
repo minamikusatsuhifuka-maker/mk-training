@@ -1,5 +1,6 @@
 "use client";
 import { KyushinPortfolio } from "@/components/kyushin/KyushinPortfolio";
+import { DailyPortfolio } from "@/components/daily/DailyPortfolio";
 import { surveyCompletion, type NeedsSurvey } from "@/lib/needs-survey";
 import { KIZUKI_PREFILL_KEY, shareTemplate } from "@/lib/kizuki";
 import { useRouter } from "next/navigation";
@@ -631,6 +632,7 @@ export function MyGrowthRecord() {
         <section className="space-y-3 scroll-mt-20" data-learning-panel>
           {/* 第155便: 休診日の出勤の目的とふりかえり（休診日の画面で書いたものがそのまま出る） */}
           <KyushinPortfolio />
+          <DailyPortfolio />
           {/* 第27便: 学びの3ステップ（学ぶ → 実践 → 分かち合う）。何を書けばよいかを先に見せる */}
           <div className="rounded-xl border border-gray-200 bg-white p-3">
             <p className="text-sm font-semibold text-gray-900">学びの記録は、この3つ</p>

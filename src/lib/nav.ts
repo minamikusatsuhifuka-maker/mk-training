@@ -152,6 +152,8 @@ export const MASTER_ITEMS: MasterItem[] = [
   // 当院の歩み（指示書253・歴史の年表。管理画面の売上の「📈 クリニックの歩み」とは別）
   { key: "/ayumi", href: "/ayumi", label: "📜 当院の歩み", categoryId: "work", featureId: "ayumi" },
   // 第155便: 🗓️ 休診日（今の休診日アプリをポータルへ移した第1段）。スイッチ kyushin がOFFの間は院長・任された人・調整役・検証用だけ
+  // 第160便: 📝 日々の取り組み（今日の記録・みんなの記録・引継ぎ）。スイッチ daily がOFFの間は院長・河村・検証用だけ
+  { key: "/daily", href: "/daily", label: "📝 日々の取り組み", categoryId: "daily", featureId: "daily" },
   { key: "/kyushin", href: "/kyushin", label: "🗓️ 休診日", categoryId: "apps", featureId: "kyushin" },
   { key: "/medical-fees", href: "/medical-fees", label: "💴 算定・点数表", featureId: "page_medical_fees", categoryId: "work" },
   { key: "/expert", href: "/expert", label: "⭐ エキスパートの働き方", featureId: "page_expert", categoryId: "work" },
@@ -692,7 +694,7 @@ export const RECOMMENDED_CATEGORIES: { id: string; label: string }[] = [
 /** 項目キー → おすすめのカテゴリ（並びはこの配列の順）。マスターと任された人の項目を全部置く */
 export const RECOMMENDED_PLACEMENT: Record<string, string[]> = {
   home: ["/", "/tasks", "/operations", "/chorei", "/notices", "/my-growth", "/calendar"],
-  daily: ["/hiyari-report", "/kizuki", "/thanks", "/events", "/members", "/news-history", "ai-incho", "/kyushin"],
+  daily: ["/daily", "/hiyari-report", "/kizuki", "/thanks", "/events", "/members", "/news-history", "ai-incho", "/kyushin"],
   growth: ["/one-on-one", "/one-on-one/presurvey", "/one-on-one/booking", "/one-on-one/calendar", "/self-review"],
   michi: ["/onboarding", "/michishirube", "/growth-actions", "/achievement", "/growth-builder", "/expert"],
   learn: [

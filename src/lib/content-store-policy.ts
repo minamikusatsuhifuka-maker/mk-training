@@ -164,7 +164,8 @@ const SERVER_ONLY_KEYS = new Set<string>([
 // 277: 院長は欲求サーベイの資料とデータを見る（スイッチ・文・確認の記録）。読み書きは needs-director-view-server.ts だけ
 // 第88便: ai_meter_YYYY-MM（AIの利用の記録）もサーバー専用
 // 第105便: paper_planes_ … 紙飛行機（受け取った人の受信箱・送った数）。読み書きは /api/paper-planes だけ
-const SERVER_ONLY_PREFIXES = ["survey_history:", "needs_director_ack:", "ai_meter_", "ai_assistant_usage_", "air_news_", "paper_planes_"];
+// 第160便: 日々の取り組み（daily_log:<userId>。公開範囲があるため読み書きは /api/daily だけ）
+const SERVER_ONLY_PREFIXES = ["daily_log:", "survey_history:", "needs_director_ack:", "ai_meter_", "ai_assistant_usage_", "air_news_", "paper_planes_"];
 
 export function isServerOnlyContentKey(key: string): boolean {
   return SERVER_ONLY_KEYS.has(key) || SERVER_ONLY_PREFIXES.some((p) => key.startsWith(p));
