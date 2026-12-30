@@ -242,6 +242,11 @@ export function ImportBox({ data, onSaved }: { data: KyData; onSaved: Saved }) {
     const next = { ...loaded };
     const errs: string[] = [];
     for (const f of fs) {
+      // 第159便: .docx など、JSON以外に変わったファイル（Wordで保存しなおした写し）は先に止めて、正しいファイルを案内する
+      if (!/\.json$/i.test(f.name)) {
+        errs.push(`「${f.name}」：JSONのファイルではありません（Wordなどで保存しなおした写しのようです）。ダウンロードフォルダの「${f.name.replace(/\.json.*$/i, ".json").replace(/\.(docx?|txt)$/i, "")}」を選んでください`);
+        continue;
+      }
       const r = await readOne(f);
       if (!r.ok) {
         errs.push(`「${f.name}」：${r.why}`);
