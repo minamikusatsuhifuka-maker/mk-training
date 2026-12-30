@@ -10,6 +10,13 @@ import { isLeader, isMember, LINK_KIND_LABEL, ROLE_LABEL, STAGE_LABEL, STATUS_LA
 import { btn, btnMain, chip, input, inputInline } from "@/components/kyushin/kyushin-client";
 
 type Person = { id: string; name: string; away: string };
+/** 第173便: 日時は日本の時刻で出す（保存はUTC。旧アプリの日時も同じ） */
+const jst = (iso: string) => {
+  const d = new Date(iso);
+  if (!iso || Number.isNaN(d.getTime())) return iso.slice(0, 16).replace("T", " ");
+  const j = new Date(d.getTime() + 9 * 3600 * 1000).toISOString();
+  return `${j.slice(0, 10)} ${j.slice(11, 16)}`;
+};
 type Data = { plan: TeamPlan; roster: Person[]; testers?: Person[]; me: string; canManage: boolean };
 type Run = (b: Record<string, unknown>, ok?: string) => Promise<Record<string, unknown> | null>;
 
@@ -124,7 +131,7 @@ export function TeamsBoard({ admin = false }: { admin?: boolean }) {
               <summary className="cursor-pointer">取り込みの記録</summary>
               {d.plan.importLog.map((l, i) => (
                 <p key={i}>
-                  {l.at.slice(0, 16).replace("T", " ")} {l.by}：{l.summary}
+                  {jst(l.at)} {l.by}：{l.summary}
                 </p>
               ))}
             </details>
@@ -395,7 +402,7 @@ function VoiceTab({ t, d, run, nameOf, member, lead }: { t: TTeam; d: Data; run:
   const Msg = ({ m }: { m: TTeam["messages"][number] }) => (
     <div className="text-sm">
       <p className="text-xs text-[#8A938D]">
-        {nameOf(m.author) || "（名前なし）"}・{m.at.slice(0, 16).replace("T", " ")}
+        {nameOf(m.author) || "（名前なし）"}・{jst(m.at)}
       </p>
       <p className="whitespace-pre-wrap">{m.body}</p>
       <div className="mt-1 flex flex-wrap gap-2">
@@ -793,7 +800,7 @@ function LogTab({ t, run, nameOf }: { t: TTeam; run: Run; nameOf: (id: string) =
       {rows.length === 0 && <p className="text-[#8A938D]">記録はありません</p>}
       {rows.map((r, i) => (
         <p key={i}>
-          {r[0].slice(0, 16).replace("T", " ")}　{nameOf(r[2]) || "—"}　{TYPE[r[3]] ?? r[3]}を{ACT[r[4]] ?? r[4]}　{r[5]}
+          {jst(r[0])}　{nameOf(r[2]) || "—"}　{TYPE[r[3]] ?? r[3]}を{ACT[r[4]] ?? r[4]}　{r[5]}
           {r[6] || r[7] ? `：${r[6] ? `${r[6].slice(0, 40)} → ` : ""}${r[7].slice(0, 60)}` : ""}
         </p>
       ))}
