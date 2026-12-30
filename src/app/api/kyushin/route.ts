@@ -111,7 +111,8 @@ export async function GET(req: Request) {
     return bad("Not Found", 404);
   }
 
-  if (url.searchParams.get("summary") === "1") return NextResponse.json({ todos: todosOf(plan, roster, me, isCoordinator) }, { headers: NO_STORE });
+  // 第156便: 休暇の申請は freee人事労務で行う（ポータルのメニューから外した）。ホームには「有給の申請」の知らせは出さない
+  if (url.searchParams.get("summary") === "1") return NextResponse.json({ todos: todosOf(plan, roster, me, isCoordinator).filter((t) => t.kind !== "leave") }, { headers: NO_STORE });
 
   const recParam = url.searchParams.get("records");
   const recUser = recParam === "me" ? me : recParam;
@@ -307,7 +308,7 @@ export async function POST(req: Request) {
     const work = Object.entries(draft).filter(([, f]) => f.status === "work").map(([id]) => id);
     const off = Object.entries(draft).filter(([, f]) => f.status === "off").map(([id]) => id);
     await notify(work, `🗓️ ${dayLabel(day.date)}の休診日は「✓ 出勤」に決まりました。くわしくは「🗓️ 休診日」で見られます`, me);
-    await notify(off, `🗓️ ${dayLabel(day.date)}の休診日は「🌿 お休み」に決まりました。有給などの申請をしたら、休診日の画面で「申請した」を押してください`, me);
+    await notify(off, `🗓️ ${dayLabel(day.date)}の休診日は「🌿 お休み」に決まりました。有給などの申請は freee人事労務でお願いします`, me);
     return res;
   }
   if (action === "undecide") {

@@ -98,7 +98,7 @@ export function DayCard({ d, data, onSaved, open: openInit = false }: Props) {
               {myFinal.status === "off" && myWish && myWish.choice !== "yes" && d.date >= today && (
                 <label className="ml-3 inline-flex items-center gap-1 text-xs">
                   <input type="checkbox" className="h-5 w-5" checked={myWish.leaveApplied} disabled={busy} onChange={(e) => send({ action: "leave", value: e.target.checked })} />
-                  有給などを申請した
+                  freee人事労務で有給などを申請した（印だけ。申請はfreeeで）
                 </label>
               )}
             </div>

@@ -251,7 +251,7 @@ export function todosOf(plan: KyushinPlan, roster: RosterPerson[], me: string, i
     const w = d.wishes[me];
     const f = d.final[me];
     if (isMember && st === "wish" && !w) out.push({ kind: "wish", dayId: d.id, text: `${dayLabel(d.date)}の出勤の希望を出す（締切 ${dayLabel(deadlineOf(d))}）` });
-    if (d.decided && f?.status === "off" && w && w.choice !== "yes" && !w.leaveApplied && d.date >= today) out.push({ kind: "leave", dayId: d.id, text: `${dayLabel(d.date)}はお休みに決まりました。有給などを申請したら「申請した」を押す` });
+    if (d.decided && f?.status === "off" && w && w.choice !== "yes" && !w.leaveApplied && d.date >= today) out.push({ kind: "leave", dayId: d.id, text: `${dayLabel(d.date)}はお休みに決まりました（有給などの申請は freee人事労務で）` });
     if (d.decided && f?.status === "work" && d.date <= today && daysUntil(d.date, today) >= -21 && !d.records[me]) out.push({ kind: "record", dayId: d.id, text: `${dayLabel(d.date)}の出勤の記録（目的のふりかえり）を書く` });
     for (const j of d.jobs) if (!j.done && (j.leadId === me || j.withIds.includes(me)) && d.date >= today) out.push({ kind: "job", dayId: d.id, text: `${dayLabel(d.date)}「${j.title}」の立ち会い` });
     if (isCoordinator && st === "deciding") out.push({ kind: "decide", dayId: d.id, text: `${dayLabel(d.date)}の出勤を確定する（締切がすぎました）` });

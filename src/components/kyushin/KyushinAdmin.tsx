@@ -281,17 +281,18 @@ function ImportBox({ data, onSaved }: { data: KyData; onSaved: Saved }) {
   const [mapping, setMapping] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
-  const pick = async (f: File | undefined) => {
+  const pick = async (list: FileList | null) => {
     setPreview(null);
     setMsg("");
-    if (!f) return;
+    const fs = Array.from(list ?? []);
+    if (!fs.length) return;
     try {
-      const j = JSON.parse(await f.text());
-      setFile(j);
-      setFileName(f.name);
-      await check(j, {});
+      const js = await Promise.all(fs.map(async (f) => JSON.parse(await f.text()) as unknown));
+      setFile(js);
+      setFileName(fs.map((f) => f.name).join("・"));
+      await check(js, {});
     } catch {
-      setMsg("ファイルが読めませんでした（JSONのバックアップを選んでください）");
+      setMsg("ファイルが読めませんでした（JSONのファイルを選んでください）");
     }
   };
   const check = async (f: unknown, m: Record<string, string>) => {
@@ -315,10 +316,12 @@ function ImportBox({ data, onSaved }: { data: KyData; onSaved: Saved }) {
   return (
     <div className="space-y-2 rounded-xl border border-[#E3DED6] bg-white p-3">
       <h2 className="text-sm font-semibold text-[#2F3A34]">📦 今の休診日アプリから取り込む（担当）</h2>
-      <p className="text-xs text-[#5F6B64]">今のアプリのバックアップ（JSON）を選ぶと、取り込む前に中身と数を見比べられます。何度取り込んでも重なりません。今のアプリのデータは変わりません。</p>
+      <p className="text-xs text-[#5F6B64]">
+        ダウンロードフォルダの <b>kyushin-kinmu-（日付）.json</b>（今のアプリのバックアップ）と <b>kyushin-names-20261230.json</b>（名前の対応）の2つを、いっしょに選んでください（Ctrlを押しながら2つ目を押す）。取り込む前に中身と数を見比べられます。何度取り込んでも重なりません。今のアプリのデータは変わりません。
+      </p>
       <label className={`${btn} inline-flex cursor-pointer items-center`}>
-        📂 バックアップのファイルを選ぶ
-        <input type="file" accept="application/json,.json" onChange={(e) => pick(e.target.files?.[0])} className="sr-only" />
+        📂 2つのファイルを選ぶ
+        <input type="file" multiple accept="application/json,.json" onChange={(e) => pick(e.target.files)} className="sr-only" />
       </label>
       {fileName && <p className="text-xs text-[#5F6B64]">選んだファイル：{fileName}</p>}
       {msg && <p className={`text-sm ${msg.startsWith("✓") ? "text-[#3F5442]" : "text-[#A9443C]"}`}>{msg}</p>}

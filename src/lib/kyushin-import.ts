@@ -21,16 +21,28 @@ export type ImportPreview = {
   perDay: { date: string; wishesBefore: number; wishesAfter: number; recordsBefore: number; recordsAfter: number }[];
 };
 
-/** バックアップのファイル（第155便で取った形：{ backup, staff, members, handovers, coordinator }、または今のアプリの「バックアップ（JSON）」そのもの） */
-export function readLegacy(file: unknown) {
-  const f = o(file);
-  const backup = f.backup ? o(f.backup) : f;
+/**
+ * 取り込むファイル（第156便：2つまとめて渡せる）
+ * - 今のアプリの「管理 › 書き出す › バックアップ（JSON）」（kyu_days などが入っている）
+ * - 名前の対応ファイル kyushin-names-*.json（今のアプリの人の id と名前・勤務曜日・調整役・引継ぎの状態）
+ * 第155便の1つにまとめた形 { backup, staff, members, handovers, coordinator } も読める
+ */
+export function readLegacy(input: unknown) {
+  const files = Array.isArray(input) ? input.map(o) : [o(input)];
+  const f: O = {};
+  for (const x of files) {
+    if (x.backup) Object.assign(f, x);
+    else if (x.kyu_days) f.backup = x;
+    else if (x.kind === "kyushin-names" || x.staff) Object.assign(f, { staff: x.staff, members: x.members, coordinator: x.coordinator, handoverStatus: x.handoverStatus });
+  }
+  const backup = o(f.backup);
   const staff: LegacyStaff[] = a(f.staff).map((x) => ({ id: s(x.id), name: s(x["名前"]) })).filter((x) => x.id && x.name);
   return {
     backup,
     staff,
     members: a(f.members),
     handovers: a(f.handovers),
+    handoverStatus: new Map(a(f.handoverStatus).map((h) => [s(h.source), s(h["状態"])])),
     coordinator: o(f.coordinator),
     exportedAt: s(backup["書き出した日時"]),
   };
@@ -55,7 +67,8 @@ export function importLegacy(
   const L = readLegacy(file);
   const days = a(L.backup.kyu_days);
   const empty: ImportPreview = { ok: false, exportedAt: L.exportedAt, people: [], before: {}, after: {}, perDay: [] };
-  if (!days.length) return { plan: current, preview: { ...empty, error: "休診日アプリのバックアップではないようです（kyu_days がありません）" } };
+  if (!days.length) return { plan: current, preview: { ...empty, error: "休診日アプリのバックアップ（JSON）が見つかりません。今のアプリの「管理 › 書き出す › バックアップ（JSON）」で保存したファイルも選んでください" } };
+  if (!L.staff.length) return { plan: current, preview: { ...empty, error: "名前の対応ファイル（kyushin-names-…json）も一緒に選んでください（今のアプリの人と、ポータルの名簿を合わせるために使います）" } };
 
   const people = matchPeople(L.staff, roster, formatName, mapping);
   const pid = (legacy: unknown) => {
@@ -149,6 +162,19 @@ export function importLegacy(
 
   // 引継ぎ（今のアプリの一覧。終わったものも残す）
   const dayIdOfLegacy = (lid: string) => plan.days.find((d) => d.legacyId === lid)?.id ?? "";
+  // 第156便：今のアプリのバックアップ（出勤の記録の引継ぎ・立ち会いの終わったあとのメモ）から作り、状態は名前の対応ファイルから
+  if (!L.handovers.length) {
+    for (const r of reports) {
+      if (!s(r.handover)) continue;
+      const day = days.find((d) => s(d.id) === s(r.day_id));
+      L.handovers.push({ source: `report:${s(r.id)}`, 本文: s(r.handover), 名前: people.find((p) => p.legacyId === s(r.staff_id))?.name ?? "", 日付: s(day?.day), 状態: L.handoverStatus.get(`report:${s(r.id)}`) ?? "open", 入れた日id: "" });
+    }
+    for (const v of visits) {
+      if (!s(v.result)) continue;
+      const day = days.find((d) => s(d.id) === s(v.day_id));
+      L.handovers.push({ source: `visit:${s(v.id)}`, 本文: s(v.result), 名前: people.find((p) => p.legacyId === s(v.lead_staff_id))?.name ?? "", 日付: s(day?.day), 状態: L.handoverStatus.get(`visit:${s(v.id)}`) ?? "open", 入れた日id: "" });
+    }
+  }
   for (const h of L.handovers) {
     const text = s(h["本文"]);
     if (!text) continue;
