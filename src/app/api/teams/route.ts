@@ -12,7 +12,7 @@ import { isAdminUser } from "@/lib/admin-role";
 import { isActiveAccountId, loadDelegatedItems } from "@/lib/admin-delegation-server";
 import { serverFeatureEnabled } from "@/lib/staff-growth-server";
 import { isTestSeedUser } from "@/lib/test-seed";
-import { loadPortalRoster } from "@/lib/portal-roster-server";
+import { loadPortalRoster, loadPortalTesters } from "@/lib/portal-roster-server";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { EVENT_PHOTOS_BUCKET } from "@/lib/events-server";
 import { signBucketPaths } from "@/lib/storage-signed";
@@ -39,14 +39,14 @@ export async function GET() {
   if (g.response) return g.response;
   const manage = await canManage(g.user);
   if (!manage && !isTestSeedUser(g.user) && !serverFeatureEnabled(TEAMS_FEATURE)) return bad("Not Found", 404);
-  const [plan, roster] = await Promise.all([loadPlan(), loadPortalRoster(g.user)]);
+  const [plan, roster, testers] = await Promise.all([loadPlan(), loadPortalRoster(g.user), manage ? loadPortalTesters(g.user) : Promise.resolve([])]);
   // 資料のファイルは、見るときだけの署名つきURL（1時間）
   const paths = plan.teams.flatMap((t) => t.files.filter((f) => f.path && !f.archived).map((f) => f.path));
   if (paths.length) {
     const { urls } = await signBucketPaths(createSupabaseAdminClient(), EVENT_PHOTOS_BUCKET, paths).catch(() => ({ urls: new Map<string, string>() }));
     for (const t of plan.teams) for (const f of t.files) if (f.path) f.url = urls.get(f.path) ?? "";
   }
-  return NextResponse.json({ plan: manage ? plan : { ...plan, importLog: [], teams: plan.teams.filter((t) => !t.archived || isMember(t, g.user.id)) }, roster: roster.map((p) => ({ id: p.id, name: p.name, away: p.away ? "お休み中" : "" })), me: g.user.id, canManage: manage }, { headers: NO_STORE });
+  return NextResponse.json({ plan: manage ? plan : { ...plan, importLog: [], teams: plan.teams.filter((t) => !t.archived || isMember(t, g.user.id)) }, roster: roster.map((p) => ({ id: p.id, name: p.name, away: p.away ? "お休み中" : "" })), testers: testers.map((p) => ({ id: p.id, name: p.name, away: "" })), me: g.user.id, canManage: manage }, { headers: NO_STORE });
 }
 
 export async function POST(req: Request) {
@@ -58,9 +58,10 @@ export async function POST(req: Request) {
   const action = typeof b.action === "string" ? b.action : "";
   const me = g.user.id;
   const now = new Date().toISOString();
-  const [plan, roster] = await Promise.all([loadPlan(), loadPortalRoster(g.user)]);
+  const [plan, roster, testers] = await Promise.all([loadPlan(), loadPortalRoster(g.user), manage ? loadPortalTesters(g.user) : Promise.resolve([])]);
   const myName = roster.find((p) => p.id === me)?.name ?? (g.user.email || "担当");
-  const known = (uid: unknown) => typeof uid === "string" && (uid === "" || uid.startsWith("n:") || roster.some((p) => p.id === uid));
+  // 第172便: 管理者は検証用アカウントも選べる（ふつうの候補には出さない）
+  const known = (uid: unknown) => typeof uid === "string" && (uid === "" || uid.startsWith("n:") || roster.some((p) => p.id === uid) || testers.some((p) => p.id === uid));
   const save = async (extra: Record<string, unknown> = {}) => {
     plan.updatedAt = now;
     if (!(await serverPutContentRow(TEAMS_KEY, "admin", plan, g.user.email || me))) return bad("保存できませんでした", 500);

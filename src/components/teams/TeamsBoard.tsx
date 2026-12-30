@@ -10,7 +10,7 @@ import { isLeader, isMember, LINK_KIND_LABEL, ROLE_LABEL, STAGE_LABEL, STATUS_LA
 import { btn, btnMain, chip, input, inputInline } from "@/components/kyushin/kyushin-client";
 
 type Person = { id: string; name: string; away: string };
-type Data = { plan: TeamPlan; roster: Person[]; me: string; canManage: boolean };
+type Data = { plan: TeamPlan; roster: Person[]; testers?: Person[]; me: string; canManage: boolean };
 type Run = (b: Record<string, unknown>, ok?: string) => Promise<Record<string, unknown> | null>;
 
 export function TeamsBoard({ admin = false }: { admin?: boolean }) {
@@ -32,7 +32,7 @@ export function TeamsBoard({ admin = false }: { admin?: boolean }) {
       alive = false;
     };
   }, []);
-  const nameOf = useMemo(() => (id: string) => (!id ? "" : id.startsWith("n:") ? id.slice(2) : d?.roster.find((p) => p.id === id)?.name ?? "（名簿外）"), [d]);
+  const nameOf = useMemo(() => (id: string) => (!id ? "" : id.startsWith("n:") ? id.slice(2) : d?.roster.find((p) => p.id === id)?.name ?? (d?.testers?.find((p) => p.id === id) ? `🧪 ${d.testers.find((p) => p.id === id)!.name}` : "（名簿外）")), [d]);
   if (hidden) return <FeatureUnavailable />;
   if (!d) return <div className="p-6 text-sm text-[#5F6B64]">{msg || "読み込み中…"}</div>;
   if (admin && !d.canManage) return <div className="p-6 text-sm text-[#5F6B64]">チームの管理は、院長と任された人だけが使えます。</div>;
@@ -49,7 +49,8 @@ export function TeamsBoard({ admin = false }: { admin?: boolean }) {
     return j;
   };
   const team = d.plan.teams.find((t) => t.id === open);
-  const list = d.plan.teams.filter((t) => admin || !t.archived);
+  // しまったチームは、管理画面と、そのチームのメンバーにだけ出す（検証用のテストチームなど）
+  const list = d.plan.teams.filter((t) => admin || !t.archived || isMember(t, d.me));
   const mine = list.filter((t) => isMember(t, d.me));
   const others = list.filter((t) => !isMember(t, d.me));
 
@@ -492,6 +493,16 @@ function MembersTab({ t, d, run, nameOf, lead }: { t: TTeam; d: Data; run: Run; 
                 足す
               </button>
             </div>
+            {(d.testers ?? []).filter((p) => !list.some((m) => m.uid === p.id)).length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-[#C9B98F] bg-[#FBF8EF] p-2 text-xs">
+                <span>🧪 検証用アカウント（管理者だけに出ます。ふつうの名簿・担当の候補には出ません）</span>
+                {(d.testers ?? []).filter((p) => !list.some((m) => m.uid === p.id)).map((p) => (
+                  <button key={p.id} type="button" className={btn} onClick={() => setList([...list, { uid: p.id, role: "member" }])}>
+                    ＋ {p.name}
+                  </button>
+                ))}
+              </div>
+            )}
             <p className="text-xs text-[#8A938D]">外した人は記録に「抜けた日」が残ります（これまでの記録は消えません）。</p>
             <div className="flex justify-end">
               <button type="button" className={btnMain} onClick={() => run({ action: "members", teamId: t.id, members: list }, "メンバーを保存しました")}>
