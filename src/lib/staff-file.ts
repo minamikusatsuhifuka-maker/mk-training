@@ -217,6 +217,48 @@ export const HR_PERIOD_FIELDS: Partial<Record<HrEventKind, { key: string; label:
   ],
 };
 
+/**
+ * 第163便: 予定（仮）と実績を分けて持つ。予定は今までのキー（そのまま使える）、実績は「〜Actual」。
+ * 出産は 予定＝dueDate／実績＝birthDate（今までどおり）。判定は「実績があれば実績、なければ予定」。
+ */
+export const HR_MILESTONES: Partial<Record<HrEventKind, { label: string; plan: string; actual: string; hint?: string }[]>> = {
+  maternity: [
+    { label: "出産", plan: "dueDate", actual: "birthDate", hint: "予定日／出産日" },
+    { label: "産前休業の開始", plan: "prenatalStart", actual: "prenatalStartActual" },
+    { label: "産後休業の終わり", plan: "postnatalEnd", actual: "postnatalEndActual" },
+    { label: "育休の開始", plan: "childcareStart", actual: "childcareStartActual" },
+    { label: "育休の終わり", plan: "childcareEnd", actual: "childcareEndActual" },
+    { label: "復職", plan: "returnDate", actual: "returnDateActual" },
+  ],
+  leave: [
+    { label: "休職の開始", plan: "start", actual: "startActual" },
+    { label: "休職の終わり", plan: "end", actual: "endActual" },
+    { label: "復職", plan: "returnDate", actual: "returnDateActual" },
+  ],
+};
+
+/** 判定に使う日付（実績があれば実績、なければ予定）。出産は birthDate を残す（今までの計算と同じ） */
+export function effectivePeriods(kind: HrEventKind, p: Record<string, string>): Record<string, string> {
+  const out = { ...p };
+  for (const m of HR_MILESTONES[kind] ?? []) {
+    if (m.plan === "dueDate") continue;
+    if (p[m.actual]) out[m.plan] = p[m.actual];
+  }
+  return out;
+}
+
+/** 第163便: 出産日が決まったら、産後休業・育休・復職の予定を出産日で計算し直す（実績・産前休業の開始・予定日は変えない） */
+export function recalcFromBirth(p: Record<string, string>): Record<string, string> {
+  if (!p.birthDate) return p;
+  const n = { ...p };
+  n.postnatalEnd = addDays(p.birthDate, 56);
+  n.childcareStart = addDays(n.postnatalEnd, 1);
+  const y = Number(p.birthDate.slice(0, 4)) + 1;
+  n.childcareEnd = addDays(`${y}${p.birthDate.slice(4)}`, -1);
+  n.returnDate = addDays(n.childcareEnd, 1);
+  return n;
+}
+
 const addDays = (d: string, n: number) => {
   const t = new Date(`${d}T00:00:00Z`);
   t.setUTCDate(t.getUTCDate() + n);
@@ -276,7 +318,7 @@ export function autoMaternityDates(prev: Record<string, string>, next: Record<st
 
 /** いま、どの期間にいるか（産前休業中・産後休業中・育休中・休職中・復職予定 など） */
 export function hrPeriodNow(e: HrEvent, today: string): string {
-  const p = e.periods;
+  const p = effectivePeriods(e.kind, e.periods);
   const inR = (a?: string, b?: string) => !!a && a <= today && (!b || today <= b);
   if (e.kind === "maternity") {
     if (inR(p.prenatalStart, p.birthDate || p.dueDate)) return "産前休業中";
@@ -335,6 +377,11 @@ export function normalizeHrEvent(id: string, raw: unknown): HrEvent | null {
       for (const f of HR_PERIOD_FIELDS[kind] ?? []) {
         const v = ymd(src[f.key]);
         if (v) out[f.key] = v;
+      }
+      // 第163便: 実績の日付
+      for (const m of HR_MILESTONES[kind] ?? []) {
+        const v = ymd(src[m.actual]);
+        if (v) out[m.actual] = v;
       }
       return out;
     })(),

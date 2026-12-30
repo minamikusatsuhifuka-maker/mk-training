@@ -19,6 +19,7 @@ import { LEAVE_TYPE, normalizeLeave, sortLeaves, type LeaveRequest } from "./lea
 import {
   HR_EVENT_TYPE,
   fillMaternityDates,
+  effectivePeriods,
   hrPeriodNow,
   normalizeHrEvent,
   sortHrEvents,
@@ -256,9 +257,10 @@ export async function loadLeaveStatusMap(admin: StaffFileClient, today = new Dat
   }
   for (const e of events) {
     if (e.kind !== "maternity" && e.kind !== "leave") continue;
+    // 第163便: 予定の空いている日は法律の目安で補い、実績があれば実績を使う（hrPeriodNow の中で）
     const filled = e.kind === "maternity" ? { ...e, periods: fillMaternityDates(e.periods) } : e;
     const now = hrPeriodNow(filled, today);
-    const p = filled.periods;
+    const p = effectivePeriods(filled.kind, filled.periods);
     let st: LeaveStatus | null = null;
     if (now === "産前休業中") st = { employment: "maternity", label: `産前休業中（出産予定日 ${md(p.dueDate)}）` };
     else if (now === "産後休業中") st = { employment: "maternity", label: `産後休業中（${md(p.postnatalEnd)}まで）` };
